@@ -44,8 +44,8 @@ function addTrigger(sel: HTMLSelectElement): void {
   const name = labelOf(sel);
   const sync = () => {
     const value = sel.selectedOptions[0]?.textContent?.trim() ?? "";
-    t.textContent = value;
-    b.setAttribute("aria-label", value ? `${name}: ${value}` : name);
+    t.textContent = sectionPicker ? "Finance navigation" : value;
+    b.setAttribute("aria-label", sectionPicker ? (value ? `Finance navigation: ${value}` : "Finance navigation") : value ? `${name}: ${value}` : name);
     b.disabled = sel.disabled;
   };
   sync();
@@ -87,7 +87,7 @@ function show(sel: HTMLSelectElement): void {
   if (sel.closest(".pr-shell")) panel.classList.add("dd-finance");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
-  const title = labelOf(sel);
+  const title = sel.matches(".pr-section-picker select") ? "Finance sections" : labelOf(sel);
   panel.setAttribute("aria-label", title);
   const opts = Array.from(sel.options);
   panel.innerHTML = `<div class="dd-head"><span class="dd-title"></span><button type="button" class="dd-close">Close</button></div><div class="dd-list" role="listbox" aria-label=""></div>`;
