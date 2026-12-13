@@ -30,7 +30,7 @@ export function sampleInvoicePdf(doc: InvoiceDocument): string {
     for (const line of doc.schedule) { label(line, 42, y); y -= 16; }
   } else {
     label(`Total of all items: ${money(sum(doc.lines))}`, 42, y); y -= 19;
-    if (!doc.staffPayPeriod) { label('To be paid in a single payment.', 42, y); y -= 16; }
+    if (!doc.staffPayPeriod) { label('Single instalment.', 42, y); y -= 16; }
   }
   label('Not a payment request. Do not pay.', 42, y - 15, 10, true);
   const stream = out.join('\n');

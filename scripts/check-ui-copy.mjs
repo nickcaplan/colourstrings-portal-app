@@ -21,7 +21,11 @@ function visitDirectory(root) {
         const value=node.text;
         // Template tokens may finish mid-element at a substitution. Check plain
         // text and text nodes, without mistaking storage keys/markup for copy.
-        if (!/[<>]/.test(value)) check(value,file,at);
+        const parent=node.parent;
+        const directDOMValue=ts.isBinaryExpression(parent) && parent.right===node && ts.isPropertyAccessExpression(parent.left) && /^(?:textContent|innerText|title|placeholder|outerHTML|innerHTML)$/.test(parent.left.name.text);
+        const directLabel=ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression) && parent.expression.name.text==='setAttribute' && parent.arguments[1]===node && ts.isStringLiteralLike(parent.arguments[0]) && /^(?:aria-label|title|alt|placeholder)$/i.test(parent.arguments[0].text);
+        const errorMessage=ts.isNewExpression(parent) && ts.isIdentifier(parent.expression) && /Error$/.test(parent.expression.text) && parent.arguments?.[0]===node;
+        if (!/[<>]/.test(value)) check(value,file,at,directDOMValue||directLabel||errorMessage);
         for (const m of value.matchAll(/>([^<>]+)</g)) check(m[1],file,at,true);
         for (const m of value.matchAll(/\b(?:aria-label|title|alt|placeholder)=["']([^"']+)["']/g)) check(m[1],file,at,true);
       }
@@ -31,4 +35,4 @@ function visitDirectory(root) {
 }
 for (const root of ['apps/staff/src','apps/parents/src','packages/core/src']) visitDirectory(root);
 assert.equal(failures.length,0,failures.join('\n'));
-console.log('PASS Portal user-facing copy guard');
+console.log('PASS Portal source copy guard (literal UI text and labels only; does not inspect dynamic text or rendered pixels)');

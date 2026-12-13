@@ -320,6 +320,7 @@ try {
   assert.equal(xpdf.suggestedFilename(),'X-211-extras.pdf');
   const extrasText=execFileSync('pdftotext',['-layout',await xpdf.path(),'-'],{encoding:'utf8'});
   assert.match(extrasText,/X-211/);
+  assert.match(extrasText,/Single instalment\./); assert.doesNotMatch(extrasText,/To be paid/);
   assert.match(extrasText,/Not a payment request\. Do not pay\./);
   await noOverflow();await snap('finance-extras');
   await openFinanceSection(f,'Staff invoices');
