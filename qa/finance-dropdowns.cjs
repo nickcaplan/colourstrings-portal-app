@@ -14,7 +14,7 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
       await c.route('**/*',r=>{ const u=new URL(r.request().url()); if(u.origin!==origin||r.request().method()!=='GET'){blocked.push(u.origin);return r.abort();}const f=path.join(dir,u.pathname,u.pathname.endsWith('/')?'index.html':'');return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({body:fs.readFileSync(f),contentType:types[f.split('.').pop()]||'application/octet-stream'}):r.fulfill({status:404}); });
       await p.goto(origin+'/explore/'); await p.getByRole('link',{name:'Finance',exact:true}).click();
       if(zoom===200) await p.addStyleTag({content:'html{font-size:200%}'});
-      const filter=p.getByRole('combobox',{name:'Show',exact:true});
+      const filter=p.locator('#pr-ar-filter-trigger');
       if(width===320) await filter.tap(); else{await filter.focus();await p.keyboard.press('Enter');}
       const dialog=p.getByRole('dialog',{name:'Show',exact:true}), opts=dialog.getByRole('option');
       await dialog.waitFor(); assert.deepEqual((await opts.allTextContents()).map(s=>s.replace('✓','')), ['All families','Outstanding','Due now','Paid','Credit balance']);
@@ -27,15 +27,33 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
       if(process.env.SHOTS){fs.mkdirSync(process.env.SHOTS,{recursive:true});await p.screenshot({path:path.join(process.env.SHOTS,`open-filter-${width}.png`)});}
       await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.textContent),'Close');
       await p.keyboard.press('Shift+Tab');await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
-      assert.equal(await filter.inputValue(),'due'); await p.locator('#pr-ar-results li').first().waitFor(); assert.ok(await p.locator('#pr-ar-results button[data-ar-open]').count()>0);
-      assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter');
+      assert.equal(await p.locator('#pr-ar-filter').inputValue(),'due'); await p.locator('#pr-ar-results li').first().waitFor(); assert.ok(await p.locator('#pr-ar-results button[data-ar-open]').count()>0);
+      assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter-trigger');
       await p.keyboard.press(' ');await dialog.waitFor();await p.keyboard.press('End');assert.equal(await p.evaluate(()=>document.activeElement?.textContent),'Credit balance');
-      await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await filter.inputValue(),'due');assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter');
-      if(width<700){const section=p.getByRole('combobox',{name:'Finance section'});await section.focus();await p.keyboard.press('ArrowDown');const pick=p.getByRole('dialog',{name:'Finance section'});await pick.getByRole('option',{name:'Staff invoices',exact:true}).click();assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-section');}
+      await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await p.locator('#pr-ar-filter').inputValue(),'due');assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter-trigger');
+      if(width<=680){
+        const section=p.locator('#pr-section-trigger'), pick=p.getByRole('dialog',{name:'Finance',exact:true});
+        const active=p.locator('.pr-finance-tabs [aria-pressed="true"]');
+        for(const toWide of [681,900]){
+          await section.press('Enter');await pick.waitFor();
+          await p.setViewportSize({width:toWide,height});
+          await pick.waitFor({state:'hidden'});
+          assert.ok(await active.evaluate(e=>e===document.activeElement));
+          await p.keyboard.press('Escape');
+          assert.ok(await active.evaluate(e=>e===document.activeElement));
+          await p.setViewportSize({width,height});
+        }
+        await section.press('ArrowDown');await pick.getByRole('button',{name:'Close',exact:true}).click();
+        assert.ok(await section.evaluate(e=>e===document.activeElement));
+        await section.press('Enter');await p.keyboard.press('Escape');
+        assert.ok(await section.evaluate(e=>e===document.activeElement));
+        await section.press('Enter');await pick.getByRole('option',{name:'Staff invoices',exact:true}).click();
+        assert.ok(await section.evaluate(e=>e===document.activeElement));
+      }
       else await p.getByRole('button',{name:'Staff invoices',exact:true}).click();
       await p.getByRole('heading',{name:'Staff invoices',exact:true}).waitFor();
       for(const [id,label] of [['pr-si-staff','Teacher'],['pr-si-period','Pay period'],['pr-si-filter','Show pay period']]){
-        await p.locator('#'+id).focus(); await p.keyboard.press('Enter'); const panel=p.getByRole('dialog',{name:label,exact:true});await panel.getByRole('listbox').waitFor();await panel.getByRole('button',{name:'Close',exact:true}).click(); assert.equal(await p.evaluate(()=>document.activeElement?.id),id);
+        await p.locator('#'+id+'-trigger').focus(); await p.keyboard.press('Enter'); const panel=p.getByRole('dialog',{name:label,exact:true});await panel.getByRole('listbox').waitFor();await panel.getByRole('button',{name:'Close',exact:true}).click(); assert.equal(await p.evaluate(()=>document.activeElement?.id),id+'-trigger');
       }
       assert.deepEqual(errors,[]); assert.deepEqual(blocked,[]); await c.close(); console.log(`PASS styled Finance options, keyboard, touch, focus, scroll lock and filter ${width}px/${zoom}%`);
     }

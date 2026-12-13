@@ -16,10 +16,10 @@ try {
  const financeSection=async name=>{
    const trigger=p.locator('#pr-section-trigger');
    await trigger.press('Enter');
-   const sheet=role('dialog','Finance section');
+   const sheet=role('dialog','Finance');
    await sheet.getByRole('option',{name,exact:true}).press('Enter');
    await sheet.waitFor({state:'hidden'});
-   assert.equal(await trigger.locator('.dd-trigger-text').textContent(),name);
+   assert.equal(await trigger.getAttribute('aria-label'),`Finance navigation: ${name}`);
    assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
  };
  const signIn=async (name,password=pass)=>{await p.getByLabel('Email address').fill(`${name}@example.test`);await p.getByLabel('Password').fill(password);await role('button','Sign in').click();};

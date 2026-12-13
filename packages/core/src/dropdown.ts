@@ -1,7 +1,7 @@
 // Styled replacement for the browser's own <select> picker.
 // The <select> stays in the page (so forms and change handlers keep working); we stop the
 // native picker opening and show our own list instead, then set the value and fire "change".
-let open: { sel: HTMLSelectElement; scrim: HTMLElement; panel: HTMLElement } | null = null;
+let open: { sel: HTMLSelectElement; scrim: HTMLElement; panel: HTMLElement; detachBreakpoint?: () => void } | null = null;
 
 const labelOf = (sel: HTMLSelectElement): string => {
   const aria = sel.getAttribute("aria-label");
@@ -12,7 +12,7 @@ const labelOf = (sel: HTMLSelectElement): string => {
   const described = new Set(sel.getAttribute("aria-describedby")?.trim().split(/\s+/) ?? []);
   for (const label of Array.from(sel.labels ?? [])) {
     const copy = label.cloneNode(true) as HTMLLabelElement;
-    copy.querySelectorAll("select, [id]").forEach(field => { if (field.matches("select") || described.has(field.id)) field.remove(); });
+    copy.querySelectorAll("select, .dd-trigger, [id]").forEach(field => { if (field.matches("select, .dd-trigger") || described.has(field.id)) field.remove(); });
     const text = (copy.textContent ?? "").replace(/\s+/g, " ").trim();
     if (text) return text;
   }
@@ -23,6 +23,7 @@ const labelOf = (sel: HTMLSelectElement): string => {
 // button with the same look shows the full value and opens the same styled list. The select stays
 // in the page (visually hidden) as the value holder; forms and change handlers are untouched.
 const triggerOf = new WeakMap<HTMLSelectElement, HTMLButtonElement>();
+const triggerLabel = new WeakMap<HTMLSelectElement, string>();
 
 function addTrigger(sel: HTMLSelectElement): void {
   if (triggerOf.has(sel) || sel.multiple || !sel.closest(".pr-shell")) return;
@@ -42,10 +43,11 @@ function addTrigger(sel: HTMLSelectElement): void {
   t.setAttribute("aria-hidden", "true");
   b.append(t);
   const name = labelOf(sel);
+  triggerLabel.set(sel, name);
   const sync = () => {
     const value = sel.selectedOptions[0]?.textContent?.trim() ?? "";
-    t.textContent = value;
-    b.setAttribute("aria-label", value ? `${name}: ${value}` : name);
+    t.textContent = sectionPicker ? "Finance navigation" : value;
+    b.setAttribute("aria-label", sectionPicker ? (value ? `Finance navigation: ${value}` : "Finance navigation") : value ? `${name}: ${value}` : name);
     b.disabled = sel.disabled;
   };
   sync();
@@ -68,13 +70,18 @@ function addTrigger(sel: HTMLSelectElement): void {
 
 function close(refocus = true): void {
   if (!open) return;
-  const { sel, scrim, panel } = open;
+  const { sel, scrim, panel, detachBreakpoint } = open;
   open = null;
+  detachBreakpoint?.();
   scrim.remove(); panel.remove();
   sel.setAttribute("aria-expanded", "false");
   const trigger = triggerOf.get(sel);
   trigger?.setAttribute("aria-expanded", "false");
-  if (refocus) { if (trigger && document.contains(trigger)) trigger.focus(); else if (document.contains(sel)) sel.focus(); }
+  if (!refocus) return;
+  if (trigger?.getClientRects().length) { trigger.focus(); return; }
+  if (sel.matches(".pr-section-picker select")) {
+    sel.closest(".pr-shell")?.querySelector<HTMLElement>('.pr-finance-tabs [aria-pressed="true"]')?.focus();
+  } else if (sel.getClientRects().length) sel.focus();
 }
 
 function show(sel: HTMLSelectElement): void {
@@ -83,11 +90,12 @@ function show(sel: HTMLSelectElement): void {
   scrim.className = "dd-scrim";
   const panel = document.createElement("div");
   panel.className = "dd-panel";
-  if (sel.matches(".pr-section-picker select")) panel.dataset.financeSectionPicker = "";
+  const sectionPicker = sel.matches(".pr-section-picker select");
+  if (sectionPicker) panel.dataset.financeSectionPicker = "";
   if (sel.closest(".pr-shell")) panel.classList.add("dd-finance");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
-  const title = labelOf(sel);
+  const title = sectionPicker ? "Finance" : (triggerLabel.get(sel) ?? labelOf(sel));
   panel.setAttribute("aria-label", title);
   const opts = Array.from(sel.options);
   panel.innerHTML = `<div class="dd-head"><span class="dd-title"></span><button type="button" class="dd-close">Close</button></div><div class="dd-list" role="listbox" aria-label=""></div>`;
@@ -110,6 +118,12 @@ function show(sel: HTMLSelectElement): void {
   });
   document.body.append(scrim, panel);
   open = { sel, scrim, panel };
+  if (sectionPicker) {
+    const mobile = matchMedia("(max-width: 680px)");
+    const onBreakpoint = () => { if (!mobile.matches && open?.sel === sel) close(); };
+    mobile.addEventListener("change", onBreakpoint);
+    open.detachBreakpoint = () => mobile.removeEventListener("change", onBreakpoint);
+  }
   sel.setAttribute("aria-expanded", "true");
   triggerOf.get(sel)?.setAttribute("aria-expanded", "true");
   const items = Array.from(list.querySelectorAll<HTMLButtonElement>(".dd-opt"));

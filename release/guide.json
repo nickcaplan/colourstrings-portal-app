@@ -1,13 +1,13 @@
 {
-  "revision": "3a0017dea9d558198fab694642d43944eb367367",
+  "revision": "4cf7fb9dffd48b066669b009d225442100d1e336",
   "files": {
-    "office-finance.html": "e7526099cc8f9b9eaa9967a9fec51d22552150a7bf9b2ea82cdef801b827c7c7",
-    "assets/shots/current/finance-review--mobile-light.webp": "b5173f49d8002fd9b816db2e81b0fd896b59a1e29755a63def22f2d82d9767c3",
-    "assets/shots/current/finance-review--mobile-dark.webp": "69497a5fdcfdbb1c4ef7a64cc349fb0a8bc20eaed0a3a29194bafa66bdf23731",
+    "office-finance.html": "d93fb6b450133cba7a36eae092aba508b8fcff78f5ca1d718f8c810b60405854",
+    "assets/shots/current/finance-review--mobile-light.webp": "897701c872b6fd36b43bbb75b31c8d48f38e5432d28a9030ae012735b34b1483",
+    "assets/shots/current/finance-review--mobile-dark.webp": "0295c7016fe44eb78f235797256c1102c6891d3256b283326155b708585024db",
     "assets/shots/current/finance-review--desktop-light.webp": "2f39feb287548e3ca307752224796c377524fd1e57c785d3bb1169445bd1c321",
     "assets/shots/current/finance-review--desktop-dark.webp": "552db3df795fb9e0fdd46ec168bc0a34f43d58d42d0a13ebd0a94fc18491570a",
-    "assets/shots/current/finance-exceptions--mobile-light.webp": "4b91f24e731a87c1adb8a0f85f817b670162bae9f1c94df31fa2f8c33d42c2af",
-    "assets/shots/current/finance-exceptions--mobile-dark.webp": "4b7acb0cb79b05ff213b64703785501b703519b3a32786e484975b878b02a862",
+    "assets/shots/current/finance-exceptions--mobile-light.webp": "a6586a8db08e2720be1ae739a1b82253f22bb747087368449661364df55c8870",
+    "assets/shots/current/finance-exceptions--mobile-dark.webp": "43306eb417c00db08364a184022dad0ec8062a122cda868791978dcd15224425",
     "assets/shots/current/finance-exceptions--desktop-light.webp": "67cf9364a0de303903cc5a3c7eec293364fb9ce8b6353c26de5836236447b0df",
     "assets/shots/current/finance-exceptions--desktop-dark.webp": "fa238cc91b6c090c36ca1f8726d49c6712d2b445c9bfbe8d147d4ddee1c519b7"
   }
