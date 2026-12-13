@@ -288,7 +288,7 @@ try {
   const pdfPromise=f.waitForEvent('download');await f.getByRole('link',{name:'Invoice PDF'}).click();const invoice=await pdfPromise;
   assert.equal(invoice.suggestedFilename(),'EX-104-invoice.pdf');
   const invoiceText=execFileSync('pdftotext',['-layout',await invoice.path(),'-'],{encoding:'utf8'});
-  assert.match(invoiceText,/Invoice Number: EX-104[\s\S]*Annual Total\s+£648\.00[\s\S]*Fictional invoice\. Do not pay\./);
+  assert.match(invoiceText,/Invoice Number: EX-104[\s\S]*Annual Total\s+£648\.00[\s\S]*Not a payment request\. Do not pay\./);
   assert.match(await f.locator('.pr-layout').innerText(),/Outstanding in total\s+£216\.00[\s\S]*Due now\s+£108\.00/);
   if(fshots && width===390)await invoice.saveAs(`${fshots}/example-invoice.pdf`);
   await f.getByLabel('Casey',{exact:true}).check();await f.getByLabel('Attach invoice EX-104').uncheck();
@@ -320,7 +320,7 @@ try {
   assert.equal(xpdf.suggestedFilename(),'X-211-extras.pdf');
   const extrasText=execFileSync('pdftotext',['-layout',await xpdf.path(),'-'],{encoding:'utf8'});
   assert.match(extrasText,/X-211/);
-  assert.match(extrasText,/Fictional invoice\. Do not pay\./);
+  assert.match(extrasText,/Not a payment request\. Do not pay\./);
   await noOverflow();await snap('finance-extras');
   await openFinanceSection(f,'Staff invoices');
   assert.equal(await f.locator('#pr-si-queue .pr-card').count(),2);

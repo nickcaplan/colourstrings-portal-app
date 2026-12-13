@@ -32,20 +32,20 @@ assert.ok([stage,prod].includes(target));
         const trueAt = await p.locator('.local-person-form').evaluate(f=>[...f.querySelectorAll('input,select,button')].every(e=>e.getBoundingClientRect().height>=44));
         assert.ok(trueAt); assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       };
-      await as('Teacher'); await by('Submit fictional invoice').waitFor();
+      await as('Teacher'); await by('Submit invoice').waitFor();
       if (scale===200) {
         await p.addStyleTag({content:'html{font-size:200%}body,.local-person-form{font-size:1rem!important}.local-person-form button{font-size:inherit!important}'});
         assert.deepEqual(await p.locator('#teacherInvoicePeriod').evaluate(el=>[getComputedStyle(el).fontSize,parseFloat(getComputedStyle(el).paddingRight)>=38,el.getBoundingClientRect().right<=innerWidth]),['32px',true,true]);
         if(shots)fs.mkdirSync(shots,{recursive:true});
       }
-      await p.locator('#teacherInvoicePeriod').selectOption('Spring 2027, first half'); await p.locator('#teacherInvoicePeriodFull').getByText('Spring 2027, first half',{exact:true}).waitFor(); if(shots&&scale===200)await p.locator('.local-staff-invoice').screenshot({path:path.join(shots,`teacher-period-${width}-${scale}.png`)}); await by('Submit fictional invoice').click();
-      const receipt = await p.locator('#teacherInvoiceStatus').innerText(); assert.match(receipt,/submitted for review in this browser/); const id=receipt.split(' ')[0];
-      await as('Finance'); const useSection=async(label,value)=>{await p.getByRole('heading',{name:'Finance',exact:true}).waitFor();const select=p.locator('#pr-section');if(await select.isVisible())await select.selectOption(value);else await by(label).click();};
+      await p.locator('#teacherInvoicePeriod').selectOption('Spring 2027, first half'); await p.locator('#teacherInvoicePeriodFull').getByText('Spring 2027, first half',{exact:true}).waitFor(); if(shots&&scale===200)await p.locator('.local-staff-invoice').screenshot({path:path.join(shots,`teacher-period-${width}-${scale}.png`)}); await by('Submit invoice').click();
+      const receipt = await p.locator('#teacherInvoiceStatus').innerText(); assert.match(receipt,/submitted for review in this browser/); assert.match(receipt,/Nothing was sent/); const id=receipt.split(' ')[0];
+      await as('Finance'); const useSection=async(label,value)=>{await p.getByRole('heading',{name:'Finance',exact:true}).waitFor();const select=p.locator('#pr-section');if(await select.isVisible())await select.selectOption(value);else if(await p.locator('#pr-section-trigger').isVisible()){await p.locator('#pr-section-trigger').click();await p.getByRole('dialog',{name:'Finance',exact:true}).getByRole('option',{name:label,exact:true}).click();}else await by(label).click();};
       await useSection('Staff invoices','staff'); assert.equal(await p.locator('input[type=file]').count(),0); const row=p.locator('#pr-si-queue li').filter({hasText:id});
       await row.locator('.chip').getByText('Submitted',{exact:true}).waitFor();
       const link = row.getByRole('link',{name:`Open invoice PDF ${id}`});
       const bytes = Buffer.from((await link.getAttribute('href')).split(',')[1],'base64');
-      for (const expected of ['Fictional invoice. Do not pay.','(Teacher)','Pay period: Spring 2027, first half',id,'85.00']) assert.ok(bytes.includes(expected),expected);
+      for (const expected of ['Not a payment request. Do not pay.','(Teacher)','Pay period: Spring 2027, first half',id,'85.00']) assert.ok(bytes.includes(expected),expected);
       assert.ok(!bytes.includes('Student Name'));
       if (shots && width===390) fs.writeFileSync(path.join(shots,'verified-staff-invoice.pdf'),bytes);
       await row.getByRole('button',{name:'Start review',exact:true}).click(); await row.getByRole('button',{name:'Mark reviewed',exact:true}).click();

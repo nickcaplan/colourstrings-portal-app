@@ -13,11 +13,11 @@ export function sampleInvoicePdf(doc: InvoiceDocument): string {
   const rule = (y: number) => out.push(`0.47 G 1 w 42 ${y} m 507 ${y} l S`);
   label('Invoice', 42, 785, 17, true);
   label('Colourstrings Music School', 42, 759);
-  label('Fictional issuer address', 42, 745);
+  label('Issuer address not supplied', 42, 745);
   label(`Invoice Number: ${doc.id}`, 42, 722);
   label(`Issued on: ${doc.issued}`, 42, 702);
   label(doc.recipient, 42, 681);
-  label(doc.staffPayPeriod ? `Pay period: ${doc.staffPayPeriod}` : 'Fictional billing address', 42, 667);
+  label(doc.staffPayPeriod ? `Pay period: ${doc.staffPayPeriod}` : 'Billing address not supplied', 42, 667);
   label(doc.staffPayPeriod ? 'Teacher' : 'Student Name', 45, 638, 11, true); label('Item', 175, 638, 11, true); label('Cost', 432, 638, 11, true);
   let y = 622;
   const rows = (lines: InvoiceLine[]) => { for (const row of lines) { label(row.student, 45, y, 10); label(row.item, 175, y, 10); label(money(row.pence), 432, y, 10); y -= 16; } };
@@ -32,7 +32,7 @@ export function sampleInvoicePdf(doc: InvoiceDocument): string {
     label(`Total of all items: ${money(sum(doc.lines))}`, 42, y); y -= 19;
     if (!doc.staffPayPeriod) { label('To be paid in a single payment.', 42, y); y -= 16; }
   }
-  label('Fictional invoice. Do not pay.', 42, y - 15, 10, true);
+  label('Not a payment request. Do not pay.', 42, y - 15, 10, true);
   const stream = out.join('\n');
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',

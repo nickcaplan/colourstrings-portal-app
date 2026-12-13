@@ -27,6 +27,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      - run: node scripts/check-ui-copy.mjs
       - run: npx --no-install playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Build and test the exact mock artifact

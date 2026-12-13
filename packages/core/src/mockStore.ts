@@ -293,7 +293,7 @@ export class MockStore implements RegisterStore {
     const me = this.need("office");
     if (!this.localPeople) throw new Error("Adding records is not available here.");
     const name = input.name.trim().replace(/\s+/g, " ");
-    if (!/^[\p{L}\p{M} .’'-]{2,80}$/u.test(name) || !/\p{L}/u.test(name)) throw new Error("Enter a fictional name using letters.");
+    if (!/^[\p{L}\p{M} .’'-]{2,80}$/u.test(name) || !/\p{L}/u.test(name)) throw new Error("Enter a name using letters.");
     this.s = this.load();
     const before = structuredClone(this.s);
     const id = `local-${input.kind}-${crypto.randomUUID()}`;
@@ -301,7 +301,7 @@ export class MockStore implements RegisterStore {
       const department = LOCAL_TEACHER_DEPARTMENTS.find(d => d === input.department);
       if (!department) throw new Error("Choose a department.");
       const room = input.room.trim();
-      if (room && (!/^[\p{L}\p{M}\d .’'-]{1,60}$/u.test(room))) throw new Error("Enter a fictional room name using letters or numbers.");
+      if (room && (!/^[\p{L}\p{M}\d .’'-]{1,60}$/u.test(room))) throw new Error("Enter a room name using letters or numbers.");
       this.s.teachers = [...this.s.teachers, { id, name, room, localDepartment: department }];
     } else {
       if (!this.s.teachers.some(t => t.id === input.teacherId)) throw new Error("Choose a teacher.");

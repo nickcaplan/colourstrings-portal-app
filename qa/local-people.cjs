@@ -54,7 +54,7 @@ assert.ok([stage,prod].includes(target));
         await p.waitForFunction(label=>document.activeElement?.textContent?.trim()===label,label);
       }
       await openByKeyboard('Add teacher');
-      await checkLayout(); await by('Save teacher').click(); await p.getByRole('alert').getByText('Enter a fictional name using letters.').waitFor();
+      await checkLayout(); await by('Save teacher').click(); await p.getByRole('alert').getByText('Enter a name using letters.').waitFor();
       await p.getByLabel('Full name').fill('Selene Thornmere-Bramblewood'); await p.getByLabel('Department').selectOption('Violin/Viola'); await p.getByLabel('Usual room (optional)').fill('Juniper Room'); assert.equal(await p.locator('#localPersonError').isVisible(),false);
       if(shots) {fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,`teacher-${width}-${scale}-${scheme}.png`)});}
       await by('Save teacher').click(); await p.getByText('Selene Thornmere-Bramblewood added. Saved in this browser.',{exact:true}).waitFor(); await p.waitForFunction(()=>document.activeElement?.id==='localPersonSaved');
