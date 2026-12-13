@@ -32,7 +32,7 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
       await p.keyboard.press(' ');await dialog.waitFor();await p.keyboard.press('End');assert.equal(await p.evaluate(()=>document.activeElement?.textContent),'Credit balance');
       await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await p.locator('#pr-ar-filter').inputValue(),'due');assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter-trigger');
       if(width<=680){
-        const section=p.locator('#pr-section-trigger'), pick=p.getByRole('dialog',{name:'Finance sections',exact:true});
+        const section=p.locator('#pr-section-trigger'), pick=p.getByRole('dialog',{name:'Finance',exact:true});
         const active=p.locator('.pr-finance-tabs [aria-pressed="true"]');
         for(const toWide of [681,900]){
           await section.press('Enter');await pick.waitFor();

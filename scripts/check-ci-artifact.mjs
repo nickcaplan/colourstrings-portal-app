@@ -37,7 +37,7 @@ async function openFinanceSection(page,name) {
  const trigger=page.locator('#pr-section-trigger');
  if (await trigger.isVisible()) {
   await trigger.press('Enter');
-  const sheet=page.getByRole('dialog',{name:'Finance sections',exact:true});
+  const sheet=page.getByRole('dialog',{name:'Finance',exact:true});
   await sheet.getByRole('option',{name,exact:true}).press('Enter');
   await sheet.waitFor({state:'hidden'});
   assert.equal(await trigger.getAttribute('aria-label'),`Finance navigation: ${name}`);

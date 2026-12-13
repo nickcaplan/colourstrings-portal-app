@@ -95,7 +95,7 @@ function show(sel: HTMLSelectElement): void {
   if (sel.closest(".pr-shell")) panel.classList.add("dd-finance");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
-  const title = sectionPicker ? "Finance sections" : (triggerLabel.get(sel) ?? labelOf(sel));
+  const title = sectionPicker ? "Finance" : (triggerLabel.get(sel) ?? labelOf(sel));
   panel.setAttribute("aria-label", title);
   const opts = Array.from(sel.options);
   panel.innerHTML = `<div class="dd-head"><span class="dd-title"></span><button type="button" class="dd-close">Close</button></div><div class="dd-list" role="listbox" aria-label=""></div>`;

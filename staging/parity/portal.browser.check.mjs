@@ -16,7 +16,7 @@ try {
  const financeSection=async name=>{
    const trigger=p.locator('#pr-section-trigger');
    await trigger.press('Enter');
-   const sheet=role('dialog','Finance sections');
+   const sheet=role('dialog','Finance');
    await sheet.getByRole('option',{name,exact:true}).press('Enter');
    await sheet.waitFor({state:'hidden'});
    assert.equal(await trigger.getAttribute('aria-label'),`Finance navigation: ${name}`);
