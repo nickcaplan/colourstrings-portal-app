@@ -28,6 +28,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npx --no-install playwright install --with-deps chromium
-      - run: command -v pdftotext
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Build and test the exact mock artifact
         run: sh scripts/run-ci-checks.sh
