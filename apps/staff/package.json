@@ -1,0 +1,18 @@
+{
+  "name": "@cms/staff",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "build:demo": "tsc --noEmit && vite build --mode demo --base=/staff/ --outDir ../../dist-demo/staff --emptyOutDir"
+  },
+  "dependencies": {
+    "@cms/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "vite": "^8.0.0"
+  }
+}

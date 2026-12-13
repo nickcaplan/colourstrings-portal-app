@@ -1,0 +1,74 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require('playwright');
+const canonical = process.env.PORTAL_SMOKE_ORIGIN || 'https://staging.colourstrings-portal.pages.dev';
+assert.ok(['https://staging.colourstrings-portal.pages.dev','https://colourstrings-portal.pages.dev'].includes(canonical), 'Unrecognised release origin');
+const fixedPath = '/explore/';
+const mode = process.argv[2];
+if (!['--candidate', '--hosted'].includes(mode)) throw new Error('Use --candidate <deploy directory> or --hosted.');
+const candidate = mode === '--candidate' ? path.resolve(process.argv[3] || 'deploy') : null;
+const rules = candidate ? fs.readFileSync(path.join(candidate,'_redirects'),'utf8').split('\n')
+  .map(line=>line.trim()).filter(line=>line&&!line.startsWith('#')).map(line=>line.split(/\s+/)) : [];
+const mime = { '.html':'text/html','.js':'application/javascript','.json':'application/json','.css':'text/css','.svg':'image/svg+xml','.jpg':'image/jpeg','.png':'image/png' };
+function localAsset(route) {
+  const rule=rules.find(([from])=>from.endsWith('*') ? route.startsWith(from.slice(0,-1)) : from===route);
+  if(rule && rule[2] !== '200') throw new Error(`Candidate redirect would move ${route} to ${rule[1]} (${rule[2]}).`);
+  if(rule) route=rule[1];
+  const file = path.resolve(candidate, `.${route.endsWith('/') ? route + 'index.html' : route}`);
+  if (!file.startsWith(candidate + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return {status:404,contentType:'text/html',body:'Not found'};
+  return {status:200,contentType:mime[path.extname(file)] || 'application/octet-stream',body:fs.readFileSync(file)};
+}
+(async () => {
+  const b = await chromium.launch();
+  try {
+    for (const width of [390, 1440]) {
+      const c = await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+      const requests=[];
+      await c.route('**/*', r => {
+        const q=r.request(),u=new URL(q.url());
+        if(u.origin!==canonical || !['GET','HEAD'].includes(q.method())) { requests.push(`${q.method()} ${u.origin}`); return r.abort(); }
+        if (!candidate) return r.continue();
+        try { return r.fulfill(localAsset(u.pathname)); }
+        catch (e) { requests.push(e.message); return r.abort(); }
+      });
+      const p=await c.newPage(), errors=[];
+      p.setDefaultTimeout(9000);
+      p.on('pageerror', e=>errors.push(e.message));
+      const financeExpected = candidate ? fs.existsSync(path.join(candidate, 'explore/finance/index.html')) : process.env.PORTAL_EXPECT_FINANCE === '1';
+      const roleList = financeExpected ? ['Teacher','Office','Finance','Parent'] : ['Teacher','Office','Parent'];
+      for (const role of roleList) {
+        const result=await p.goto(canonical+fixedPath,{waitUntil:'domcontentloaded'});
+        console.log(`${mode} ${width}px requested=${canonical+fixedPath} resolved=${p.url()} status=${result.status()}`);
+        assert.equal(result.request().redirectedFrom(),null,'The emailed address must not redirect');
+        assert.equal(result.status(),200,'The exact emailed address must return 200');
+        assert.equal(p.url(),canonical+fixedPath,'The exact emailed address must remain the chooser');
+        await p.getByRole('heading',{name:'Explore the Portal',exact:true}).waitFor();
+        const roles=p.getByRole('navigation',{name:'Choose a role'});
+        assert.deepEqual(await roles.getByRole('link').allTextContents(),roleList);
+        assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
+        assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
+        if (role==='Teacher' && process.env.PORTAL_EXPLORE_PROOF) {
+          fs.mkdirSync(process.env.PORTAL_EXPLORE_PROOF,{recursive:true});
+          await p.screenshot({path:path.join(process.env.PORTAL_EXPLORE_PROOF,`staging-explore-${width}.png`)});
+        }
+        await roles.getByRole('link',{name:role,exact:true}).click();
+        if (role === 'Finance') {
+          if (!candidate) {
+            const response = await p.request.get(canonical + '/explore/finance/', { maxRedirects: 0 });
+            assert.equal(response.status(),200,'Hosted Finance requires its own physical index');
+          }
+          await p.getByRole('heading',{name:'Finance',exact:true}).waitFor();
+        }
+        else await p.locator('.hd-avatar').waitFor();
+        assert.equal(await p.locator('input[type=password]').count(),0);
+        assert.equal(new URL(p.url()).origin,canonical);
+        assert.ok(new URL(p.url()).pathname.startsWith(`/explore/${role==='Parent'?'parents':role==='Finance'?'finance':'staff'}/`));
+      }
+      assert.deepEqual(errors,[]);
+      assert.deepEqual(requests,[]);
+      await c.close();
+    }
+    console.log(`PASS ${mode}: exact ${canonical}${fixedPath} serves the chooser and all expected roles signed out at 390px and 1440px`);
+  } finally { await b.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1;});

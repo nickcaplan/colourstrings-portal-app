@@ -1,0 +1,55 @@
+name: Portal Auth and database checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portal-parity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  disposable-parity:
+    name: Portal real Auth and register slice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the pinned CLI and required tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v psql
+          mkdir -p "$RUNNER_TEMP/portal-cli"
+          cd "$RUNNER_TEMP/portal-cli"
+          curl --fail --silent --show-error --location --max-time 90 \
+            https://github.com/supabase/cli/releases/download/v3.6.0/supabase_3.6.0_linux_amd64.tar.gz \
+            --output supabase.tar.gz
+          printf '%s\n' 'cbba6a39960ff3b4ca8c8052c0ae41dd150d15f0fa50fe1d86e29e2e96890327  supabase.tar.gz' | sha256sum --check
+          tar -xf supabase.tar.gz supabase
+          test "$(./supabase --version)" = 3.6.0
+          echo "SUPABASE_CLI=$PWD/supabase" >> "$GITHUB_ENV"
+      - name: Verify the fail-closed artifact seal
+        run: node --test staging/parity/build-seal.test.mjs
+      - name: Run the built browser slice against a fresh local database
+        env:
+          PORTAL_PARITY_EXPORT: ${{ runner.temp }}/portal-parity-result
+        run: bash staging/parity/run-local.sh
+      - name: Save test-only build evidence
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: portal-parity-loopback-only-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/portal-parity-result/
+          if-no-files-found: error
+          retention-days: 2

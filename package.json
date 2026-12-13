@@ -1,0 +1,20 @@
+{
+  "name": "colourstrings-portal",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:staff": "npm -w apps/staff run dev",
+    "dev:parents": "npm -w apps/parents run dev",
+    "build": "npm -w apps/staff run build && npm -w apps/parents run build",
+    "typecheck": "npm -w packages/core run typecheck && npm -w apps/staff run typecheck && npm -w apps/parents run typecheck",
+    "test": "npm -w packages/core run test",
+    "build:demo": "npm -w apps/staff run build:demo && npm -w apps/parents run build:demo",
+    "serve:demo": "node scripts/serve-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
