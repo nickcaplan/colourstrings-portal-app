@@ -33,6 +33,10 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
       await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await p.locator('#pr-ar-filter').inputValue(),'due');assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter-trigger');
       if(width<=680){
         const section=p.locator('#pr-section-trigger'), pick=p.getByRole('dialog',{name:'Finance',exact:true});
+        assert.equal(await section.locator('.dd-menu-icon span').count(),3);
+        assert.equal((await section.innerText()).trim(), "");
+        assert.match(await section.getAttribute('aria-label'),/^Menu: Finance navigation, /);
+        assert.ok(await section.evaluate(e=>e.offsetWidth>=44&&e.offsetHeight>=44));
         const active=p.locator('.pr-finance-tabs [aria-pressed="true"]');
         for(const toWide of [681,900]){
           await section.press('Enter');await pick.waitFor();

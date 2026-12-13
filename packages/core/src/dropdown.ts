@@ -41,13 +41,20 @@ function addTrigger(sel: HTMLSelectElement): void {
   const t = document.createElement("span");
   t.className = "dd-trigger-text";
   t.setAttribute("aria-hidden", "true");
-  b.append(t);
+  if (sectionPicker) {
+    const icon = document.createElement("span");
+    icon.className = "dd-menu-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.append(...Array.from({ length: 3 }, () => document.createElement("span")));
+    b.append(icon);
+  }
+  if (!sectionPicker) b.append(t);
   const name = labelOf(sel);
   triggerLabel.set(sel, name);
   const sync = () => {
     const value = sel.selectedOptions[0]?.textContent?.trim() ?? "";
-    t.textContent = sectionPicker ? "Finance navigation" : value;
-    b.setAttribute("aria-label", sectionPicker ? (value ? `Finance navigation: ${value}` : "Finance navigation") : value ? `${name}: ${value}` : name);
+    t.textContent = sectionPicker ? "Menu" : value;
+    b.setAttribute("aria-label", sectionPicker ? (value ? `Menu: Finance navigation, ${value}` : "Menu: Finance navigation") : value ? `${name}: ${value}` : name);
     b.disabled = sel.disabled;
   };
   sync();

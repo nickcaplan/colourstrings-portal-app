@@ -40,7 +40,7 @@ async function openFinanceSection(page,name) {
   const sheet=page.getByRole('dialog',{name:'Finance',exact:true});
   await sheet.getByRole('option',{name,exact:true}).press('Enter');
   await sheet.waitFor({state:'hidden'});
-  assert.equal(await trigger.getAttribute('aria-label'),`Finance navigation: ${name}`);
+  assert.equal(await trigger.getAttribute('aria-label'),`Menu: Finance navigation, ${name}`);
   assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
  } else await exactButton(page,name).click();
 }

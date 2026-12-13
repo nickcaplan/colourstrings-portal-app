@@ -104,6 +104,9 @@
 /* The section switcher is navigation, not a form field. */
 .pr-section-picker .dd-trigger { width:fit-content; max-width:100%; min-height:44px; padding:.4em .65em; background-image:none; background-color:var(--surface); font-weight:650; }
 .pr-section-picker .dd-trigger-text { padding:0; }
+.pr-section-picker .dd-trigger { min-width:44px; justify-content:center; padding:.45em; }
+.pr-section-picker .dd-menu-icon { flex:none; display:grid; gap:3px; width:1em; min-width:16px; }
+.pr-section-picker .dd-menu-icon span { display:block; height:2px; border-radius:1px; background:currentColor; }
 @media(max-width:680px){
   .dd-finance[data-finance-section-picker] { position:fixed; inset:0 auto 0 0; transform:none; width:min(calc(100vw - 34px),21rem); height:100dvh; max-height:100dvh; max-width:none; border-radius:0; padding:0; display:flex; flex-direction:column; background:var(--surface); box-shadow:10px 0 28px #0004; }
   .dd-finance[data-finance-section-picker] .dd-head { padding:1rem .875rem .625rem; border-bottom:1px solid var(--line); align-items:start; gap:.35em; }
