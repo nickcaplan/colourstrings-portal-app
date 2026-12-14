@@ -45,7 +45,6 @@ function addTrigger(sel: HTMLSelectElement): void {
   if (sectionPicker) {
     b.dataset.financeSectionPicker = "";
     b.title = "Finance navigation";
-    b.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>';
   } else b.append(t);
   const name = labelOf(sel);
   triggerLabel.set(sel, name);
@@ -74,14 +73,25 @@ function addTrigger(sel: HTMLSelectElement): void {
   else sel.before(b);
 }
 
+const FINANCE_MENU_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>';
+const FINANCE_SECTIONS_ICON = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="12" y="3" width="5" height="5" rx="1"/><rect x="3" y="12" width="5" height="5" rx="1"/><rect x="12" y="12" width="5" height="5" rx="1"/></svg>';
+
 function placeFinanceTrigger(sel: HTMLSelectElement): void {
   const right = sel.closest("#app")?.querySelector<HTMLElement>(".hd-right");
   const trigger = triggerOf.get(sel);
-  if (!right || !trigger) return;
-  right.querySelectorAll(".finance-section-trigger").forEach(previous => {
+  const header = right?.parentElement;
+  if (!right || !trigger || !header) return;
+  header.querySelectorAll(".finance-section-trigger").forEach(previous => {
     if (previous !== trigger) previous.remove();
   });
-  if (trigger.parentElement !== right) right.prepend(trigger);
+  const secondary = !!(header.querySelector(":scope > .section-trigger") || sel.closest("#office-finance"));
+  const slot = secondary ? right : header;
+  const icon = secondary ? "sections" : "menu";
+  if (trigger.dataset.icon !== icon) {
+    trigger.dataset.icon = icon;
+    trigger.innerHTML = secondary ? FINANCE_SECTIONS_ICON : FINANCE_MENU_ICON;
+  }
+  if (trigger.parentElement !== slot) slot.prepend(trigger);
 }
 
 function close(refocus = true): void {

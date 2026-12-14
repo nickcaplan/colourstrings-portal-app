@@ -1255,5 +1255,27 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 @media(max-width:340px){.section-panel-head h2{font-size:1.375rem}}
 @media(max-width:699px){
  .tabwrap.section-nav>.ptabs{display:none}
- .section-trigger{display:inline-flex}
+ .section-trigger{display:inline-flex;flex:none;-webkit-tap-highlight-color:transparent}
+}
+
+/* Like the Guide, the mobile menu comes first, before the school mark. */
+@media(max-width:699px){
+ .cms-head:has(> .section-trigger){gap:6px;justify-content:flex-start}
+ .cms-head:has(> .section-trigger) .hd-right{margin-inline-start:auto}
+ .cms-head:has(> .section-trigger) .hd-logo{flex:none}
+}
+@media(max-width:680px){
+ .cms-head:has(> .finance-section-trigger){gap:6px}
+ .cms-head:has(> .finance-section-trigger) .hd-right{margin-inline-start:auto}
+ .cms-head:has(> .finance-section-trigger) img.logo{max-width:calc(100vw - 180px);object-fit:contain}
+}
+@media(max-width:480px){
+ .cms-head.has-search.has-section-nav .hd-logo img{max-width:calc(100vw - 282px)}
+ .cms-head.has-section-nav-many:has(> .section-trigger){gap:4px}
+ .cms-head.has-search.has-section-nav-many .hd-logo img{min-width:80px;max-width:90px}
+ .cms-head.has-section-nav-many .hd-right{gap:3px}
+}
+@media(max-width:340px){
+ .cms-head.has-search.has-section-nav:not(.has-section-nav-many){padding-inline:8px;gap:4px}
+ .cms-head.has-search.has-section-nav:not(.has-section-nav-many) .hd-logo img{max-width:calc(100vw - 256px)}
 }

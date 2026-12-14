@@ -14,7 +14,7 @@ try {
  const role=(name,selector)=>p.getByRole(name,{name:selector,exact:true});
  const wait=text=>p.getByRole('status').filter({hasText:text}).waitFor();
  const financeSection=async (name,current='Family balances')=>{
-   const trigger=p.locator('header .hd-right #pr-section-trigger');
+   const trigger=p.locator('header > #pr-section-trigger:first-child');
    assert.equal(await trigger.getAttribute('aria-label'),`Menu: Finance navigation, ${current}`);
    await trigger.press('Enter');
    const sheet=role('dialog',current);

@@ -28,11 +28,12 @@ export function installNav(): void {
   const closeDesktop = () => document.querySelectorAll<HTMLElement>(".tabmore:not([hidden])").forEach(m=>{m.hidden=true;m.parentElement?.querySelector("[data-nav=more]")?.setAttribute("aria-expanded","false");});
   const placeTrigger = () => {
     const trigger = document.querySelector<HTMLElement>(".section-nav > .section-trigger");
-    const right = document.querySelector<HTMLElement>(".cms-head .hd-right");
-    if (!trigger || !right) return;
-    if (trigger.parentElement !== right) right.prepend(trigger);
-    trigger.closest(".cms-head")?.classList.add("has-section-nav");
-    trigger.closest(".cms-head")?.classList.toggle("has-section-nav-many", right.querySelectorAll("button").length > 5);
+    const head = document.querySelector<HTMLElement>(".cms-head");
+    const right = head?.querySelector(".hd-right");
+    if (!trigger || !head || !right) return;
+    head.prepend(trigger);
+    head.classList.add("has-section-nav");
+    head.classList.toggle("has-section-nav-many", right.querySelectorAll("button").length >= 5);
   };
   placeTrigger();
   new MutationObserver(placeTrigger).observe(document.documentElement, { childList: true, subtree: true });

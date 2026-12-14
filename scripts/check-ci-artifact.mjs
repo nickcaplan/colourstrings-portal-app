@@ -251,6 +251,10 @@ try {
   if(scale>1)await f.evaluate(n=>{document.documentElement.style.fontSize=`${n*100}%`;},scale);
   const menu=exactButton(f,'Menu');
   if(await menu.isVisible()) {
+   const financeSections=f.locator('.hd-right #pr-section-trigger[data-icon=sections]');
+   await financeSections.waitFor();
+   assert.equal(await financeSections.locator('svg rect').count(),4);
+   assert.equal(await menu.locator('svg rect').count(),0);
    await menu.press('Enter');
    const dialog=f.locator('.section-panel[open]');
    await dialog.getByRole('button',{name:'Notes',exact:true}).waitFor();
@@ -349,7 +353,7 @@ try {
   await tc.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(errors.push('non-loopback tour request'),route.abort()));
   const t=await tc.newPage(); t.on('pageerror',e=>errors.push(e.message)); t.setDefaultTimeout(7000);
   const capture = async name => { const path=process.env.PORTAL_SEARCH_SHOTS;if(path){await mkdir(path,{recursive:true});await t.screenshot({path:`${path}/${name}-${width}-${theme}.png`});} };
-  const checkHeader=async()=>{const bad=await t.locator('.cms-head.has-search').evaluate(h=>{const buttons=[...h.querySelectorAll('.hd-right > button')].filter(x=>x.getClientRects().length);const labels=buttons.map(x=>x.getAttribute('aria-label'));const bounds=buttons.map(x=>x.getBoundingClientRect());const order=innerWidth<600?labels[0]==='Menu'&&labels[1]==='Search':labels[0]==='Search';return !order||bounds.some(b=>b.width<40||b.height<40||b.left<0||b.right>innerWidth);});assert.equal(bad,false,`header controls at ${width}px`);};
+  const checkHeader=async()=>{const bad=await t.locator('.cms-head.has-search').evaluate(h=>{const buttons=[...h.querySelectorAll('.hd-right > button')].filter(x=>x.getClientRects().length);const labels=buttons.map(x=>x.getAttribute('aria-label'));const bounds=buttons.map(x=>x.getBoundingClientRect());const order=labels[0]==='Search'&&(innerWidth>=700||h.firstElementChild?.getAttribute('aria-label')==='Menu');return !order||bounds.some(b=>b.width<40||b.height<40||b.left<0||b.right>innerWidth);});assert.equal(bad,false,`header controls at ${width}px`);};
   const tsign=async alias=>{await t.locator('[name=email]').fill(alias === "teacher-fixture" ? "teacher-fixture@example.test" : `${alias}@example.co.uk`);await t.locator('input[type=password]').fill('demo');await t.locator('form button[type=submit]').click();await t.locator('.hd-avatar').waitFor();};
   const settle=()=>t.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const bounds=()=>t.evaluate(()=>{const c=document.querySelector('.tour-card');if(!c)return 'no card';const r=c.getBoundingClientRect();
