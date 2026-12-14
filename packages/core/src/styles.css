@@ -1131,13 +1131,14 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
   /* User guide link row in the account menu */
   .hd-item .hd-lbl small{display:block;font-weight:400;color:var(--muted)}
 
-/* Header search stays inline on phones. Wide screens use a native modal. */
+/* Header search uses a full-screen panel on phones and a centred modal on desktop. */
 .cms-head.has-search .hd-right > button{flex-shrink:0}
 .cms-head.has-search [data-act=search][aria-expanded=true]{background:var(--blue-soft);color:var(--blue-ink)}
 .portal-search{box-sizing:border-box;width:calc(100% - 24px);max-width:720px;margin:8px auto 12px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .portal-search-row{display:flex;gap:8px;flex-wrap:wrap}
 .portal-search-row .field{flex:1 1 125px;width:auto;min-width:0;margin:0;min-height:44px}
 .portal-search-row button{padding-inline:12px}
+.portal-search-cue{display:none}
 .portal-search .sg-box{position:static;box-shadow:none;margin-top:6px}
 .portal-search .sg-opt{min-height:44px;flex-wrap:wrap;column-gap:10px;row-gap:3px}
 .portal-search .sg-label{min-width:0;overflow-wrap:anywhere}
@@ -1169,7 +1170,7 @@ html:has(.portal-search-modal[open]){overflow:hidden}
  .portal-search-modal .sg-opt{padding-block:7px;line-height:1.15}
 }
 /* In very short desktop windows, give results their own column. */
-@media(max-height:235px){
+@media(min-width:700px) and (max-height:235px){
  .portal-search-modal[open]{display:grid;width:min(680px,calc(100% - 24px));height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px}
  .portal-search-top{grid-column:1 / -1;grid-row:1}
  .portal-search-modal .portal-search-row{grid-column:1;grid-row:2 / 4;align-self:start}
@@ -1177,6 +1178,22 @@ html:has(.portal-search-modal[open]){overflow:hidden}
  .portal-search-modal .sg-box{grid-column:2;grid-row:3;align-self:stretch}
  .portal-search-modal .sg-box:not([aria-labelledby]){grid-row:2 / 4}
  .portal-search-modal .portal-search-status{grid-column:2;grid-row:2 / 4;align-self:start}
+}
+@media(width < 700px){
+ .portal-search-modal[open]{display:flex;inset:var(--search-vv-top,0px) 0 auto;margin:0;width:100%;height:var(--search-vv-height,100dvh);max-height:none;max-width:none;border:0;border-radius:0;box-shadow:none;overflow:hidden;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+ .portal-search-modal .portal-search-top{gap:8px}
+ .portal-search-modal .portal-search-top h2{font-size:1.25rem;line-height:1.16;overflow-wrap:normal}
+ .portal-search-modal .portal-search-row{position:relative}
+ .portal-search-modal .portal-search-cue{display:block;position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;pointer-events:none;color:var(--muted)}
+ .portal-search-modal .portal-search-row .field{font-size:max(16px,1rem);min-width:0;flex:1 1 0;padding-inline:40px 12px;border-color:var(--muted)}
+ .portal-search-modal .field::placeholder{color:var(--muted);opacity:1}
+ .portal-search-modal .portal-suggestion-label{margin:1px 0 -5px}
+ .portal-search-modal .sg-box{min-height:0;flex:0 1 auto;-webkit-overflow-scrolling:touch}
+ .portal-search-modal.portal-search-compact-phone[open]{gap:6px;padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom))}
+ .portal-search-modal.portal-search-compact-phone .portal-search-title-detail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .portal-search-modal.portal-search-compact-phone .field{padding-block:5px}
+ .portal-search-modal.portal-search-compact-phone .sg-opt{padding-block:7px}
+ .portal-search-modal.portal-search-compact-phone .portal-suggestion-label{margin:0}
 }
 @media(max-width:480px){
   .cms-head.has-search{gap:5px;flex-wrap:wrap!important}

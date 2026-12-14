@@ -9,7 +9,10 @@ const scenarios = [
   ['Teacher', 700, 260, 'dark', 200], ['Parent', 700, 240, 'light', 200],
   ['Teacher', 700, 220, 'dark', 200], ['Parent', 700, 200, 'light', 200], ['Office', 700, 200, 'dark', 200],
   ['Teacher', 699, 430, 'light', 100], ['Teacher', 390, 850, 'light', 100],
-  ['Parent', 320, 620, 'dark', 200],
+  ['Parent', 320, 620, 'dark', 200], ['Office', 360, 680, 'light', 100],
+  ['Teacher', 667, 320, 'dark', 200],
+  ['Parent', 320, 235, 'dark', 200], ['Parent', 320, 235, 'light', 200],
+  ['Parent', 320, 236, 'dark', 200], ['Parent', 320, 236, 'light', 200],
 ];
 const pages = {Teacher:['Register','Timetable','Notes'], Parent:['Timetable','Register','Invoices'], Office:['Registers','Activity','People','Rooms']};
 const first = { Teacher:'Register', Parent:'Timetable', Office:'Registers' };
@@ -35,15 +38,45 @@ const first = { Teacher:'Register', Parent:'Timetable', Office:'Registers' };
         await p.getByRole('link',{name:role,exact:true}).click();
         if (size > 100) await p.addStyleTag({content:`html{font-size:${size}%}`});
         const trigger = p.getByRole('button',{name:'Search',exact:true});
-        await trigger.waitFor(); await trigger.focus(); await p.keyboard.press('Enter');
+        await trigger.waitFor();
+        if (wide) { await trigger.focus(); await p.keyboard.press('Enter'); } else await trigger.tap();
         const panel = p.locator('#portal-search');
         const input = p.getByRole('combobox',{name:'Search the Portal',exact:true});
         const focused = el => el.evaluate(e => e===document.activeElement);
-        assert(await focused(input));
-        assert.equal(await panel.evaluate(e => e.matches(':modal')),wide);
+        const title = panel.getByRole('heading',{name:'Search the Portal'});
+        assert(await focused(wide ? input : title));
+        assert.equal(await panel.evaluate(e => e.matches(':modal')),true);
         assert.equal(await trigger.getAttribute('aria-expanded'),'true');
         const shot = async name => { if(process.env.SHOTS) await p.screenshot({path:path.join(process.env.SHOTS,name+'.png')}); };
-        if (wide) {
+        assert.equal(await input.getAttribute('placeholder'),wide?null:'Page or name');
+        const phoneFieldFits = async () => panel.evaluate(dialog => {
+          const bounds = el => el.getBoundingClientRect();
+          const frame = bounds(dialog), row = bounds(dialog.querySelector('.portal-search-row'));
+          const field = bounds(dialog.querySelector('input')), cue = bounds(dialog.querySelector('.portal-search-cue'));
+          return row.left >= frame.left && row.right <= frame.right && field.left >= row.left && field.right <= row.right
+            && field.top >= frame.top && field.bottom <= frame.bottom && field.height >= 44
+            && cue.left >= field.left && cue.right < field.right && cue.top >= field.top && cue.bottom <= field.bottom
+            && field.right <= innerWidth && dialog.scrollWidth <= dialog.clientWidth;
+        });
+        const tapNativeClear = async () => {
+          // The Chromium native search clear is rendered inside the right padding/decoration area.
+          const field = await input.boundingBox();
+          const clearX = field.x + field.width - (size === 200 ? 27 : 23);
+          await p.touchscreen.tap(clearX, field.y + field.height / 2);
+          assert.equal(await input.inputValue(), '', 'tap native clear inside the unclipped field');
+          await panel.getByRole('listbox',{name:'Suggested pages'}).waitFor();
+          assert(await phoneFieldFits(), 'empty field fits after tapping native clear');
+        };
+        if (!wide) {
+          assert(await phoneFieldFits(), 'phone field and cue fit before typing');
+          assert(await panel.locator('.portal-search-cue').isVisible());
+          const panelRect = await panel.boundingBox();
+          assert.equal(panelRect.width,width); assert.equal(panelRect.height,height);
+          await shot(`phone-${role.toLowerCase()}-${width}-${height}-${size}-open`);
+          if (height === 235 || height === 236) await shot(`phone-${theme}-${width}-${height}-${size}-empty`);
+          await input.tap(); assert(await focused(input));
+        }
+        {
           await p.getByRole('dialog',{name:'Search the Portal'}).waitFor();
           const suggestions = p.getByRole('listbox',{name:'Suggested pages'});
           await suggestions.waitFor();
@@ -65,16 +98,55 @@ const first = { Teacher:'Register', Parent:'Timetable', Office:'Registers' };
           await fits(suggestions.getByRole('option').first());
           await fits(close, false); await fits(input, false);
           assert((await close.boundingBox()).height >= 44);
-          await shot(`desktop-${role.toLowerCase()}-${width}-${height}-${size}-suggestions`);
+          await shot(`${wide?'desktop':'phone'}-${role.toLowerCase()}-${width}-${height}-${size}-suggestions`);
           await p.keyboard.press('ArrowUp');
           const active = suggestions.getByRole('option',{selected:true});
           await fits(active); await fits(close, false); await fits(input, false);
           if (width===700) await shot(`desktop-${role.toLowerCase()}-${width}-${height}-${size}-keyboard`);
           if (width===700) { await p.keyboard.press('ArrowDown'); await fits(active); await p.keyboard.press('ArrowDown'); await fits(active); }
-        } else {
-          assert.equal(await p.getByRole('search',{name:'Portal'}).count(),1);
-          assert.equal(await panel.evaluate(e=>e.previousElementSibling.matches('.cms-head')),true);
-          assert.equal(await panel.getByRole('option').count(),0);
+        }
+        if (!wide) {
+          // Model keyboard resize on Chromium's VisualViewport while layout height stays fixed.
+          const setVisualHeight = usableHeight => p.evaluate(usableHeight => {
+            const vv = visualViewport;
+            Object.defineProperty(vv, 'height', { configurable: true, value: usableHeight });
+            Object.defineProperty(vv, 'offsetTop', { configurable: true, value: 12 });
+            vv.dispatchEvent(new Event('resize'));
+          }, usableHeight);
+          if (width === 320 && height > 250) {
+            await setVisualHeight(250);
+            const fitsSuggestion = await panel.evaluate(dialog => {
+              const bounds = el => el.getBoundingClientRect();
+              const cue = bounds(dialog.querySelector('.portal-search-cue'));
+              const field = bounds(dialog.querySelector('input'));
+              const close = bounds(dialog.querySelector('button'));
+              const list = bounds(dialog.querySelector('[role=listbox]'));
+              const option = bounds(dialog.querySelector('[role=option]'));
+              return [close,field,option].every(r => r.y >= 12 && r.bottom <= 262 && r.height >= 44)
+                && cue.x >= field.x && cue.right <= field.right && cue.y >= field.y && cue.bottom <= field.bottom
+                && option.y >= list.y && option.bottom <= list.bottom;
+            });
+            assert(fitsSuggestion, '320px at 200%: full first suggestion, field, cue and Close in 250px visible height');
+            await shot('phone-parent-320-620-200-suggestions-viewport');
+          }
+          const usableHeight = width === 667 ? 175 : width === 320 ? 200 : 250;
+          await setVisualHeight(usableHeight);
+          await input.fill(first[role]);
+          const result = panel.getByRole('option',{name:new RegExp('^'+first[role]+' Page$')});
+          await result.waitFor();
+          assert(await phoneFieldFits(), 'phone field and cue fit after typing with simulated keyboard');
+          const fits = await panel.evaluate((dialog, usableHeight) => {
+            const field = dialog.querySelector('input').getBoundingClientRect();
+            const close = dialog.querySelector('button').getBoundingClientRect();
+            const option = dialog.querySelector('[role=option]').getBoundingClientRect();
+            const list = dialog.querySelector('[role=listbox]').getBoundingClientRect();
+            return [field,close,option].every(r=>r.y>=12 && r.bottom<=12+usableHeight && r.height>=44) && option.bottom<=list.bottom;
+          }, usableHeight);
+          assert(fits, `keyboard-sized viewport: ${role} ${width} ${size}`);
+          await shot(`phone-${role.toLowerCase()}-${width}-${height}-${size}-typing-viewport`);
+          await tapNativeClear();
+          await p.evaluate(() => { delete visualViewport.height; delete visualViewport.offsetTop; visualViewport.dispatchEvent(new Event('resize')); });
+          await input.fill(''); await p.getByRole('listbox',{name:'Suggested pages'}).waitFor();
         }
         if(role==='Office') {
           for(const term of process.env.CSP_MODE === 'staging' ? ['Finance','Onboarding'] : ['Onboarding']) {
@@ -88,17 +160,24 @@ const first = { Teacher:'Register', Parent:'Timetable', Office:'Registers' };
         const result = panel.getByRole('option',{name:new RegExp('^'+first[role]+' Page$')});
         await result.waitFor();
         assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        if (!wide) {
+          assert(await phoneFieldFits(), 'phone field fits after typing at the original layout height');
+          if (height === 235 || height === 236) await shot(`phone-${theme}-${width}-${height}-${size}-clear-visible`);
+          await tapNativeClear();
+          await input.fill(first[role]); await result.waitFor();
+        }
+
         if (wide) { await input.fill(''); await p.getByRole('listbox',{name:'Suggested pages'}).waitFor(); await input.fill(first[role]); await result.waitFor(); }
         if (height<=220) await shot(`desktop-${role.toLowerCase()}-${width}-${height}-${size}-result`);
         if (width===1440 || width===390 || width===320) await shot(`${wide?'desktop':'mobile'}-${role.toLowerCase()}-${width}-${size}-result`);
         await p.keyboard.press('Escape'); assert.equal(await panel.count(),0); assert(await focused(trigger));
         await trigger.click();
-        if (wide) await p.mouse.click(5,5); else await trigger.click();
+        if (wide) await p.mouse.click(5,5); else await p.keyboard.press('Escape');
         assert.equal(await panel.count(),0); assert.equal(await trigger.getAttribute('aria-expanded'),'false');
         if (wide) assert(await focused(trigger));
         await trigger.click(); await panel.getByRole('button',{name:'Close',exact:true}).click(); assert(await focused(trigger));
         await trigger.click();
-        if (!wide) await input.fill(first[role]);
+        if (!wide) await input.tap();
         await panel.getByRole('option',{name:new RegExp('^'+first[role]+' Page$')}).waitFor();
         if (role==='Parent') await panel.getByRole('option',{name:new RegExp('^'+first[role]+' Page$')}).click();
         else { await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); }
@@ -107,7 +186,7 @@ const first = { Teacher:'Register', Parent:'Timetable', Office:'Registers' };
         await p.waitForURL(route);
         await p.waitForFunction(() => document.activeElement?.matches('.pagetitle, main h1, .dash-head h2, .section-announcement'));
         assert.deepEqual(errors,[]);
-        console.log('PASS',role,width,height,theme,size,wide?'desktop modal':'mobile inline');
+        console.log('PASS',role,width,height,theme,size,wide?'desktop modal':'mobile full-screen panel');
       } finally { await cx.close(); }
     }));
   } finally { await b.close(); }
