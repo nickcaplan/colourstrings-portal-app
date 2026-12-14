@@ -11,6 +11,7 @@ fingerprint > "$proof/before"
 node scripts/check-staging-fiction.mjs
 node qa/prelaunch-host-guard.cjs deploy
 PORTAL_EXPECT_FINANCE=1 node qa/stable-staging-explore.cjs --candidate deploy
+CSP_MODE=staging node qa/desktop-header-search.cjs
 fingerprint > "$proof/after"
 cmp "$proof/before" "$proof/after"
 printf 'Checked source: %s\n' "$(git rev-parse HEAD)"

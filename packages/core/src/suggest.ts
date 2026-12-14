@@ -12,7 +12,7 @@ export function installSuggest(
   box: HTMLElement,
   items: () => SuggestItem[],
   onPick: (item: SuggestItem) => void,
-  options?: { onEscape?: () => void; onMatch?: (count: number) => void; boundedOverlay?: boolean },
+  options?: { onEscape?: () => void; onMatch?: (count: number) => void; boundedOverlay?: boolean; emptyItems?: () => SuggestItem[]; scrollActive?: boolean; keepVisibleOnBlur?: boolean },
 ): () => void {
   let matches: SuggestItem[] = [];
   let active = -1;
@@ -42,7 +42,7 @@ export function installSuggest(
   const pick = (i: number): void => { const item = matches[i]; if (item) { close(); onPick(item); } };
   const paint = (): void => {
     const q = input.value.trim().toLowerCase();
-    matches = q ? items().filter(x => `${x.label} ${x.hint ?? ""}`.toLowerCase().includes(q)).slice(0, 6) : [];
+    matches = (q ? items().filter(x => `${x.label} ${x.hint ?? ""}`.toLowerCase().includes(q)) : options?.emptyItems?.() ?? []).slice(0, 6);
     options?.onMatch?.(matches.length);
     if (!matches.length) { close(); return; }
     active = -1;
@@ -68,7 +68,7 @@ export function installSuggest(
     active = active < 0 ? (dir > 0 ? 0 : matches.length - 1) : (active + dir + matches.length) % matches.length;
     box.querySelectorAll<HTMLElement>(".sg-opt").forEach((el, i) => el.setAttribute("aria-selected", String(i === active)));
     input.setAttribute("aria-activedescendant", `${box.id}-${active}`);
-    if (options?.boundedOverlay) {
+    if (options?.boundedOverlay || options?.scrollActive) {
       const row = box.querySelector<HTMLElement>(`[data-sg="${active}"]`)?.getBoundingClientRect();
       if (row) {
         const top = box.getBoundingClientRect().top + box.clientTop;
@@ -81,12 +81,12 @@ export function installSuggest(
   input.addEventListener("input", paint);
   input.addEventListener("focus", paint);
   box.addEventListener("mousedown", (e) => e.preventDefault());
-  input.addEventListener("blur", (e) => { if (!(e.relatedTarget instanceof Node && box.contains(e.relatedTarget))) close(); });
-  box.addEventListener("focusout", (e) => { if (e.relatedTarget !== input && !(e.relatedTarget instanceof Node && box.contains(e.relatedTarget))) close(); });
+  input.addEventListener("blur", (e) => { if (!options?.keepVisibleOnBlur && !(e.relatedTarget instanceof Node && box.contains(e.relatedTarget))) close(); });
+  box.addEventListener("focusout", (e) => { if (!options?.keepVisibleOnBlur && e.relatedTarget !== input && !(e.relatedTarget instanceof Node && box.contains(e.relatedTarget))) close(); });
   input.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
     else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-    else if (e.key === "Enter" && !box.hidden) { e.preventDefault(); pick(active >= 0 ? active : 0); }
+    else if (e.key === "Enter" && !box.hidden && (active >= 0 || !options?.emptyItems || input.value.trim())) { e.preventDefault(); pick(active >= 0 ? active : 0); }
     else if (e.key === "Escape" && (options?.onEscape || !box.hidden)) { e.preventDefault(); e.stopPropagation(); close(); options?.onEscape?.(); }
   });
   box.addEventListener("click", (e) => {
