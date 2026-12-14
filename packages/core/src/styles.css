@@ -1236,19 +1236,18 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .section-nav :is(button,dialog){-webkit-tap-highlight-color:transparent}
 .section-panel[open]{display:flex;flex-direction:column}
 .section-panel::backdrop{background:rgba(0,0,0,.48)}
-.section-panel-head{display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:44px;padding-bottom:20px;border-bottom:1px solid rgba(222,231,244,.18)}
-.section-panel-head h2{margin:0;font-family:var(--serif);font-size:1.5rem;line-height:1.15;min-width:0;color:#FFF}
-.section-panel-head button.notebtn{min-width:44px;min-height:44px;padding-inline:.75em;font-size:.9375rem;font-weight:650;flex:none;border:1px solid rgba(222,231,244,.72);border-radius:12px;background:transparent;color:#FFF}
+.section-panel-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;min-height:44px;padding-bottom:20px;border-bottom:1px solid rgba(222,231,244,.18)}
+.section-panel-head h2{margin:0;font-family:var(--serif);font-size:1.5rem;line-height:1.15;flex:1 1 min-content;min-inline-size:min-content;max-inline-size:100%;overflow-wrap:normal;word-break:normal;color:#FFF}
+.section-panel-head button.notebtn{margin-inline-start:auto;min-width:44px;min-height:44px;padding-inline:.75em;font-size:.9375rem;font-weight:650;flex:none;border:1px solid rgba(222,231,244,.72);border-radius:12px;background:transparent;color:#FFF}
 .section-panel-head button.notebtn:hover{background:rgba(255,255,255,.08)}
-.section-panel-label{margin:20px 0 6px;padding:0 10px;color:#9EAEC8;font-size:.75rem;font-weight:750;letter-spacing:.08em;line-height:1.2;text-transform:uppercase}
-.section-panel-list{display:grid;align-content:start;gap:0;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:0}
+.section-panel-list{margin-top:12px;display:grid;align-content:start;gap:0;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:0}
 .section-panel-list button{position:relative;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;border:0;border-bottom:1px solid rgba(222,231,244,.16);border-radius:0;background:transparent;color:#F4F4F6;text-align:left;min-height:52px;padding:0 10px;font:inherit;font-size:1rem;line-height:1.2;overflow-wrap:anywhere;cursor:pointer}
 .section-panel-list button:hover{background:rgba(255,255,255,.05)}
 .section-panel-list button .tl{min-width:0}
 .section-panel-list button.on{background:#263F69;color:#FFF;font-weight:700;box-shadow:inset 3px 0 #81A9FF}
 .section-panel-list button:focus-visible,.section-panel-head button.notebtn:focus-visible{outline:2px solid #A9C4FF;outline-offset:2px}
 .section-panel-foot{padding-top:12px}
-.section-panel-foot img{display:block;width:92px;height:auto}
+.section-panel-foot img{display:block;width:min(132px,100%);height:auto}
 .section-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html:has(.section-panel[open]){overflow:hidden}
 html:has(.section-panel[open]) .section-trigger{visibility:hidden}

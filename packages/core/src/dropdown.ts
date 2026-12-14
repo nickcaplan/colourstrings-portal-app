@@ -124,7 +124,7 @@ function show(sel: HTMLSelectElement): void {
   const title = sectionPicker ? (sel.selectedOptions[0]?.textContent?.trim() || "Finance") : (triggerLabel.get(sel) ?? labelOf(sel));
   panel.setAttribute("aria-label", title);
   const opts = Array.from(sel.options);
-  panel.innerHTML = `<div class="dd-head">${sectionPicker ? '<h2 class="dd-title"></h2>' : '<span class="dd-title"></span>'}<button type="button" class="dd-close">Close</button></div>${sectionPicker ? '<div class="dd-kicker">Navigation</div>' : ''}<div class="dd-list" role="listbox" aria-label=""></div>${sectionPicker ? `<div class="dd-brand"><img src="${logoDark}" alt="Colourstrings Music School"></div>` : ''}`;
+  panel.innerHTML = `<div class="dd-head">${sectionPicker ? '<h2 class="dd-title"></h2>' : '<span class="dd-title"></span>'}<button type="button" class="dd-close">Close</button></div><div class="dd-list" role="listbox" aria-label=""></div>${sectionPicker ? `<div class="dd-brand"><img src="${logoDark}" alt="Colourstrings Music School"></div>` : ''}`;
   (panel.querySelector(".dd-title") as HTMLElement).textContent = title;
   const list = panel.querySelector(".dd-list") as HTMLElement;
   list.setAttribute("aria-label", title);
