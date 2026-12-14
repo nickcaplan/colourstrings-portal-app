@@ -118,3 +118,9 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
 @media(max-width:340px){
   .dd-finance[data-finance-section-picker] .dd-close{padding-inline:.45em!important;flex:none}
 }
+/* In short landscape, use the available width and let the whole drawer scroll. */
+@media (min-width:500px) and (max-width:680px) and (max-height:360px){
+  .dd-finance[data-finance-section-picker] { width:min(470px,calc(100vw - 44px)); overflow-y:auto; }
+  .dd-finance[data-finance-section-picker] :is(.dd-head,.dd-list,.dd-brand) { flex:none; }
+  .dd-finance[data-finance-section-picker] .dd-list { overflow:visible; }
+}
