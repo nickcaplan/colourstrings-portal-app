@@ -1,14 +1,20 @@
 const {chromium}=require(process.cwd()+'/node_modules/playwright'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{const b=await chromium.launch(),root=path.resolve('deploy'),origin='https://colourstrings-portal.pages.dev';try{await Promise.all([320,341,390,667].map(async w=>{const c=await b.newContext({viewport:{width:w,height:w===667?320:w===320?420:w===341?620:850},colorScheme:'dark',hasTouch:true});const p=await c.newPage();p.setDefaultTimeout(5000);await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin!==origin||r.request().method()!=='GET')return r.abort();const f=path.join(root,u.pathname,u.pathname.endsWith('/')?'index.html':'');return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.fulfill({status:404});});await p.goto(origin+'/explore/');await p.getByRole('link',{name:'Finance',exact:true}).click();await p.addStyleTag({content:'html{font-size:200%}'});const trigger=p.locator('#pr-section-trigger');for (const title of ['Family balances','Payment exceptions','Payment reminders','Extras invoices','Staff invoices','Bursary report','Deposits']){await trigger.click();await p.getByRole('option',{name:title,exact:true}).click();await trigger.click();const dlg=p.getByRole('dialog',{name:title,exact:true});await dlg.waitFor();const header=dlg.locator('.dd-head');const result=await header.evaluate(e=>{const h=e.querySelector('h2'),button=e.querySelector('button'),hr=h.getBoundingClientRect(),br=button.getBoundingClientRect(),r=e.getBoundingClientRect(),t=h.firstChild;const words=[...t.textContent.matchAll(/\S+/g)].map(m=>{const q=new Range();q.setStart(t,m.index);q.setEnd(t,m.index+m[0].length);const a=[...q.getClientRects()];return [m[0],a.length,a[0].right, a[0].left];});return {clear:(hr.right+7<=br.left||hr.bottom+7<=br.top),fits:br.right<=r.right+.1&&words.every(a=>a[1]===1&&a[2]<=r.right+.1&&a[3]>=r.left-.1),words,font:getComputedStyle(h).fontSize};});assert(result.clear&&result.fits,JSON.stringify({w,title,...result}));const img=dlg.getByRole('img',{name:'Colourstrings Music School'});assert((await img.boundingBox()).width===132);if(w===667){
   const active=dlg.getByRole('option',{name:title,exact:true});
-  await active.evaluate(e=>e.scrollIntoView({block:'center'}));
-  const geometry=await active.evaluate(e=>{const r=e.getBoundingClientRect(),d=e.closest('[role=dialog]'),v=d.getBoundingClientRect(),list=e.parentElement;return {row:r.height,visible:Math.min(r.bottom,v.bottom)-Math.max(r.top,v.top),drawer:d.clientHeight,scroll:d.scrollHeight,list:list.clientHeight};});
-  assert(geometry.visible>=geometry.row-.5,JSON.stringify({title,...geometry}));
+  const inspect = () => active.evaluate(e=>{
+    const r=e.getBoundingClientRect(),d=e.closest('[role=dialog]'),v=d.getBoundingClientRect(),list=e.parentElement,l=list.getBoundingClientRect();
+    const visible=sel=>{const t=d.querySelector(sel).getBoundingClientRect();return t.top>=v.top-.5&&t.bottom<=v.bottom+.5;};
+    return {row:r.height,visible:Math.min(r.bottom,l.bottom)-Math.max(r.top,l.top),drawer:d.clientHeight,list:list.clientHeight,header:visible('.dd-title'),close:visible('.dd-close'),logo:visible('.dd-brand img'),panelScroll:d.scrollTop};
+  });
+  const initial=await inspect();
+  assert(initial.visible>=initial.row-.5&&initial.header&&initial.close&&initial.logo&&initial.panelScroll===0,JSON.stringify({title,initial}));
   if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/landscape-${title.toLowerCase().replaceAll(' ','-')}.png`});
-  for (const target of [dlg.getByRole('button',{name:'Close',exact:true}),img]) {
-    await target.evaluate(e=>e.scrollIntoView({block:'center'}));
-    assert(await target.evaluate(e=>{const r=e.getBoundingClientRect(),v=e.closest('[role=dialog]').getBoundingClientRect();return r.top>=v.top-.5&&r.bottom<=v.bottom+.5;}));
+  const list=dlg.getByRole('listbox');
+  for (const at of [0,1]) {
+    await list.evaluate((e,pos)=>e.scrollTop=pos*(e.scrollHeight-e.clientHeight),at);
+    const edges=await inspect();
+    assert(edges.header&&edges.close&&edges.logo&&edges.panelScroll===0&&edges.list>=edges.row,JSON.stringify({title,at,edges}));
+    if(process.env.SHOTS&&at===1&&title==='Family balances')await p.screenshot({path:`${process.env.SHOTS}/landscape-footer.png`});
   }
-  if(process.env.SHOTS && title==='Family balances')await p.screenshot({path:`${process.env.SHOTS}/landscape-footer.png`});
-  console.log(w,title,JSON.stringify(geometry));
+  console.log(w,title,JSON.stringify(initial));
 } if(title==='Payment exceptions'||title==='Payment reminders'||title==='Family balances')if(process.env.SHOTS)await p.screenshot({path:`${process.env.SHOTS}/wrap-${w}-${title.toLowerCase().replaceAll(' ','-')}.png`});await p.keyboard.press('Escape');assert(await trigger.evaluate(e=>e===document.activeElement));}await c.close();console.log(w,'all seven headings pass at 200%');}));}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
