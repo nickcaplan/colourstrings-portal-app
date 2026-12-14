@@ -1131,7 +1131,7 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
   /* User guide link row in the account menu */
   .hd-item .hd-lbl small{display:block;font-weight:400;color:var(--muted)}
 
-/* Header search occupies its own row, not the page content or an overlay. */
+/* Header search stays inline on phones. Wide screens use a native modal. */
 .cms-head.has-search .hd-right > button{flex-shrink:0}
 .cms-head.has-search [data-act=search][aria-expanded=true]{background:var(--blue-soft);color:var(--blue-ink)}
 .portal-search{box-sizing:border-box;width:calc(100% - 24px);max-width:720px;margin:8px auto 12px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -1143,6 +1143,41 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .portal-search .sg-label{min-width:0;overflow-wrap:anywhere}
 .portal-search .sg-hint{flex:none;white-space:nowrap;margin-inline-start:auto}
 .portal-search-status{margin:6px 0 0;color:var(--muted)}
+.portal-search-modal{position:fixed;inset:clamp(12px,14dvh,120px) 0 auto;margin:0 auto;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - clamp(12px,14dvh,120px) - 12px);padding:clamp(12px,3dvh,24px);border-radius:14px;color:var(--ink);box-shadow:0 18px 56px rgba(0,0,0,.26);overflow:auto;overscroll-behavior:contain}
+.portal-search-modal[open]{display:flex;flex-direction:column;gap:12px}
+.portal-search-modal::backdrop{background:rgba(10,17,30,.56)}
+html:has(.portal-search-modal[open]){overflow:hidden}
+.portal-search-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.portal-search-top h2{margin:0;font:700 1.5rem/1.16 var(--serif);overflow-wrap:anywhere}
+.portal-search-top .notebtn{flex:none;min-height:44px;min-width:44px;padding-inline:12px;border-radius:10px;font-size:.875rem;color:var(--ink)}
+.portal-search-modal .portal-search-row{flex:none}
+.portal-search-modal .field{font-size:1rem;background:var(--surface);color:var(--ink)}
+.portal-search-modal :is(.field,.notebtn):focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
+.portal-suggestion-label{margin:4px 0 -4px;color:var(--muted);font-size:.875rem;font-weight:650;flex:none}
+.portal-search-modal .sg-box{margin:0;overflow:auto;overscroll-behavior:contain}
+.portal-search-modal .sg-opt{font-size:1rem}
+.portal-search-modal .sg-hint{font-size:.8125rem}
+.portal-search-modal .portal-search-status{flex:none;margin:0}
+/* Make room for a readable result before the results region has to scroll. */
+@media(max-height:400px){
+ .portal-search-modal{inset-block-start:8px;max-height:calc(100dvh - 16px);padding:10px 12px}
+ .portal-search-modal[open]{gap:7px}
+ .portal-search-top h2{font-size:1.25rem}
+ .portal-search-modal .field{padding-block:5px}
+ .portal-suggestion-label{font-size:.75rem;margin:2px 0 0}
+ .portal-search-modal .sg-box{min-height:0}
+ .portal-search-modal .sg-opt{padding-block:7px;line-height:1.15}
+}
+/* In very short desktop windows, give results their own column. */
+@media(max-height:235px){
+ .portal-search-modal[open]{display:grid;width:min(680px,calc(100% - 24px));height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px}
+ .portal-search-top{grid-column:1 / -1;grid-row:1}
+ .portal-search-modal .portal-search-row{grid-column:1;grid-row:2 / 4;align-self:start}
+ .portal-suggestion-label{grid-column:2;grid-row:2}
+ .portal-search-modal .sg-box{grid-column:2;grid-row:3;align-self:stretch}
+ .portal-search-modal .sg-box:not([aria-labelledby]){grid-row:2 / 4}
+ .portal-search-modal .portal-search-status{grid-column:2;grid-row:2 / 4;align-self:start}
+}
 @media(max-width:480px){
   .cms-head.has-search{gap:5px;flex-wrap:wrap!important}
   .cms-head.has-search .hd-right{margin-inline-start:auto;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:100%}

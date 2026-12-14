@@ -364,7 +364,8 @@ async function parentSearchItems(): Promise<HeaderSearchItem[]> {
     profileOpen = false; notesPage = false; teacherId = ""; sheetOpen = false; editId = null;
     change(); window.scrollTo(0, 0);
     void render().then(() => {
-      const heading = root.querySelector<HTMLElement>('.pagetitle, main h1, h2');
+      const heading = root.querySelector<HTMLElement>('.pagetitle, main h1, .dash-head h2')
+        ?? root.querySelector<HTMLElement>('.section-announcement');
       if (heading) { heading.tabIndex = -1; heading.focus(); }
     });
   };
@@ -372,7 +373,7 @@ async function parentSearchItems(): Promise<HeaderSearchItem[]> {
   if (pReports.length) pages.push(["reports", "Reports"]);
   if (sampleBilling) pages.push(["invoices", "Invoices"]);
   const teachers = await store.parentTeachers();
-  return [...pages.map(([id, label]) => ({ id, label, hint: "Page", open: open(() => { tab = id; invoiceId = ""; resetCompose(); }) })),
+  return [...pages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { tab = id; invoiceId = ""; resetCompose(); }) })),
     ...teachers.map(({ teacherId: id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", open: open(() => { teacherId = id; }) }))];
 }
 const keepSel = (el: HTMLElement): string => el.closest(".ptabs,.seg,.dates,.roletabs,.picker") ? "[data-act=\"" + el.dataset.act + "\"]" + Object.entries(el.dataset).filter(([k]) => k !== "act").map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase()) + "=\"" + String(v).replace(/"/g, "") + "\"]").join("") : "";

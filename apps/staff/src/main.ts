@@ -1213,16 +1213,17 @@ function staffSearchItems(): HeaderSearchItem[] {
     if (officeEdit) { store.openAsOffice(null); officeEdit = false; }
     change(); window.scrollTo(0, 0);
     void render().then(() => {
-      const heading = root.querySelector<HTMLElement>('.pagetitle, main h1, h2');
+      const heading = root.querySelector<HTMLElement>('.pagetitle, main h1, .dash-head h2')
+        ?? root.querySelector<HTMLElement>('.section-announcement');
       if (heading) { heading.tabIndex = -1; heading.focus(); }
     });
   };
   const directory = store.directorySearch();
-  const officePages: [OfficeTab, string][] = [["home", "Home"], ["registers", "Registers"], ["activity", "Activity"], ["people", "People"], ["onboarding", "Onboarding"], ["rooms", "Rooms"], ["notes", "Notes"]];
+  const officePages: [OfficeTab, string][] = [["home", "Home"], ["registers", "Registers"], ["activity", "Activity"], ["people", "People"], ...(!GUEST ? [["onboarding", "Onboarding"] as [OfficeTab, string]] : []), ["rooms", "Rooms"], ["notes", "Notes"]];
   if (officeFinanceAccount()) officePages.push(["finance", "Finance"]);
   const teacherPages: [typeof tView, string][] = [["home", "Home"], ["day", "Register"], ["timetable", "Timetable"], ["notes", "Notes"]];
-  const pages = s.role === "office" ? officePages.map(([id, label]) => ({ id, label, hint: "Page", open: open(() => { oTab = id; }) }))
-    : teacherPages.map(([id, label]) => ({ id, label, hint: "Page", open: open(() => { tView = id; regOpen.clear(); viewDate = ""; }) }));
+  const pages = s.role === "office" ? officePages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { oTab = id; }) }))
+    : teacherPages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { tView = id; regOpen.clear(); viewDate = ""; }) }));
   return [...pages, ...directory.pupils.map(({ id, name }) => ({ id: `pupil:${id}`, label: name, hint: "Pupil", open: open(() => { person = { kind: "pupil", id }; }) })),
     ...directory.teachers.map(({ id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", open: open(() => { person = { kind: "teacher", id }; }) }))];
 }
