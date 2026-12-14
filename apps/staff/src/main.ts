@@ -119,7 +119,7 @@ function addPersonCard(): string {
     <p id="localPersonError" class="alertrow" role="alert" tabindex="-1" hidden></p>
     <div class="local-person-actions"><button class="bigbtn" type="submit">${addPerson === "pupil" ? "Save pupil" : "Save teacher"}</button><button class="notebtn sec" type="button" data-act="localpersoncancel">Cancel</button></div>
     </form>` : `<div class="local-person-actions"><button class="notebtn sec" type="button" data-act="localpersonopen" data-kind="pupil">Add pupil</button><button class="notebtn sec" type="button" data-act="localpersonopen" data-kind="teacher">Add teacher</button></div>`;
-  return `<section class="local-person-panel" aria-label="Add records"><p class="ghost">Use fictional names only. Changes stay in this browser.</p>${personSaved ? `<p class="alertrow ok" id="localPersonSaved" role="status" tabindex="-1">${esc(personSaved)}</p>` : ""}${form}</section>`;
+  return `<section class="local-person-panel" aria-label="Add records"><p class="ghost">Use invented names only. Changes stay in this browser.</p>${personSaved ? `<p class="alertrow ok" id="localPersonSaved" role="status" tabindex="-1">${esc(personSaved)}</p>` : ""}${form}</section>`;
 }
 function peopleCard(): string {
   const row = (r: StaffRoleRow): string => {
@@ -473,7 +473,7 @@ function termSummaryHtml() {
   return `<div class="term-summary-head"><h4 id="termSummaryTitle" tabindex="-1">Review lesson change</h4>${x ? `<p><strong>${x.changes.length} ${x.changes.length === 1 ? "lesson" : "lessons"} to change</strong> · ${esc(x.term)}</p><h5 id="termFirstLabel">First changed lesson for ${esc(x.pupil)}</h5><div id="termFirstPair" aria-labelledby="termFirstLabel">${datePair(x.changes[0])}</div>` : message}</div>
     ${x && more ? `<details class="term-detail-wrap"><summary id="termMoreLabel">${more} additional ${more === 1 ? "date" : "dates"} to review</summary><div class="term-detail" id="termDetail" role="region" aria-labelledby="termMoreLabel" tabindex="0"><ul>${x.changes.slice(1).map(c => `<li>${datePair(c)}</li>`).join("")}</ul></div></details>` : ""}
     ${x?.kept.length ? `<p><b>Dates kept:</b> ${esc(x.kept.map(longDate).join(", "))}.</p>` : ""}
-    <p class="ghost term-safety">Fictional records. Past lessons stay as they were. No email is sent.</p>`;
+    <p class="ghost term-safety">Past lessons stay as they were. No email is sent.</p>`;
 }
 function termUnchanged() {
   const x = termInput;
@@ -1053,7 +1053,7 @@ root.addEventListener("submit", async (e) => {
       const msg = document.getElementById("localPersonError");
       if (msg) {
         msg.hidden = false; msg.textContent = (error as Error).message;
-        const fieldId = /department/.test(msg.textContent) ? "localPersonDept" : /Choose a teacher/.test(msg.textContent) ? "localPersonTeacher" : /room name/.test(msg.textContent) ? "localPersonRoom" : /fictional name/.test(msg.textContent) ? "localPersonName" : "";
+        const fieldId = /department/.test(msg.textContent) ? "localPersonDept" : /Choose a teacher/.test(msg.textContent) ? "localPersonTeacher" : /room name/.test(msg.textContent) ? "localPersonRoom" : /a name/.test(msg.textContent) ? "localPersonName" : "";
         const field = fieldId && document.getElementById(fieldId);
         if (field) { field.setAttribute("aria-invalid","true"); field.setAttribute("aria-describedby",msg.id); field.insertAdjacentElement("afterend",msg); }
         focusQuiet(field || msg);

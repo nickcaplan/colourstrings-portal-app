@@ -1,6 +1,8 @@
 // Styled replacement for the browser's own <select> picker.
 // The <select> stays in the page (so forms and change handlers keep working); we stop the
 // native picker opening and show our own list instead, then set the value and fire "change".
+import logoDark from "./logo-dark.svg";
+
 let open: { sel: HTMLSelectElement; scrim: HTMLElement; panel: HTMLElement; detachBreakpoint?: () => void } | null = null;
 
 const labelOf = (sel: HTMLSelectElement): string => {
@@ -29,10 +31,9 @@ function addTrigger(sel: HTMLSelectElement): void {
   if (triggerOf.has(sel) || sel.multiple || !sel.closest(".pr-shell")) return;
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "dd-trigger";
-  if (sel.id) b.id = `${sel.id}-trigger`;
   const sectionPicker = sel.matches(".pr-section-picker select");
-  if (sectionPicker) b.dataset.financeSectionPicker = "";
+  b.className = sectionPicker ? "hd-icon finance-section-trigger" : "dd-trigger";
+  if (sel.id) b.id = `${sel.id}-trigger`;
   const description = sel.getAttribute("aria-describedby");
   if (description) b.setAttribute("aria-describedby", description);
   b.setAttribute("aria-haspopup", "dialog");
@@ -41,13 +42,17 @@ function addTrigger(sel: HTMLSelectElement): void {
   const t = document.createElement("span");
   t.className = "dd-trigger-text";
   t.setAttribute("aria-hidden", "true");
-  b.append(t);
+  if (sectionPicker) {
+    b.dataset.financeSectionPicker = "";
+    b.title = "Finance navigation";
+    b.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>';
+  } else b.append(t);
   const name = labelOf(sel);
   triggerLabel.set(sel, name);
   const sync = () => {
     const value = sel.selectedOptions[0]?.textContent?.trim() ?? "";
-    t.textContent = sectionPicker ? "Finance navigation" : value;
-    b.setAttribute("aria-label", sectionPicker ? (value ? `Finance navigation: ${value}` : "Finance navigation") : value ? `${name}: ${value}` : name);
+    if (!sectionPicker) t.textContent = value;
+    b.setAttribute("aria-label", sectionPicker ? (value ? `Menu: Finance navigation, ${value}` : "Menu: Finance navigation") : value ? `${name}: ${value}` : name);
     b.disabled = sel.disabled;
   };
   sync();
@@ -64,8 +69,19 @@ function addTrigger(sel: HTMLSelectElement): void {
   sel.classList.add("dd-proxy");
   sel.tabIndex = -1;
   sel.setAttribute("aria-hidden", "true");
-  sel.before(b);
   triggerOf.set(sel, b);
+  if (sectionPicker) placeFinanceTrigger(sel);
+  else sel.before(b);
+}
+
+function placeFinanceTrigger(sel: HTMLSelectElement): void {
+  const right = sel.closest("#app")?.querySelector<HTMLElement>(".hd-right");
+  const trigger = triggerOf.get(sel);
+  if (!right || !trigger) return;
+  right.querySelectorAll(".finance-section-trigger").forEach(previous => {
+    if (previous !== trigger) previous.remove();
+  });
+  if (trigger.parentElement !== right) right.prepend(trigger);
 }
 
 function close(refocus = true): void {
@@ -95,10 +111,10 @@ function show(sel: HTMLSelectElement): void {
   if (sel.closest(".pr-shell")) panel.classList.add("dd-finance");
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-modal", "true");
-  const title = sectionPicker ? "Finance" : (triggerLabel.get(sel) ?? labelOf(sel));
+  const title = sectionPicker ? (sel.selectedOptions[0]?.textContent?.trim() || "Finance") : (triggerLabel.get(sel) ?? labelOf(sel));
   panel.setAttribute("aria-label", title);
   const opts = Array.from(sel.options);
-  panel.innerHTML = `<div class="dd-head"><span class="dd-title"></span><button type="button" class="dd-close">Close</button></div><div class="dd-list" role="listbox" aria-label=""></div>`;
+  panel.innerHTML = `<div class="dd-head">${sectionPicker ? '<h2 class="dd-title"></h2>' : '<span class="dd-title"></span>'}<button type="button" class="dd-close">Close</button></div>${sectionPicker ? '<div class="dd-kicker">Navigation</div>' : ''}<div class="dd-list" role="listbox" aria-label=""></div>${sectionPicker ? `<div class="dd-brand"><img src="${logoDark}" alt="Colourstrings Music School"></div>` : ''}`;
   (panel.querySelector(".dd-title") as HTMLElement).textContent = title;
   const list = panel.querySelector(".dd-list") as HTMLElement;
   list.setAttribute("aria-label", title);
@@ -112,8 +128,11 @@ function show(sel: HTMLSelectElement): void {
     b.tabIndex = o.selected || (!opts.some((x) => x.selected) && i === 0) ? 0 : -1;
     b.disabled = o.disabled;
     const t = document.createElement("span"); t.className = "dd-text"; t.textContent = o.textContent ?? "";
-    const c = document.createElement("span"); c.className = "dd-check"; c.setAttribute("aria-hidden", "true"); c.textContent = o.selected ? "\u2713" : "";
-    b.append(t, c);
+    b.append(t);
+    if (!sectionPicker) {
+      const c = document.createElement("span"); c.className = "dd-check"; c.setAttribute("aria-hidden", "true"); c.textContent = o.selected ? "\u2713" : "";
+      b.append(c);
+    }
     list.append(b);
   });
   document.body.append(scrim, panel);
@@ -204,9 +223,18 @@ export function installDropdowns(): void {
     if (root instanceof HTMLSelectElement) addTrigger(root);
     root.querySelectorAll?.("select").forEach((node) => addTrigger(node as HTMLSelectElement));
   };
+  const refreshFinanceTrigger = () => {
+    if (open && !open.sel.isConnected) close(false);
+    const app = document.getElementById("app");
+    const select = app?.querySelector<HTMLSelectElement>(".pr-shell .pr-section-picker select");
+    if (select) placeFinanceTrigger(select);
+    else app?.querySelectorAll(".finance-section-trigger").forEach(trigger => trigger.remove());
+  };
   scan(document);
+  refreshFinanceTrigger();
   new MutationObserver((records) => {
     for (const r of records) r.addedNodes.forEach((n) => { if (n instanceof HTMLElement && n.closest(".pr-shell")) scan(n); else if (n instanceof HTMLElement) n.querySelectorAll(".pr-shell select").forEach(sel => addTrigger(sel as HTMLSelectElement)); });
+    refreshFinanceTrigger();
   }).observe(document.documentElement, { subtree: true, childList: true });
 }
 

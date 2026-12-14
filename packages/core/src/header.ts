@@ -102,6 +102,7 @@ function menuHtml(o: HeaderOpts, s: HeaderSession): string {
   const compass = svg('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z"/>');
   const book = svg('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>');
   const item = (act: string, label: string, icon: string, chev: boolean, cls = "") => `<button type="button" role="menuitem" class="hd-item hd-row ${cls}" data-act="${act}"><span class="hd-ic">${icon}</span><span class="hd-lbl">${label}</span>${chev ? `<span class="hd-chev">${arrow}</span>` : ""}</button>`;
+  const shownEmail = o.guest ? s.email?.replace(/@[^@]+\.test$/i, "@example.com") : s.email;
   const oneSwitcher = o.guest && import.meta.env.VITE_PORTAL_GUEST_TARGET === "staging";
   const guestRoles = oneSwitcher ? Object.entries(guestRoleLinks).map(([role, href]) => {
     const next = s.role === "parent" && role === "teacher";
@@ -113,7 +114,7 @@ function menuHtml(o: HeaderOpts, s: HeaderSession): string {
       ${guestRoles}${oneSwitcher && o.accounts?.length ? '<div class="hd-switch-label">Teachers</div>' : ""}
       ${(o.accounts ?? []).map((a) => `<button type="button" role="menuitem" class="hd-item hd-row${a.email === s.email ? " cur" : ""}" data-act="switchto" data-email="${esc(a.email)}"${a.email === s.email ? ' aria-current="true"' : ""}><span class="hd-ic">${person}</span><span class="hd-lbl">${esc(a.name)}<small>${esc(a.label ?? roleLabel(a.role))}</small></span>${a.email === s.email ? `<span class="hd-chev hd-tick">${svg('<path d="M5 12l5 5 9-10"/>')}</span>` : ""}</button>`).join("")}`;
   } else {
-    body = `<div class="hd-who"><strong>${esc(s.name)}</strong><small>${esc(heldLine(s))}${s.email ? ` &middot; ${esc(s.email)}` : ""}</small></div>
+    body = `<div class="hd-who"><strong>${esc(s.name)}</strong><small>${esc(heldLine(s))}${shownEmail ? ` &middot; ${esc(shownEmail)}` : ""}</small></div>
       ${!oneSwitcher && o.views && o.views.options.length > 1 ? `<div class="hd-seg" role="group" aria-label="Your view"><span class="hd-seg-l">Your view</span><span class="hd-segbtns">${o.views.options.map((v) => v.role === o.views!.current ? `<a class="on" aria-current="page">${esc(v.label)}</a>` : `<button type="button" class="hd-segbtn" data-act="switchview" data-v="${esc(v.role)}">${esc(v.label)}</button>`).join("")}</span></div>` : ""}
       ${o.guest ? "" : item("profile", "Profile", person, true)}
       ${(oneSwitcher || o.demo && o.canSwitch) ? `<button type="button" role="menuitem" class="hd-item hd-row" data-act="menuswitch"><span class="hd-ic">${people}</span><span class="hd-lbl">${oneSwitcher ? "Switch view" : "Switch person"}</span><span class="hd-chev">${arrow}</span></button>` : ""}

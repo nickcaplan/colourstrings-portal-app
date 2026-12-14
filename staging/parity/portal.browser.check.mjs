@@ -13,13 +13,16 @@ try {
  const p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
  const role=(name,selector)=>p.getByRole(name,{name:selector,exact:true});
  const wait=text=>p.getByRole('status').filter({hasText:text}).waitFor();
- const financeSection=async name=>{
-   const trigger=p.locator('#pr-section-trigger');
+ const financeSection=async (name,current='Family balances')=>{
+   const trigger=p.locator('header .hd-right #pr-section-trigger');
+   assert.equal(await trigger.getAttribute('aria-label'),`Menu: Finance navigation, ${current}`);
    await trigger.press('Enter');
-   const sheet=role('dialog','Finance');
+   const sheet=role('dialog',current);
+   await sheet.getByRole('heading',{name:current,exact:true}).waitFor();
+   assert.equal(await sheet.getByRole('option',{selected:true}).textContent(),current);
    await sheet.getByRole('option',{name,exact:true}).press('Enter');
    await sheet.waitFor({state:'hidden'});
-   assert.equal(await trigger.getAttribute('aria-label'),`Finance navigation: ${name}`);
+   assert.equal(await trigger.getAttribute('aria-label'),`Menu: Finance navigation, ${name}`);
    assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
  };
  const signIn=async (name,password=pass)=>{await p.getByLabel('Email address').fill(`${name}@example.test`);await p.getByLabel('Password').fill(password);await role('button','Sign in').click();};
@@ -35,7 +38,7 @@ try {
  await signIn('teacher');await role('button','Fixture lesson one').click();await p.getByLabel('Status').waitFor();assert.equal(await p.getByLabel('Status').inputValue(),'late');assert.equal(await p.locator('textarea[name=note]').inputValue(),'Private fictional rehearsal');await leave();
  await open('parents');await signIn('parent');await p.locator('li').filter({hasText:'late'}).waitFor();assert.equal(await p.getByText('Private fictional rehearsal').count(),0);assert.equal(await p.locator('li').count(),1);await leave();
  await open('staff');await signIn('office');await role('button','Fixture lesson two').waitFor();
- await role('button','Finance').press('Enter');await role('heading','Finance').waitFor();assert.equal(await role('heading','Finance').evaluate(el=>document.activeElement===el),true);await financeSection('Payment exceptions');await role('button','Possible duplicate').press('Enter');assert.equal(await role('button','Possible duplicate').getAttribute('aria-pressed'),'true');assert.equal(await role('heading','BANK-EX-02').count(),1);await financeSection('Family balances');if(shots)await p.screenshot({path:`${shots}/office-finance-phone.png`,fullPage:true});assert.equal(await role('heading','Family balances').count(),1);
+ await role('button','Finance').press('Enter');await role('heading','Finance').waitFor();assert.equal(await role('heading','Finance').evaluate(el=>document.activeElement===el),true);await financeSection('Payment exceptions');await role('button','Possible duplicate').press('Enter');assert.equal(await role('button','Possible duplicate').getAttribute('aria-pressed'),'true');assert.equal(await role('heading','BANK-EX-02').count(),1);await financeSection('Family balances','Payment exceptions');if(shots)await p.screenshot({path:`${shots}/office-finance-phone.png`,fullPage:true});assert.equal(await role('heading','Family balances').count(),1);
  await role('button','Open reminder').press('Enter');assert.equal(await p.evaluate(()=>document.activeElement.id),'pr-reminder');await p.locator('.pr-invoice-context').getByText('EX-104 · £108.00 due now').waitFor();await role('button','Prepare reminder').press('Enter');await p.getByLabel('Casey',{exact:true}).check();
  await p.getByLabel('Subject',{exact:true}).fill('Local private draft');
  await role('button','Simulate reminder').click();await wait('Simulation recorded. No email sent.');

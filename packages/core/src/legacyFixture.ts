@@ -29,7 +29,7 @@ export function legacySeed(d: string) {
     slots.push({ id: `s-demo-cedar-choir-${i}`, teacherId: "t-demo-cedar", date: d, time: "13:05 - 13:50", title: `Choir child ${i + 1}`, kind: "group", pupilId: `p-choir-${i}`, group: "Saturday Ensemble (shared with Soren Malloway)" });
   const counts: Record<string, number> = { "t-demo-ash": 9, "t-demo-beech": 8, "t-demo-chestnut": 10, "t-demo-elm": 6, "t-demo-hazel": 4 };
   for (const [tid, n] of Object.entries(counts))
-    for (let i = 0; i < n; i++) slots.push({ id: `s-${tid}-${i}`, teacherId: tid, date: d, time: `${String(9 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`, title: `Demo pupil ${tid.slice(2, 5)}-${i + 1}`, kind: "instrument", pupilId: `p-${tid}-${i}` });
+    for (let i = 0; i < n; i++) slots.push({ id: `s-${tid}-${i}`, teacherId: tid, date: d, time: `${String(9 + Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`, title: `Pupil ${tid.slice(2, 5)}-${i + 1}`, kind: "instrument", pupilId: `p-${tid}-${i}` });
   const marks: Record<string, {status:Status;at:string}> = {};
   // Two sample teachers are fully marked; one is partly marked.
   for (const sl of slots) {

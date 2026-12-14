@@ -27,7 +27,7 @@ async function openSection(page,name) {
  const trigger=exactButton(page,'Menu');
  if (await trigger.isVisible()) {
   await trigger.click();
-  const dialog=page.getByRole('dialog',{name:'Menu',exact:true});
+  const dialog=page.locator('.section-panel[open]');
   await dialog.getByRole('button',{name,exact:true}).click();
   await dialog.waitFor({state:'hidden'});
  } else await exactButton(page,name).first().click();
@@ -37,10 +37,10 @@ async function openFinanceSection(page,name) {
  const trigger=page.locator('#pr-section-trigger');
  if (await trigger.isVisible()) {
   await trigger.press('Enter');
-  const sheet=page.getByRole('dialog',{name:'Finance',exact:true});
+  const sheet=page.locator('.dd-panel[data-finance-section-picker]');
   await sheet.getByRole('option',{name,exact:true}).press('Enter');
   await sheet.waitFor({state:'hidden'});
-  assert.equal(await trigger.getAttribute('aria-label'),`Finance navigation: ${name}`);
+  assert.equal(await trigger.getAttribute('aria-label'),`Menu: Finance navigation, ${name}`);
   assert.equal(await trigger.evaluate(el=>document.activeElement===el),true);
  } else await exactButton(page,name).click();
 }
@@ -252,7 +252,7 @@ try {
   const menu=exactButton(f,'Menu');
   if(await menu.isVisible()) {
    await menu.press('Enter');
-   const dialog=f.getByRole('dialog',{name:'Menu',exact:true});
+   const dialog=f.locator('.section-panel[open]');
    await dialog.getByRole('button',{name:'Notes',exact:true}).waitFor();
    assert.ok(await dialog.locator('[data-section-choice]').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.querySelector('.tl').scrollWidth<=b.clientWidth&&b.getBoundingClientRect().right<=innerWidth)));
    await f.keyboard.press('Escape');
@@ -288,7 +288,7 @@ try {
   const pdfPromise=f.waitForEvent('download');await f.getByRole('link',{name:'Invoice PDF'}).click();const invoice=await pdfPromise;
   assert.equal(invoice.suggestedFilename(),'EX-104-invoice.pdf');
   const invoiceText=execFileSync('pdftotext',['-layout',await invoice.path(),'-'],{encoding:'utf8'});
-  assert.match(invoiceText,/Invoice Number: EX-104[\s\S]*Annual Total\s+£648\.00[\s\S]*Fictional invoice\. Do not pay\./);
+  assert.match(invoiceText,/Invoice Number: EX-104[\s\S]*Annual Total\s+£648\.00[\s\S]*Not a payment request\. Do not pay\./);
   assert.match(await f.locator('.pr-layout').innerText(),/Outstanding in total\s+£216\.00[\s\S]*Due now\s+£108\.00/);
   if(fshots && width===390)await invoice.saveAs(`${fshots}/example-invoice.pdf`);
   await f.getByLabel('Casey',{exact:true}).check();await f.getByLabel('Attach invoice EX-104').uncheck();
@@ -320,7 +320,8 @@ try {
   assert.equal(xpdf.suggestedFilename(),'X-211-extras.pdf');
   const extrasText=execFileSync('pdftotext',['-layout',await xpdf.path(),'-'],{encoding:'utf8'});
   assert.match(extrasText,/X-211/);
-  assert.match(extrasText,/Fictional invoice\. Do not pay\./);
+  assert.match(extrasText,/Single instalment\./); assert.doesNotMatch(extrasText,/To be paid/);
+  assert.match(extrasText,/Not a payment request\. Do not pay\./);
   await noOverflow();await snap('finance-extras');
   await openFinanceSection(f,'Staff invoices');
   assert.equal(await f.locator('#pr-si-queue .pr-card').count(),2);
@@ -348,7 +349,7 @@ try {
   await tc.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(errors.push('non-loopback tour request'),route.abort()));
   const t=await tc.newPage(); t.on('pageerror',e=>errors.push(e.message)); t.setDefaultTimeout(7000);
   const capture = async name => { const path=process.env.PORTAL_SEARCH_SHOTS;if(path){await mkdir(path,{recursive:true});await t.screenshot({path:`${path}/${name}-${width}-${theme}.png`});} };
-  const checkHeader=async()=>{const bad=await t.locator('.cms-head.has-search').evaluate(h=>{const buttons=[...h.querySelectorAll('.hd-right > button')];const bounds=buttons.map(x=>x.getBoundingClientRect());return buttons[0]?.getAttribute('aria-label')!=='Search'||bounds.some(b=>b.width<40||b.height<40||b.left<0||b.right>innerWidth);});assert.equal(bad,false,`header controls at ${width}px`);};
+  const checkHeader=async()=>{const bad=await t.locator('.cms-head.has-search').evaluate(h=>{const buttons=[...h.querySelectorAll('.hd-right > button')].filter(x=>x.getClientRects().length);const labels=buttons.map(x=>x.getAttribute('aria-label'));const bounds=buttons.map(x=>x.getBoundingClientRect());const order=innerWidth<600?labels[0]==='Menu'&&labels[1]==='Search':labels[0]==='Search';return !order||bounds.some(b=>b.width<40||b.height<40||b.left<0||b.right>innerWidth);});assert.equal(bad,false,`header controls at ${width}px`);};
   const tsign=async alias=>{await t.locator('[name=email]').fill(alias === "teacher-fixture" ? "teacher-fixture@example.test" : `${alias}@example.co.uk`);await t.locator('input[type=password]').fill('demo');await t.locator('form button[type=submit]').click();await t.locator('.hd-avatar').waitFor();};
   const settle=()=>t.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const bounds=()=>t.evaluate(()=>{const c=document.querySelector('.tour-card');if(!c)return 'no card';const r=c.getBoundingClientRect();
