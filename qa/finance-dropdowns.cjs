@@ -32,14 +32,32 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
       await p.keyboard.press(' ');await dialog.waitFor();await p.keyboard.press('End');assert.equal(await p.evaluate(()=>document.activeElement?.textContent),'Credit balance');
       await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.equal(await p.locator('#pr-ar-filter').inputValue(),'due');assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter-trigger');
       if(width<=680){
-        const section=p.locator('#pr-section-trigger'), pick=p.getByRole('dialog',{name:'Finance',exact:true});
-        assert.equal(await section.locator('.dd-menu-icon span').count(),3);
+        const section=p.locator('#pr-section-trigger'), pick=p.locator('.dd-panel[data-finance-section-picker]');
+        const assertInline = async () => {
+          await section.waitFor();
+          assert.equal(await section.count(), 1);
+          assert.ok(await section.evaluate(el => {
+            const right = el.closest('.cms-head > .hd-right');
+            const theme = right?.querySelector('[data-act="theme"]');
+            if (!theme || el.parentElement !== right) return false;
+            return Math.abs(el.getBoundingClientRect().top - theme.getBoundingClientRect().top) < 2;
+          }), 'Finance Menu must be in the same header row as theme');
+          assert.equal(await p.locator('.pr-section-picker').isVisible(), false, 'Finance picker must not take a content row');
+        };
+        await assertInline();
+        await p.locator('.hd-right [data-act="theme"]').click();
+        await assertInline();
+        assert.equal(await section.locator('svg[aria-hidden="true"]').count(),1);
         assert.equal((await section.innerText()).trim(), "");
         assert.match(await section.getAttribute('aria-label'),/^Menu: Finance navigation, /);
         assert.ok(await section.evaluate(e=>e.offsetWidth>=44&&e.offsetHeight>=44));
         const active=p.locator('.pr-finance-tabs [aria-pressed="true"]');
         for(const toWide of [681,900]){
           await section.press('Enter');await pick.waitFor();
+          assert.ok(await p.getByRole('dialog',{name:'Family balances',exact:true}).getByRole('heading',{name:'Family balances',exact:true}).isVisible());
+          assert.ok(await pick.locator('.dd-brand img').isVisible());
+          assert.equal(await pick.locator('.dd-check').count(),0);
+          assert.equal(await pick.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(20, 40, 73)');
           await p.setViewportSize({width:toWide,height});
           await pick.waitFor({state:'hidden'});
           assert.ok(await active.evaluate(e=>e===document.activeElement));
@@ -53,8 +71,17 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
         assert.ok(await section.evaluate(e=>e===document.activeElement));
         await section.press('Enter');await pick.getByRole('option',{name:'Staff invoices',exact:true}).click();
         assert.ok(await section.evaluate(e=>e===document.activeElement));
+        await assertInline();
+        await section.press('Enter');
+        const reopened=p.getByRole('dialog',{name:'Staff invoices',exact:true});
+        await reopened.getByRole('heading',{name:'Staff invoices',exact:true}).waitFor();
+        assert.equal(await reopened.getByRole('option',{selected:true}).textContent(),'Staff invoices');
+        await p.keyboard.press('Escape');
       }
-      else await p.getByRole('button',{name:'Staff invoices',exact:true}).click();
+      else {
+        assert.equal(await p.locator('#pr-section-trigger').isVisible(), false);
+        await p.getByRole('button',{name:'Staff invoices',exact:true}).click();
+      }
       await p.getByRole('heading',{name:'Staff invoices',exact:true}).waitFor();
       for(const [id,label] of [['pr-si-staff','Teacher'],['pr-si-period','Pay period'],['pr-si-filter','Show pay period']]){
         await p.locator('#'+id+'-trigger').focus(); await p.keyboard.press('Enter'); const panel=p.getByRole('dialog',{name:label,exact:true});await panel.getByRole('listbox').waitFor();await panel.getByRole('button',{name:'Close',exact:true}).click(); assert.equal(await p.evaluate(()=>document.activeElement?.id),id+'-trigger');

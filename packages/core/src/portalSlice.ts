@@ -16,7 +16,7 @@ export function mountPortalSlice(root: HTMLElement, audience: 'staff' | 'parents
   let api: Client | undefined;
   let user: { id: string; role: Role; full_name: string } | undefined;
   let generation = 0;
-  const frame = (content: string) => `<main style="max-width:680px;margin:0 auto;padding:16px"><header style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px"><img width="140" src="${logo}" alt="Colourstrings Music School"><button type="button" class="hd-icon" aria-label="${themeLabel()}" data-theme>◐</button></header>${content}</main>`;
+  const frame = (content: string) => `<main style="max-width:680px;margin:0 auto;padding:16px"><header style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:16px"><img width="140" src="${logo}" alt="Colourstrings Music School"><div class="hd-right"><button type="button" class="hd-icon" aria-label="${themeLabel()}" data-theme>◐</button></div></header>${content}</main>`;
   const show = (content: string) => { root.innerHTML = frame(content); root.querySelector('[data-theme]')?.addEventListener('click', () => { toggleTheme(); root.querySelector('[data-theme]')?.setAttribute('aria-label',themeLabel()); }); };
   const financeAccount = () => user?.role === 'office' && api && (api.environment === 'local' || api.environment === 'staging') ? `${api.environment}:office:${user.id}` : '';
   const signOut = async () => {

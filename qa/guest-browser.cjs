@@ -110,7 +110,7 @@ const server = createServer((q, r) => {
       const menu=p.getByRole('button',{name:'Menu',exact:true});
       if(await menu.isVisible()) await menu.click();
       await p.getByRole('button',{name:'Registers',exact:true}).waitFor();
-      if(await p.getByRole('dialog',{name:'Menu',exact:true}).isVisible()) await p.keyboard.press('Escape');
+      if(await p.locator('.section-panel[open]').isVisible()) await p.keyboard.press('Escape');
       assert.equal(await p.getByText("Onboarding", { exact: true }).count(), 0);
       await p.screenshot({path:`${shots}/${live?"live":"local"}-${w}-${dark?"dark":"light"}-office.png`});
       await p.locator(".hd-avatar").click();

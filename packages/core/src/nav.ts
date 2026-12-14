@@ -1,22 +1,19 @@
-import { icon, type IconName } from "./icons";
+import logoDark from "./logo-dark.svg";
 
 /** Keep the desktop tabs and offer their same, flat section list on smaller screens. */
 export interface NavItem { key: string; label: string; act: string }
 const esc = (value: string): string => value.replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s] ?? s));
-const menuIcons: Readonly<Partial<Record<string, IconName>>> = {
-  home: "home", day: "register", register: "register", registers: "register", timetable: "calendar", activity: "activity",
-  people: "people", rooms: "room", notes: "note", reports: "report", invoices: "invoice", finance: "invoice", onboarding: "invite",
-};
 const btn = (i: NavItem, active: string, mobile = false): string => {
-  const current = active === i.key, glyph = menuIcons[i.key];
-  return `<button type="button" ${mobile ? `data-section-choice${current ? ' aria-current="page"' : ''}` : `aria-pressed="${current}"`} class="${current ? 'on' : ''}" data-act="${esc(i.act)}" data-tab="${esc(i.key)}">${mobile && glyph ? icon(glyph) : ""}<span class="tl">${esc(i.label)}</span></button>`;
+  const current = active === i.key;
+  return `<button type="button" ${mobile ? `data-section-choice${current ? ' aria-current="page"' : ''}` : `aria-pressed="${current}"`} class="${current ? 'on' : ''}" data-act="${esc(i.act)}" data-tab="${esc(i.key)}"><span class="tl">${esc(i.label)}</span></button>`;
 };
 export function navHtml(items: NavItem[], active: string, cls: string, label: string): string {
   const desktop = items.slice(0,7), more = items.slice(7);
   const current = items.find(i => i.key === active);
+  const title = current?.label ?? label;
   return `<div class="tabwrap section-nav"><div class="${esc(cls)}" aria-label="${esc(label)}">${desktop.map(i => btn(i, active)).join("")}${more.length ? `<button type="button" class="navmore${more.some(i=>i.key===active) ? " on" : ""}" aria-haspopup="true" aria-expanded="false" data-nav="more"><span class="tl">More</span></button>` : ""}</div>${more.length ? `<div class="tabmore" hidden>${more.map(i => btn(i, active)).join("")}</div>` : ""}
-    <button type="button" class="notebtn sec section-trigger" data-nav="sections" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>Menu</button>
-    <dialog class="section-panel" aria-label="Menu"><div class="section-panel-head"><h2>Menu</h2><button type="button" class="notebtn sec" data-nav="close">Close</button></div><nav class="section-panel-list" aria-label="${esc(label)}">${items.map(i => btn(i, active, true)).join("")}</nav></dialog>
+    <button type="button" class="hd-icon section-trigger" data-nav="sections" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu" title="Menu"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
+    <dialog class="section-panel" aria-label="${esc(title)}"><div class="section-panel-head"><h2>${esc(title)}</h2><button type="button" class="notebtn sec" data-nav="close">Close</button></div><div class="section-panel-label">Navigation</div><nav class="section-panel-list" aria-label="${esc(label)}">${items.map(i => btn(i, active, true)).join("")}</nav><div class="section-panel-foot"><img src="${logoDark}" alt="Colourstrings Music School"></div></dialog>
     ${current ? `<h2 tabindex="-1" class="section-announcement">${esc(current.label)}</h2>` : ''}</div>`;
 }
 /** Focus the visible page heading when present, or the section's announcement when it has no heading. */
@@ -29,9 +26,19 @@ export function focusSectionPage(root: HTMLElement): void {
 }
 export function installNav(): void {
   const closeDesktop = () => document.querySelectorAll<HTMLElement>(".tabmore:not([hidden])").forEach(m=>{m.hidden=true;m.parentElement?.querySelector("[data-nav=more]")?.setAttribute("aria-expanded","false");});
+  const placeTrigger = () => {
+    const trigger = document.querySelector<HTMLElement>(".section-nav > .section-trigger");
+    const right = document.querySelector<HTMLElement>(".cms-head .hd-right");
+    if (!trigger || !right) return;
+    if (trigger.parentElement !== right) right.prepend(trigger);
+    trigger.closest(".cms-head")?.classList.add("has-section-nav");
+    trigger.closest(".cms-head")?.classList.toggle("has-section-nav-many", right.querySelectorAll("button").length > 5);
+  };
+  placeTrigger();
+  new MutationObserver(placeTrigger).observe(document.documentElement, { childList: true, subtree: true });
   const openPanel = () => document.querySelector<HTMLDialogElement>(".section-panel[open]");
   const close = (panel: HTMLDialogElement, restore: boolean) => {
-    const trigger = panel.parentElement?.querySelector<HTMLElement>(".section-trigger");
+    const trigger = document.querySelector<HTMLElement>(".section-trigger");
     panel.close();
     trigger?.setAttribute("aria-expanded", "false");
     if (restore) trigger?.focus({ preventScroll: true });
@@ -43,7 +50,7 @@ export function installNav(): void {
     if (!t.closest(".tabmore")) closeDesktop();
     const trigger = t.closest<HTMLElement>("[data-nav=sections]");
     if (trigger) {
-      const panel = trigger.parentElement?.querySelector<HTMLDialogElement>(".section-panel");
+      const panel = document.querySelector<HTMLDialogElement>(".section-panel");
       if (!panel || typeof panel.showModal !== "function" || panel.open) return;
       panel.showModal(); trigger.setAttribute("aria-expanded", "true");
       (panel.querySelector<HTMLElement>("[aria-current=page]") ?? panel.querySelector<HTMLElement>("[data-section-choice]") ?? panel.querySelector<HTMLElement>("[data-nav=close]"))?.focus();
@@ -70,5 +77,11 @@ export function installNav(): void {
     const panel = openPanel();
     if (panel && (e.target as HTMLElement).closest("[data-section-choice]")) close(panel, false);
   }, true);
-  if (typeof matchMedia === "function") matchMedia("(min-width: 700px)").addEventListener("change", e => { const panel = openPanel(); if(e.matches && panel) close(panel, false); });
+  if (typeof matchMedia === "function") matchMedia("(min-width: 700px)").addEventListener("change", e => {
+    const panel = openPanel();
+    if (!e.matches || !panel) return;
+    const tabs = panel.closest(".section-nav")?.querySelector<HTMLElement>(".ptabs");
+    close(panel, false);
+    (tabs?.querySelector<HTMLElement>('[aria-pressed="true"], .navmore.on') ?? tabs?.querySelector<HTMLElement>("button"))?.focus();
+  });
 }
