@@ -65,9 +65,9 @@
 .pr-tabs[aria-label="Show exceptions"] button { border-radius:999px; padding-inline:.8em; }
 .pr-tabs[aria-label="Show exceptions"] button[aria-pressed="true"] { background:var(--blue-soft); border-color:var(--blue-ink); color:var(--blue-ink); box-shadow:inset 0 0 0 1px var(--blue-ink); }
 
-.pr-section-picker,.hd-right .finance-section-trigger{display:none}
+.pr-section-picker,button.finance-section-trigger{display:none}
 html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibility:hidden}
-@media(max-width:680px){.hd-right .finance-section-trigger{display:flex;flex:none;-webkit-tap-highlight-color:transparent}.pr-tabs.pr-finance-tabs{display:none}}
+@media(max-width:680px){button.finance-section-trigger{display:flex;flex:none;-webkit-tap-highlight-color:transparent}.pr-tabs.pr-finance-tabs{display:none}}
 
 /* Keep Finance search results easy to tap without truncating identity details. */
 .pr-shell .pr-balance-filters .sg-opt,

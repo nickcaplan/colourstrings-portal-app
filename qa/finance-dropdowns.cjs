@@ -37,10 +37,11 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
           await section.waitFor();
           assert.equal(await section.count(), 1);
           assert.ok(await section.evaluate(el => {
-            const right = el.closest('.cms-head > .hd-right');
-            const theme = right?.querySelector('[data-act="theme"]');
-            if (!theme || el.parentElement !== right) return false;
-            return Math.abs(el.getBoundingClientRect().top - theme.getBoundingClientRect().top) < 2;
+            const head = el.closest('.cms-head');
+            const theme = head?.querySelector('[data-act="theme"]');
+            const logo = [...(head?.querySelectorAll('img.logo') ?? [])].find(img => img.getClientRects().length);
+            if (!theme || !logo || head.firstElementChild !== el) return false;
+            return el.getBoundingClientRect().right <= logo.getBoundingClientRect().left && Math.abs(el.getBoundingClientRect().top - theme.getBoundingClientRect().top) < 3;
           }), 'Finance Menu must be in the same header row as theme');
           assert.equal(await p.locator('.pr-section-picker').isVisible(), false, 'Finance picker must not take a content row');
         };
