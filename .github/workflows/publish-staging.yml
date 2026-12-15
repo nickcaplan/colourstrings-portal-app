@@ -19,11 +19,16 @@ concurrency:
 
 jobs:
   check-staging-candidate:
+    name: Staging candidate (${{ matrix.cache }})
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: [cold, warm]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -31,7 +36,15 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-          cache: npm
+          package-manager-cache: false
+          cache: ${{ matrix.cache == 'warm' && 'npm' || '' }}
+      - name: Start with an empty npm cache for the cold check
+        if: matrix.cache == 'cold'
+        run: |
+          set -euo pipefail
+          cache=$(mktemp -d "$RUNNER_TEMP/portal-empty-npm-cache.XXXXXX")
+          [ -z "$(ls -A "$cache")" ]
+          printf 'npm_config_cache=%s\n' "$cache" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
       - run: VITE_PORTAL_STAGING_DIRECT_ENTRY=1 sh scripts/check-staging-release.sh
