@@ -9,7 +9,7 @@ export { navHtml, installNav, focusSectionPage, type NavItem } from "./nav";
 export { installDropdowns, focusQuiet, touchOnly } from "./dropdown";
 export { installScrollLock } from "./scrollLock";
 export { joinView, forgotView, profileView, type ProfileUi, MIN_PASSWORD, type JoinStage } from "./onboarding";
-export { installStripCentre, installMenuFocus, headerHtml, themeIcon, themeAria, initialOf, type MenuAccount } from "./header";
+export { installStripCentre, installMenuFocus, headerHtml, themeIcon, themeAria, toggleHeaderTheme, initialOf, type MenuAccount } from "./header";
 export * from "./route";
 export { icon, type IconName } from "./icons";
 export { DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus } from "./messageDrafts";

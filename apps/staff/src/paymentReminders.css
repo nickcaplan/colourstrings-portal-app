@@ -142,7 +142,7 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
 .finance-msg-text{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:699px){
  #finance-top .cms-head.has-search{gap:4px;padding-inline:8px}
- #finance-top .cms-head.has-search img.logo{min-width:0;max-width:clamp(44px,calc(100vw - 302px),114px);object-fit:contain}
+ #finance-top .cms-head.has-search img.logo{min-width:0;max-width:clamp(44px,calc(100vw - 260px),114px);object-fit:contain}
  #finance-top .cms-head.has-search .hd-first,#finance-top .cms-head.has-search .hd-caret{display:none}
  #finance-top .cms-head.has-search .hd-avatar{width:44px;padding:0}
  #finance-top .cms-head.has-search .hd-right{gap:3px;flex-wrap:nowrap}

@@ -1,7 +1,8 @@
+import { toggleHeaderTheme } from "@cms/core";
 import { stagingDirectEntry } from "@cms/core";
 import "@cms/core/styles.css";
 import logo from "@cms/core/logo.jpg";
-import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, toggleTheme, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, themeIcon, themeAria, config } from "@cms/core";
+import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, config } from "@cms/core";
 
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
 const guestChoice = GUEST ? new URLSearchParams(location.search).get("role") : null;
@@ -190,7 +191,7 @@ function parentTourSteps(): TourStep[] {
     { target: ".ptabs", title: "Sections", body: "Home shows the week ahead. Timetable, Register and Reports show each child's lessons, attendance and reports.", tryIt: "Try it: press Timetable, then press Home to come back." },
     { target: ".absence", title: "Report an absence", body: "Tell us when your child cannot come to a lesson. The teacher and office see it straight away.", tryIt: "Try it: press it to look, then close without sending." },
     { target: ".hd-avatar", title: "Your menu", body: "Your profile and sign out live here, and you can run this tour again from Take a tour.", tryIt: "Try it: press your name to open the menu, then press it again to close." },
-    { target: "[data-act=theme]", title: "Light and dark", body: "The Portal follows your device. Use this to choose light or dark yourself.", tryIt: "Paused during the tour, like all settings. Try it once the tour ends." },
+    { target: stagingDirectEntry() && matchMedia("(max-width:699px)").matches ? ".hd-avatar" : "[data-act=theme]", title: "Light and dark", body: stagingDirectEntry() && matchMedia("(max-width:699px)").matches ? "The Portal follows your device. To switch between light and dark on your phone, open your account menu." : "The Portal follows your device. Use this to choose light or dark yourself.", tryIt: "Paused during the tour, like all settings. Try it once the tour ends." },
     { title: "That is the tour", body: "You can run it again any time from your menu: choose Take a tour." },
   ];
 }
@@ -345,7 +346,7 @@ root.addEventListener("submit", async (e) => {
 // Show/hide password. Toggles the input type in place so nothing re-renders.
 root.addEventListener("click", (e) => {
   const th = (e.target as HTMLElement).closest<HTMLElement>('[data-act="theme"]');
-  if (th) { e.stopPropagation(); toggleTheme(); th.innerHTML = themeIcon(); th.setAttribute("aria-label", themeAria()); th.title = themeAria(); return; }
+  if (th) { e.stopPropagation(); toggleHeaderTheme(root); return; }
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act="togglepw"]');
   if (!b) return;
   e.stopPropagation();

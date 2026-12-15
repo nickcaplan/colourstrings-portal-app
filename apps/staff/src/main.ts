@@ -1,3 +1,4 @@
+import { toggleHeaderTheme } from "@cms/core";
 import "@cms/core/styles.css";
 import { stagingDirectEntry, roleForStagingStaff } from "@cms/core";
 import logo from "@cms/core/logo.jpg";
@@ -6,8 +7,8 @@ import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices"
 import {
   DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, focusSectionPage,
   DEMO_ACCOUNTS, MockStore, LOCAL_TEACHER_DEPARTMENTS, termWeekStart, guestEntryHtml, guestRoleLinks, rememberGuestRole, parseStaffRoute, staffSegs, routeSegs, joinPath, STATUSES, esc, fmtDate, dayWord, ordSup, joinNames, longDate, statusInfo,
-  AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml, themeIcon, themeAria,
-  icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, toggleTheme, startTour, toggleHeaderSearch, type HeaderSearchItem, type TourStep,
+  AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
+  icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type TourStep,
 } from "@cms/core";
 
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
@@ -643,7 +644,7 @@ function staffTourSteps(role: string): TourStep[] {
   const common: TourStep[] = [
     { title: "Take a tour", body: "A quick look at the controls you can use. Nothing you press on the tour sends a message or changes a record. Skip it any time and come back from your menu." },
     { target: ".hd-avatar", title: "Your menu", body: "Your profile, the people you can switch between and sign out live here.", tryIt: "Try it: press your name to open the menu, then press it again to close." },
-    { target: "[data-act=theme]", title: "Light and dark", body: "The Portal follows your device. Use this to choose light or dark yourself.", tryIt: "Paused during the tour, like all settings. Try it once the tour ends." },
+    { target: stagingDirectEntry() && matchMedia("(max-width:699px)").matches ? ".hd-avatar" : "[data-act=theme]", title: "Light and dark", body: stagingDirectEntry() && matchMedia("(max-width:699px)").matches ? "The Portal follows your device. To switch between light and dark on your phone, open your account menu." : "The Portal follows your device. Use this to choose light or dark yourself.", tryIt: "Paused during the tour, like all settings. Try it once the tour ends." },
   ];
   if (role === "office") return [...common,
     { target: ".otabs", title: "Office sections", body: separateGuestFinance ? "Home sums up the day. Registers, Activity, People and Rooms each open their own view." : "Home sums up the day. Registers, Finance, Activity, People, Onboarding and Rooms each open their own view.", tryIt: separateGuestFinance ? "Try it: press Registers, then Home to come back." : "Try it: press Finance to see the finance views, then Home to come back." },
@@ -1101,7 +1102,7 @@ const SHOW_SWITCH = (import.meta.env.MODE === "demo" || GUEST);
 // Show/hide password. Toggles the input type in place so nothing re-renders.
 root.addEventListener("click", (e) => {
   const th = (e.target as HTMLElement).closest<HTMLElement>('[data-act="theme"]');
-  if (th) { e.stopPropagation(); toggleTheme(); th.innerHTML = themeIcon(); th.setAttribute("aria-label", themeAria()); th.title = themeAria(); return; }
+  if (th) { e.stopPropagation(); toggleHeaderTheme(root); return; }
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act="togglepw"]');
   if (!b) return;
   e.stopPropagation();

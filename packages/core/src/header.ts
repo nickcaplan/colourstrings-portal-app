@@ -1,7 +1,8 @@
 import { esc, fmtDate } from "./format";
 import logoDark from "./logo-dark.svg";
 import { guestRoleLinks } from "./guestEntry";
-import { currentTheme } from "./theme";
+import { currentTheme, toggleTheme } from "./theme";
+import { stagingDirectEntry } from "./stagingDirectEntry";
 import type { Notice, Session } from "./types";
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -71,17 +72,34 @@ export const initialOf = (name: string): string => {
 const heldLine = (s: HeaderSession): string => (s.role === "parent" && !s.held?.length ? "Parent" : (s.held?.length ? s.held.map((r) => r[0].toUpperCase() + r.slice(1)).join(", ") : roleLabel(s.role)) + (s.hodTitle ? ` \u00b7 ${s.hodTitle}` : ""));
 const roleLabel = (r: string) => (r === "office" ? "Office" : r === "teacher" ? "Teacher" : r === "finance" ? "Finance" : "Parent");
 
+/** Toggle in place so the menu stays open, focus stays put, and hidden duplicates stay current on resize. */
+export function toggleHeaderTheme(root: HTMLElement): void {
+  toggleTheme();
+  root.querySelectorAll<HTMLElement>('[data-act="theme"]').forEach(button => {
+    const label = themeAria();
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    const text = button.querySelector('.hd-lbl');
+    if (text) {
+      text.textContent = label;
+      const icon = button.querySelector('.hd-ic');
+      if (icon) icon.innerHTML = themeIcon();
+    } else button.innerHTML = themeIcon();
+  });
+}
+
 /** Top bar: logo left; theme icon and, when signed in, an initial that opens the account menu. */
 export function headerHtml(o: HeaderOpts): string {
   const s = o.session;
+  const mobileThemeMenu = !!s && !!o.guest && stagingDirectEntry();
   const nt = s && o.notices ? o.notices : null;
   const unreadN = nt ? nt.items.filter((x) => !x.read).length : 0;
   const bell = nt ? `<button type="button" class="hd-icon hd-bell" data-act="bell" aria-haspopup="dialog" aria-expanded="${nt.open}" aria-label="Notifications${unreadN ? ", unread" : ""}" title="Notifications">${BELL}${unreadN ? '<span class="hd-dot" aria-hidden="true"></span>' : ""}</button>` : "";
   const mg = s && o.messages ? `<button type="button" class="hd-icon hd-msg${o.messages.active ? " on" : ""}" data-act="${o.messages.act}" data-tab="messages" aria-pressed="${o.messages.active}" aria-label="Messages${o.messages.unread ? `, ${o.messages.unread} unread` : ""}" title="Messages">${CHAT}${o.messages.unread ? `<span class="hd-nb" aria-hidden="true">${o.messages.unread}</span>` : ""}</button>` : "";
-  const right = `<div class="hd-right">${s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : ""}${mg}${bell}<button type="button" class="hd-icon" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>${s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="Account menu for ${esc(s.name)}"><span class="hd-init">${esc(initialOf(s.firstName?.trim() || s.name))}</span>${firstNameOf(s) ? `<span class="hd-first">${esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : ""}</div>`;
+  const right = `<div class="hd-right">${s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : ""}${mg}${bell}<button type="button" class="hd-icon${mobileThemeMenu ? " hd-theme-top-responsive" : ""}" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>${s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="Account menu for ${esc(s.name)}"><span class="hd-init">${esc(initialOf(s.firstName?.trim() || s.name))}</span>${firstNameOf(s) ? `<span class="hd-first">${esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : ""}</div>`;
   const alt = s && s.role !== "finance" ? "" : "Colourstrings Music School";
   const logo = `<img class="logo logo-l" src="${o.logo}" alt="${alt}"><img class="logo logo-d" src="${logoDark}" alt="${alt}">`;
-  return `<div class="cms-head${s && o.search ? " has-search" : ""}">${s && s.role !== "finance" ? `<button type="button" class="hd-logo" data-act="home" aria-label="Colourstrings Music School, go to home">${logo}</button>` : logo}${o.center ? `<div class="hd-ctx">${o.center}</div>` : ""}${right}</div>${s && o.open ? menuHtml(o, s) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
+  return `<div class="cms-head${s && o.search ? " has-search" : ""}">${s && s.role !== "finance" ? `<button type="button" class="hd-logo" data-act="home" aria-label="Colourstrings Music School, go to home">${logo}</button>` : logo}${o.center ? `<div class="hd-ctx">${o.center}</div>` : ""}${right}</div>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
 }
 
 function segHtml(x: NonNullable<HeaderOpts["other"]>): string {
@@ -93,7 +111,7 @@ function segHtml(x: NonNullable<HeaderOpts["other"]>): string {
   return `<div class="hd-seg" role="group" aria-label="View"><span class="hd-seg-l">View</span><span class="hd-segbtns">${one("staff", "Staff", x.staffHref)}${one("parents", "Parents", x.parentsHref)}${one("office", "Office", x.officeHref)}</span></div>`;
 }
 
-function menuHtml(o: HeaderOpts, s: HeaderSession): string {
+function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): string {
   const person = svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>');
   const people = svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.6 3.5 2.6 3.5 5.7"/>');
   const out = svg('<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/>');
@@ -119,6 +137,7 @@ function menuHtml(o: HeaderOpts, s: HeaderSession): string {
       ${o.guest ? "" : item("profile", "Profile", person, true)}
       ${(oneSwitcher || o.demo && o.canSwitch) ? `<button type="button" role="menuitem" class="hd-item hd-row" data-act="menuswitch"><span class="hd-ic">${people}</span><span class="hd-lbl">${oneSwitcher ? "Switch view" : "Switch person"}</span><span class="hd-chev">${arrow}</span></button>` : ""}
       ${!oneSwitcher && o.demo && o.other ? segHtml(o.other) : ""}
+      ${mobileThemeMenu ? item("theme", themeAria(), themeIcon(), false, "hd-theme-menu-responsive") : ""}
       ${o.tour ? item("tour", "Take a tour", compass, false) : ""}
       ${o.guide ? `<a class="hd-item hd-row" role="menuitem" href="${esc(o.guide.href)}" target="_blank" rel="noopener"><span class="hd-ic">${book}</span><span class="hd-lbl">${esc(o.guide.label)}${o.guide.note ? `<small>${esc(o.guide.note)}</small>` : ""}</span></a>` : ""}
       ${oneSwitcher ? "" : o.guest ? `<a class="hd-item hd-row" role="menuitem" href="/explore/"><span class="hd-ic">${out}</span><span class="hd-lbl">Choose a role</span></a>` : item("signout", "Sign out", out, false, "hd-out")}`;
@@ -133,7 +152,7 @@ export function installMenuFocus(): void {
     const menu = document.querySelector<HTMLElement>(".hd-menu");
     const key = menu ? (menu.dataset.view ?? "main") : null;
     const lost = document.activeElement === document.body || !document.activeElement;
-    if (menu && (key !== last || lost)) { const f = menu.querySelector<HTMLElement>(".hd-item:not([disabled])"); if (f) f.focus(); else menu.focus(); }
+    if (menu && (key !== last || lost)) { const f = Array.from(menu.querySelectorAll<HTMLElement>(".hd-item:not([disabled])")).find(item => item.getClientRects().length > 0); if (f) f.focus(); else menu.focus(); }
     else if (!menu && last !== null && lost) document.querySelector<HTMLElement>(last === "notes" ? ".hd-bell" : ".hd-avatar")?.focus();
     last = key;
   };
@@ -142,7 +161,7 @@ export function installMenuFocus(): void {
     if (!(event.target instanceof HTMLElement) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const menu = event.target.closest<HTMLElement>("[data-switcher-menu]");
     if (!menu || !["ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])'));
+    const items = Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]:not([disabled])')).filter(item => item.getClientRects().length > 0);
     if (!items.length) return;
     const focused = items.indexOf(event.target);
     const last = items.length - 1;

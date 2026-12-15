@@ -1,6 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installNav, installScrollLock, MockStore, rememberGuestRole, stagingDirectEntry, toggleHeaderSearch, toggleTheme } from '@cms/core';
+import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installNav, installScrollLock, MockStore, rememberGuestRole, stagingDirectEntry, toggleHeaderSearch, toggleHeaderTheme } from '@cms/core';
 import { installFinancePdfPreview } from './financePdfPreview';
 import { FinanceMessages } from './financeMessages';
 import { OfficeFinance } from './officeFinance';
@@ -73,7 +73,7 @@ root.addEventListener('click', e => {
   if (inbox && act === 'bell') { bellOpen = !bellOpen; menuOpen = false; updateHeader(); return; }
   if (inbox && act === 'noticeopen' && trigger?.dataset.id) { showMessages(trigger.dataset.id); return; }
   if (inbox && act === 'noticesread') { inbox.readAll(); updateHeader(); return; }
-  if (act === 'theme') { toggleTheme(); updateHeader(); root.querySelector<HTMLElement>('[data-act="theme"]')?.focus(); }
+  if (act === 'theme') { toggleHeaderTheme(root); }
   else if (act === 'menu' && currentAccount()) { menuOpen = !menuOpen; bellOpen = false; menuView = 'main'; updateHeader(); }
   else if (act === 'menuswitch' && menuOpen) { menuView = 'switch'; updateHeader(); }
   else if (act === 'menuback') { menuView = 'main'; updateHeader(); }

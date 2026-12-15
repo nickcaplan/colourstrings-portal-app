@@ -1330,3 +1330,11 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
  .cms-head.has-search.has-section-nav:not(.has-section-nav-many){padding-inline:8px;gap:4px}
  .cms-head.has-search.has-section-nav:not(.has-section-nav-many) .hd-logo img{max-width:calc(100vw - 256px)}
 }
+
+
+/* Compact Portal header: keep a single theme control at each breakpoint. */
+.hd-item.hd-theme-menu-responsive{display:none}
+@media(max-width:699px){
+ .hd-right .hd-theme-top-responsive{display:none}
+ .hd-item.hd-theme-menu-responsive{display:flex;min-height:44px}
+}
