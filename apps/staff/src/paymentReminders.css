@@ -37,6 +37,7 @@
 .pr-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.35rem .75rem; }
 .pr-filters label { min-width:0; }
 .pr-balance-filters > label { display:grid; align-content:end; gap:.5rem; }
+.pr-balance-filters .field { margin-bottom:0; }
 #pr-ar-query::placeholder { color:var(--muted); opacity:1; }
 .pr-filters .field, #pr-ex-filter { display:block; width:100%; max-width:100%; font:inherit; min-height:44px; }
 .pr-shell input.field[type="search"] { box-sizing:border-box; min-height:44px; }

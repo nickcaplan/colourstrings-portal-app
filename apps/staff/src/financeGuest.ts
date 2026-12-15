@@ -59,6 +59,7 @@ root.addEventListener('click', e => {
     inbox?.open(id); messagesOpen = true; bellOpen = menuOpen = false; render();
     focusQuiet(root.querySelector<HTMLElement>(id ? '#finance-thread-title' : '#finance-messages-title'));
   };
+  if (act === 'home') { location.assign('/explore/'); return; }
   if (direct && act === 'search' && trigger) {
     toggleHeaderSearch(trigger, () => [
       ...finance.searchItems((view, invoice) => {

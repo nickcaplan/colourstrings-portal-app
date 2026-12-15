@@ -399,7 +399,7 @@ root.addEventListener("click", async (e) => {
   else if (act === "ptcmsg") { const id = el.dataset.id ?? ""; teacherId = ""; tab = "messages"; resetCompose(); pnOpen = true; pnTeacher = pTeachers.some((t) => t.teacherId === id) ? id : ""; }
   else if (act === "profileback") profileOpen = false;
   else if (act === "pftab") { pfTab = el.dataset.tab === "password" ? "password" : "details"; pfSaved = pfErr = pfPwOk = pfPwErr = ""; }
-  else if (act === "home") { tab = "home"; notesPage = false; profileOpen = false; menuOpen = false; sheetOpen = false; editId = null; window.scrollTo(0, 0); }
+  else if (act === "home") { if (GUEST) { location.assign("/explore/"); return; } tab = "home"; notesPage = false; profileOpen = false; menuOpen = false; sheetOpen = false; editId = null; window.scrollTo(0, 0); }
   else if (act === "allnotes") { notesPage = true; notesKid = ""; window.scrollTo(0, 0); }
   else if (act === "notesback") { notesPage = false; window.scrollTo(0, 0); }
   else if (act === "notekid") notesKid = el.dataset.id ?? "";

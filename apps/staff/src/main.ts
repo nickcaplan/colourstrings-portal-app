@@ -1274,7 +1274,7 @@ root.addEventListener("click", async (e) => {
   else if (act === "profileback") profileOpen = false;
   else if (act === "pftab") { pfTab = el.dataset.tab === "password" ? "password" : el.dataset.tab === "notify" ? "notify" : "details"; pfSaved = pfErr = pfPwOk = pfPwErr = pfPrefsSaved = ""; }
   else if (act === "otab") { const tab = el.dataset.tab as OfficeTab; if (tab === "finance" && !officeFinanceAccount()) return; oTab = tab ?? "home"; if (oTab !== "people") { addPerson = ""; personSaved = ""; } person = null; roomDraft = {}; roomDraftDate = ""; window.scrollTo(0, 0); }
-  else if (act === "home") { tView = "home"; oTab = "home"; profileOpen = false; menuOpen = false; noticesOpen = false; sheet = null; pick = ""; flash = ""; viewDate = ""; if (officeEdit) { store.openAsOffice(null); officeEdit = false; } window.scrollTo(0, 0); }
+  else if (act === "home") { if (GUEST) { location.assign("/explore/"); return; } tView = "home"; oTab = "home"; profileOpen = false; menuOpen = false; noticesOpen = false; sheet = null; pick = ""; flash = ""; viewDate = ""; if (officeEdit) { store.openAsOffice(null); officeEdit = false; } window.scrollTo(0, 0); }
   else if (act === "menu") { menuOpen = !menuOpen; menuView = "main"; noticesOpen = false; }
   else if (act === "bell") { noticesOpen = !noticesOpen; menuOpen = false; }
   else if (act === "noticesread") await store.markNoticesRead();
