@@ -21,5 +21,5 @@ await p.getByRole('button',{name:'Preview CSV'}).click();
 a.equal(await p.getByText(/not connected to school accounts/).count(),0,'disclaimer removed');
 await p.locator('#pr-csv-heading').waitFor();a.ok((await p.locator('#pr-ar-export').textContent()).includes('11 December 2026'),'date row kept');
 a.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-if(width!==390)await p.screenshot({path:`/downloads/portal-cosmetic/${live?'live':'candidate'}-balances-${width}.png`});
+if(width!==390 && process.env.PORTAL_COSMETIC_SHOTS)await p.screenshot({path:`${process.env.PORTAL_COSMETIC_SHOTS}/${live?'live':'candidate'}-balances-${width}.png`});
 a.deepEqual(errors,[]);a.deepEqual(blocked,[]);await c.close();console.log(`PASS ${width}px logo home, filter alignment, CSV copy`);}}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1});

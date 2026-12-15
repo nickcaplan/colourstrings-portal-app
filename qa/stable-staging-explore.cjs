@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const canonical = process.env.PORTAL_SMOKE_ORIGIN || 'https://staging.colourstrings-portal.pages.dev';
-assert.ok(['https://staging.colourstrings-portal.pages.dev','https://colourstrings-portal.pages.dev'].includes(canonical), 'Unrecognised release origin');
+assert.ok(['https://staging.colourstrings-portal.pages.dev','https://colourstrings-portal.pages.dev','https://colourstrings-portal-staging.pages.dev'].includes(canonical), 'Unrecognised release origin');
 const fixedPath = '/explore/';
 const mode = process.argv[2];
 if (!['--candidate', '--hosted'].includes(mode)) throw new Error('Use --candidate <deploy directory> or --hosted.');
