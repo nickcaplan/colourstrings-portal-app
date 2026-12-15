@@ -1,3 +1,4 @@
+import { stagingDirectEntry } from "@cms/core";
 import "@cms/core/styles.css";
 import logo from "@cms/core/logo.jpg";
 import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, toggleTheme, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, themeIcon, themeAria, config } from "@cms/core";
@@ -478,11 +479,15 @@ root.addEventListener("toggle", e => { const detail = e.target; if (detail insta
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuOpen) { menuOpen = false; void render(); } else if (e.key === "Escape" && (sheetOpen || editId)) { sheetOpen = false; editId = null; void render().then(() => document.querySelector<HTMLElement>(".absence")?.focus()); } });
 store.subscribe(() => { if (!sheetOpen && !editId) void render(); });
 window.addEventListener("popstate", () => { routedFor = ""; sheetOpen = false; editId = null; menuOpen = false; void render(); window.scrollTo(0, 0); });
-// Only the explicit Parent role link at the role entry path can select a guest identity.
-if (GUEST && guestChoice === "parent" && location.pathname === BASE) {
+// Preserve the explicit Parent selection requirement for invoice links, including ?role=parent.
+const explicitParent = GUEST && guestChoice === "parent" && location.pathname === BASE;
+const directParent = GUEST && stagingDirectEntry() && !isGuestInvoicePath() &&
+  ['', 'register', 'timetable', 'reports', 'messages', 'teachers'].includes(routeSegs(BASE, location.pathname)[0] ?? '');
+if (explicitParent || directParent) {
   const role = DEMO_ACCOUNTS.find(a => a.session.role === "parent" && a.session.userId === "parent-fixture");
-  if (role) { store.demoSwitch(role.email); if (store.session()?.userId === role.session.userId) rememberGuestRole("parent"); }
-  history.replaceState(null, "", BASE);
+  if (role && (explicitParent || !store.session())) store.demoSwitch(role.email);
+  if (explicitParent && store.session()?.userId === role?.session.userId) rememberGuestRole("parent");
+  if (explicitParent) history.replaceState(null, "", BASE);
 }
 void render();
 if (wantTour) void render().then(() => { if (store.session()) beginParentTour(); });

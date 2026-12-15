@@ -1,4 +1,5 @@
 import "@cms/core/styles.css";
+import { stagingDirectEntry, roleForStagingStaff } from "@cms/core";
 import logo from "@cms/core/logo.jpg";
 import "./localPeople.css";
 import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices";
@@ -12,7 +13,7 @@ import {
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
 // guest.ts validates the fictional marker and missing runtime before loading this module.
 const GUEST_PEOPLE = GUEST && import.meta.env.VITE_PORTAL_GUEST_TARGET === "staging" && location.protocol === "https:" && (
-  location.hostname === "staging.colourstrings-portal.pages.dev" || (
+  location.hostname === "staging.colourstrings-portal.pages.dev" || (stagingDirectEntry() && location.hostname === "colourstrings-portal-staging.pages.dev") || (
     location.hostname === "colourstrings-portal.pages.dev" && import.meta.env.VITE_PORTAL_PUBLIC_ENTRY === "1" &&
     import.meta.env.VITE_PORTAL_SHARED_PRELAUNCH === "1" && import.meta.env.VITE_PORTAL_PUBLIC_LOCAL_PEOPLE === "1"
   )
@@ -1455,10 +1456,19 @@ root.addEventListener("change", (e) => {
 });
 store.subscribe(() => { if (!sheet && !termOpen && !addPerson) void render(); });
 window.addEventListener("popstate", () => { routedFor = ""; sheet = null; pick = ""; menuOpen = false; void render(); window.scrollTo(0, 0); });
-if (GUEST && location.pathname === BASE && (guestChoice === "teacher" || guestChoice === "office")) {
-  const role = DEMO_ACCOUNTS.find(a => a.session.role === guestChoice);
-  if (role) { store.demoSwitch(role.email); if (store.session()?.role === guestChoice) rememberGuestRole(guestChoice); }
-  history.replaceState(null, "", BASE);
+if (GUEST && !GUEST_CHOOSER) {
+  const explicit = location.pathname === BASE && (guestChoice === 'teacher' || guestChoice === 'office') ? guestChoice : undefined;
+  const current = store.session()?.role;
+  const inferred = stagingDirectEntry() ? roleForStagingStaff(routeSegs(BASE, location.pathname)[0] ?? '', current) : undefined;
+  const want = explicit ?? inferred;
+  if (want) {
+    if (explicit || want !== current) {
+      const role = DEMO_ACCOUNTS.find(a => a.session.role === want);
+      if (role) store.demoSwitch(role.email);
+    }
+    if (store.session()?.role === want) rememberGuestRole(want);
+    if (explicit) history.replaceState(null, '', BASE);
+  }
 }
 if (!GUEST && new URLSearchParams(location.search).get("as") === "office") {
   signInRole = "office";

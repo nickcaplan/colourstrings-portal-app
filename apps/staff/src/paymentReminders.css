@@ -126,3 +126,38 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
   .dd-finance[data-finance-section-picker] .dd-list { margin-top:8px; }
   .dd-finance[data-finance-section-picker] .dd-brand { flex:none; padding-top:8px; }
 }
+
+/* Isolated Staging Finance: desktop sidebar and the shared left-hand menu on phone. */
+.pr-workspace{min-width:0}
+.pr-workspace > .pr-panel{min-width:0}
+@media(min-width:700px){
+  .pr-workspace{display:grid;grid-template-columns:minmax(9rem,.9fr) minmax(0,4fr);align-items:start;gap:clamp(.75rem,2vw,1.5rem)}
+  .pr-workspace > .section-nav{position:static;min-width:0;margin:0}
+  .pr-staging-sections.ptabs{display:grid;border:1px solid var(--line);border-radius:12px;background:var(--surface2);gap:3px;padding:4px;overflow:visible}
+  .pr-staging-sections.ptabs button{white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;width:100%;padding:.55em .6em;font-size:1rem}
+}
+@media(max-width:699px){.pr-workspace .pr-staging-sections{display:none}}
+.finance-thread-list button{width:100%;min-height:44px;display:grid;gap:.2em;text-align:left;white-space:normal}
+.finance-thread-list button span{color:var(--muted)}
+.finance-msg-text{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:699px){
+ #finance-top .cms-head.has-search{gap:4px;padding-inline:8px}
+ #finance-top .cms-head.has-search img.logo{min-width:0;max-width:clamp(44px,calc(100vw - 302px),114px);object-fit:contain}
+ #finance-top .cms-head.has-search .hd-first,#finance-top .cms-head.has-search .hd-caret{display:none}
+ #finance-top .cms-head.has-search .hd-avatar{width:44px;padding:0}
+ #finance-top .cms-head.has-search .hd-right{gap:3px;flex-wrap:nowrap}
+}
+.finance-pdf-dialog { width:min(54rem,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:12px;border:1px solid var(--line2);border-radius:14px;background:var(--card);color:var(--ink);overflow:hidden; }
+.finance-pdf-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+.finance-pdf-dialog::backdrop{background:#10182699}
+.finance-pdf-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.finance-pdf-dialog h2{margin:0;font:400 1.3rem/1.2 var(--serif)}
+.finance-pdf-dialog .notebtn{min-height:44px;white-space:normal}
+.finance-pdf-body{overflow:auto;overscroll-behavior:contain;min-height:64px;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:8px}
+.finance-pdf-body canvas:not([hidden]){display:block;margin:auto;width:min(100%,595px);height:auto;background:white}
+
+.finance-pdf-text pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.finance-pdf-text summary{min-height:44px;cursor:pointer}
+
+.finance-pdf-body.is-zoomed canvas:not([hidden]){width:595px;max-width:none;margin:0}
+.finance-pdf-dialog footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}

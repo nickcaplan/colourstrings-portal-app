@@ -20,3 +20,5 @@ export { toggleHeaderSearch, type HeaderSearchItem } from './headerSearch';
 export { guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestRole, choseGuestParent } from "./guestEntry";
 
 export { sampleInvoicePdf, type InvoiceDocument } from "./invoiceDocument";
+
+export { stagingDirectEntry, roleForStagingStaff } from "./stagingDirectEntry";

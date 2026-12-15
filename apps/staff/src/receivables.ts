@@ -23,6 +23,7 @@ export class Receivables {
     if (account === this.account) return;
     this.account = account; this.query = ''; this.filter = this.exception = 'all'; this.preview = false;
   }
+  selectFamilyInvoice(id: string): void { this.query = id; this.filter = 'all'; this.preview = false; }
   mount(target: HTMLElement, account: () => string, openReminder: (id: string) => void, mode: 'balances' | 'exceptions'): void {
     const allowed = () => !!this.account && this.account === account();
     if (!allowed()) return;

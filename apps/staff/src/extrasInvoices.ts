@@ -1,3 +1,4 @@
+import { stagingDirectEntry } from '@cms/core';
 import { esc, sampleInvoicePdf } from '@cms/core';
 import { amount, extrasItems } from './financeFixtures';
 
@@ -18,6 +19,6 @@ export class ExtrasInvoices {
   mount(target: HTMLElement, account: () => string): void {
     const allowed = () => !!this.account && this.account === account();
     if (!allowed()) return;
-    target.innerHTML = `<section aria-labelledby="pr-extras-heading"><h2 id="pr-extras-heading">Extras invoices</h2><p>Items marked to be added to invoices. Adding or changing items is not part of this view.</p><ul class="pr-list">${extrasItems.map(x => `<li class="card pr-card"><h3>${x.id}</h3><span class="chip NA">${esc(x.status)}</span>${summary([['Family', x.family], ['Pupil', x.pupil], ['Item', x.item], ['Amount', amount(x.amount)]])}<div class="pr-actions"><a class="notebtn sec" download="${x.id}-extras.pdf" href="${extrasPdf(x)}">Invoice PDF ${esc(x.id)}</a></div></li>`).join('')}</ul></section>`;
+    target.innerHTML = `<section aria-labelledby="pr-extras-heading"><h2 id="pr-extras-heading">Extras invoices</h2><p>Items marked to be added to invoices. Adding or changing items is not part of this view.</p><ul class="pr-list">${extrasItems.map(x => `<li class="card pr-card"><h3>${x.id}</h3><span class="chip NA">${esc(x.status)}</span>${summary([['Family', x.family], ['Pupil', x.pupil], ['Item', x.item], ['Amount', amount(x.amount)]])}<div class="pr-actions"><a class="notebtn sec"${stagingDirectEntry() ? ' data-finance-pdf' : ''} download="${x.id}-extras.pdf" href="${extrasPdf(x)}">${stagingDirectEntry() ? 'Preview invoice PDF' : 'Invoice PDF'} ${esc(x.id)}</a></div></li>`).join('')}</ul></section>`;
   }
 }

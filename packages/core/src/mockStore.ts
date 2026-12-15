@@ -1,3 +1,4 @@
+import { stagingDirectEntry } from "./stagingDirectEntry";
 import { stagingFiction, stagingDays, stagingMessageHistory } from "./stagingFiction";
 import { SAMPLE_PARENT_INVOICES, GUEST_NOT_YET_DUE, type ParentInvoice } from "./parentInvoices";
 // MOCK DATA ONLY (screens say nothing about this, so keep this note). Placeholder people, saved in this browser's localStorage. No real pupil data belongs here.
@@ -779,6 +780,35 @@ export class MockStore implements RegisterStore {
     (e.msgs ??= []).push({ id: crypto.randomUUID(), from: "parent", name: me.firstName || me.name, text: t, at: `${shortDate(realToday())} ${clock()}`, ts: Date.now(), familyId: this.household(me.userId), read: false, by: me.userId, ...this.messageDelivery(me.userId, e.teacherId) });
     if (e.teacherId !== "finance") this.logMessage(`${me.name} (parent)`, `replied to ${e.teacherName} about "${e.subject.slice(0, 60)}"`, `saved a reply for ${e.teacherName} about "${e.subject.slice(0, 60)}"`);
     this.save();
+  }
+  private financeLocalThreads() {
+    if (!this.guestLocalMessages || !stagingDirectEntry()) return [];
+    return this.s.emails.filter(e => e.teacherId === 'finance' && e.startedBy === 'parent' && e.localOnly === true && !!e.familyId);
+  }
+  financeInbox() {
+    return this.financeLocalThreads().map(e => {
+      const familyId = e.familyId!;
+      const family = [...DEMO_ACCOUNTS, ...this.s.accounts].find(a => a.session.role === 'parent' && this.household(a.session.userId) === familyId)?.session.name ?? 'Family';
+      const messages = this.threadMsgs(e, familyId).filter(m => m.localOnly === true).map(m => this.displayMessage(m));
+      return { id:e.id, subject:e.subject, family, invoice:e.invoiceId, messages, unread:messages.some(m => m.from === 'parent' && !m.read), ts:messages.at(-1)?.ts ?? e.ts ?? 0 };
+    }).filter(e => e.messages.length).sort((a,b) => b.ts-a.ts);
+  }
+  financeRead(id?: string) {
+    const unread = this.financeLocalThreads().filter(e => !id || e.id === id).flatMap(e => this.threadMsgs(e, e.familyId!).filter(m => m.from === 'parent' && m.localOnly === true && !m.read));
+    if (!unread.length) return;
+    requireTourWritable();
+    for (const m of unread) m.read = true;
+    try { this.save(true); } catch { for (const m of unread) m.read = false; }
+  }
+  financeReply(id: string, body: string) {
+    requireTourWritable();
+    const e = this.financeLocalThreads().find(x => x.id === id);
+    if (!e) throw new Error('That message was not found.');
+    const text = body.trim();
+    if (!text || text.length > 2000) throw new Error('Write a reply of up to 2,000 characters.');
+    const prior = e.msgs ?? [];
+    e.msgs = [...prior, {id:crypto.randomUUID(), from:'teacher', name:'Finance', text, at:`${shortDate(realToday())} ${clock()}`, ts:Date.now(), familyId:e.familyId!, read:false, localOnly:true}];
+    try { this.save(true); } catch { e.msgs = prior; throw new Error('Nothing was sent. This browser could not save your reply.'); }
   }
   private get guestLocalMessages(): boolean { return this.key === "cms-portal-guest-v1"; }
   private isLocalThread(e: State["emails"][number]): boolean {
