@@ -24,6 +24,11 @@ installScrollLock();
 if (direct) { installNav(); installFinancePdfPreview(root); }
 let openView: Parameters<OfficeFinance['searchItems']>[0] | undefined;
 let menuOpen = false, menuView: 'main' | 'switch' = 'main';
+const viewFromPath = () => location.pathname.match(/^\/explore\/finance\/([a-z]+)\/?$/)?.[1] ?? 'balances';
+const pathForView = (view: string) => view === 'balances' ? '/explore/finance/' : `/explore/finance/${view}/`;
+const navigateToView = (view: string) => {
+  if (location.pathname !== pathForView(view)) history.pushState(null, '', pathForView(view));
+};
 function topHtml() {
   const account = currentAccount();
   return headerHtml({ logo, session: account ? { userId: account, name: 'Finance', role: 'finance', email: '' } : null,
@@ -50,12 +55,13 @@ function render() {
   root.innerHTML = `${top}<div class="wrap"><div class="content"><div class="wide"><div id="finance-workspace"></div></div></div></div>`;
   const workspace = root.querySelector<HTMLElement>('#finance-workspace')!;
   if (inbox && messagesOpen) { workspace.innerHTML = '<main class="pr-shell" id="finance-inbox"></main>'; inbox.mount(workspace.querySelector('main')!, updateHeader); }
-  else openView = finance.mount(workspace, currentAccount, direct);
+  else { finance.showView(viewFromPath()); openView = finance.mount(workspace, currentAccount, direct, navigateToView); }
 }
 root.addEventListener('click', e => {
   const trigger = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
   const act = trigger?.dataset.act;
   const showMessages = (id = '') => {
+    if (!messagesOpen) history.pushState(null, '', location.href);
     inbox?.open(id); messagesOpen = true; bellOpen = menuOpen = false; render();
     focusQuiet(root.querySelector<HTMLElement>(id ? '#finance-thread-title' : '#finance-messages-title'));
   };
@@ -81,6 +87,11 @@ root.addEventListener('click', e => {
   else if (act === 'menuclose') { const bell = bellOpen; menuOpen = bellOpen = false; updateHeader(); if (bell) focusQuiet(root.querySelector<HTMLElement>('.hd-bell')); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && (menuOpen || bellOpen)) { const bell = bellOpen; menuOpen = bellOpen = false; updateHeader(); if (bell) focusQuiet(root.querySelector<HTMLElement>('.hd-bell')); } });
+window.addEventListener('popstate', () => {
+  if (messagesOpen) { messagesOpen = false; bellOpen = false; }
+  render();
+  if (!messagesOpen) focusQuiet(root.querySelector<HTMLElement>('.pr-head h1'));
+});
 window.addEventListener('storage', () => { if (!currentAccount()) render(); });
 window.addEventListener('pageshow', () => { if (!currentAccount()) render(); });
 render();

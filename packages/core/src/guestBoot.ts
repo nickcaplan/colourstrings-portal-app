@@ -10,7 +10,7 @@ export async function mayStartGuest(fetchRuntime: typeof fetch = fetch): Promise
   const sharedPreview = entryMode && import.meta.env.VITE_PORTAL_SHARED_PRELAUNCH === '1';
   const knownPreviewHost = hostname === 'colourstrings-portal.pages.dev' || hostname === 'staging.colourstrings-portal.pages.dev';
   const validHost = sharedPreview ? (knownPreviewHost || stagingDirectEntry()) && protocol === 'https:' : local || (hostname === expectedHost && protocol === 'https:');
-  const finance = entryMode && environment === 'staging' && pathname === '/explore/finance/';
+  const finance = entryMode && environment === 'staging' && pathname.startsWith('/explore/finance/');
   if (!validHost ||
       (!finance && !/^\/explore\/(?:$|(?:staff|parents)(?:\/|$))/.test(pathname))) return false;
   try {

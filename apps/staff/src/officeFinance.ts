@@ -35,13 +35,16 @@ export class OfficeFinance {
     this.bursary.setAccount(account);
   }
 
+  showView(view: string) {
+    if (views.some(([id]) => id === view)) this.view = view as View;
+  }
   searchItems(open: (view: View, invoice?: string) => void): HeaderSearchItem[] {
     return [
       ...views.map(([id,label], index) => ({id: 'finance-' + id, label, suggest: index < 4, open: () => open(id)})),
       ...invoices.map(i => ({id: 'invoice-' + i.id, label: i.family, hint: `${i.pupils} · ${i.id}`, open: () => open('balances', i.id)})),
     ];
   }
-  mount(container: HTMLElement, currentAccount: () => string, stagingLayout = false) {
+  mount(container: HTMLElement, currentAccount: () => string, stagingLayout = false, navigate?: (view: View) => void) {
     const allowed = () => !!this.account && currentAccount() === this.account;
     const paint = () => {
       if (!allowed()) { container.replaceChildren(); return; }
@@ -59,6 +62,7 @@ export class OfficeFinance {
         if (!allowed() || !next) return;
         this.view = next;
         paint();
+        navigate?.(next);
         focusQuiet(container.querySelector<HTMLElement>(`[data-finance-view="${next}"]`));
       };
       for (const button of Array.from(container.querySelectorAll<HTMLButtonElement>('[data-act=finance-section]'))) button.onclick = () => {
@@ -66,7 +70,9 @@ export class OfficeFinance {
         if (!allowed() || !next) return;
         this.view = next;
         container.closest('.wrap')?.parentElement?.querySelector('.cms-head > .section-trigger')?.remove();
-        paint(); focusCurrent();
+        paint();
+        navigate?.(next);
+        focusCurrent();
       };
       const select = container.querySelector<HTMLSelectElement>('#pr-section');
       if (select) select.onchange = event => {
@@ -74,6 +80,7 @@ export class OfficeFinance {
         if (!allowed() || !next) return;
         this.view = next;
         paint();
+        navigate?.(next);
         focusQuiet(container.querySelector<HTMLElement>('#pr-section'));
       };
       if (this.view === 'reminders') this.reminders.mount(target, currentAccount);
@@ -87,6 +94,7 @@ export class OfficeFinance {
         this.view = 'reminders';
         if (stagingLayout) container.closest('.wrap')?.parentElement?.querySelector('.cms-head > .section-trigger')?.remove();
         paint();
+        navigate?.('reminders');
         focusQuiet(container.querySelector<HTMLElement>('#pr-reminder'));
       }, this.view);
     };
@@ -97,7 +105,9 @@ export class OfficeFinance {
       if (invoice) this.receivables.selectFamilyInvoice(invoice);
       this.view = next;
       container.closest('.wrap')?.parentElement?.querySelector('.cms-head > .section-trigger')?.remove();
-      paint(); focusCurrent();
+      paint();
+      navigate?.(next);
+      focusCurrent();
     };
   }
 }

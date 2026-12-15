@@ -39,6 +39,9 @@ case "$setting" in
       mkdir -p deploy/explore/finance
       cp deploy/explore/staff/index.html deploy/explore/finance/index.html
       printf '/explore/finance /explore/finance/ 301\n' >> deploy/_redirects
+      for section in balances exceptions reminders deposits extras staff bursary; do
+        printf '/explore/finance/%s /explore/finance/ 200\n/explore/finance/%s/ /explore/finance/ 200\n' "$section" "$section" >> deploy/_redirects
+      done
     fi
     ;;
   *) exit 2 ;;
