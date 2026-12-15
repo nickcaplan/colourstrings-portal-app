@@ -19,13 +19,14 @@ async function scan(path) {
     const full = join(path,item.name);
     if (item.isDirectory()) { await scan(full); continue; }
     if (!/\.(js|css|html|svg|json|webmanifest|txt|map)$|\/(?:_headers|_redirects)$/.test(full)) continue;
-    const body = (await readFile(full, 'utf8')).replaceAll(logoData, '');
+    const bytes = await readFile(full);
+    const body = bytes.toString('utf8').replaceAll(logoData, '');
     assert(!forbidden || !forbidden.test(body), `Legacy fixture literal in ${full}`);
     const emails = body.match(/[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
     // The pinned PDF.js worker's compressed mapping tables contain one coincidental email-shaped token.
     // Exact output bytes plus exact token: no exception for other files, versions, or addresses.
-    const vendorWorker = process.env.VITE_PORTAL_STAGING_DIRECT_ENTRY === '1' && /\/pdf\.worker\.min-[\w-]+\.js$/.test(full)
-      && createHash('sha256').update(body).digest('hex') === '37e0fd471d7253f19fdf7a2bf073ffe4859c363b0e88fc0ab193d84cec2c3185';
+    const vendorWorker = full === 'deploy/explore/staff/assets/pdf.worker.min-BZuXm5ru.js'
+      && createHash('sha256').update(bytes).digest('hex') === '37e0fd471d7253f19fdf7a2bf073ffe4859c363b0e88fc0ab193d84cec2c3185';
     assert(emails.every(a => a.endsWith('@example.test') || (vendorWorker && a === 'jm@kbswfq.pkbgltMlwbaof')), `Non-fixture address in ${full}`);
   }
 }
