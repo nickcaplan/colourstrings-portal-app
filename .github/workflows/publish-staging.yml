@@ -1,0 +1,226 @@
+name: Publish checked Portal Staging
+on:
+  workflow_run:
+    workflows: [Portal CI]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+  pull_request:
+
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: portal-isolated-staging
+  cancel-in-progress: false
+
+jobs:
+  check-staging-candidate:
+    name: Staging candidate (${{ matrix.cache }})
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: [cold, warm]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+          cache: ${{ matrix.cache == 'warm' && 'npm' || '' }}
+      - name: Start with an empty npm cache for the cold check
+        if: matrix.cache == 'cold'
+        run: |
+          set -euo pipefail
+          cache=$(mktemp -d "$RUNNER_TEMP/portal-empty-npm-cache.XXXXXX")
+          [ -z "$(ls -A "$cache")" ]
+          printf 'npm_config_cache=%s\n' "$cache" >> "$GITHUB_ENV"
+      - run: npm ci --no-audit --no-fund
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: VITE_PORTAL_STAGING_DIRECT_ENTRY=1 sh scripts/check-staging-release.sh
+
+  verify:
+    if: >-
+      github.repository == 'nickcaplan/colourstrings-portal-app' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      vars.PORTAL_STAGING_AUTODEPLOY == 'on' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.gate.outputs.sha }}
+      payload_sha: ${{ steps.artifact.outputs.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require current main, a merged PR, and exact successful checks
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_STAGE_ACKNOWLEDGED_FAILURE }}
+        run: |
+          set -euo pipefail
+          [[ $CANDIDATE_SHA =~ ^[0-9a-f]{40}$ ]]
+          api="repos/$GITHUB_REPOSITORY"
+          if [ "$(gh api "$api/branches/main" --jq .commit.sha)" != "$CANDIDATE_SHA" ]; then
+            echo '::notice::A newer revision is already main; no Staging action taken.'
+            echo 'blocked=true' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(bash scripts/check-staging-incident.sh)
+          if [ -n "$last" ]; then
+            # A deliberately blocked gate must not replace the incident that caused it.
+            echo "::warning::Staging release blocked pending review of failed publish run $last"
+            echo "blocked=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "$api/commits/$CANDIDATE_SHA/pulls" | jq -e --arg sha "$CANDIDATE_SHA" 'any(.[];.merged_at and .base.ref=="main" and .merge_commit_sha==$sha)' >/dev/null
+          for file in ci.yml parity.yml release-candidate.yml; do
+            ok=0
+            for attempt in {1..12}; do
+              if gh api "$api/actions/workflows/$file/runs?head_sha=$CANDIDATE_SHA&branch=main&event=push" | jq -e --arg sha "$CANDIDATE_SHA" '.workflow_runs[0] | .head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null; then ok=1; break; fi
+              sleep 10
+            done
+            [ "$ok" -eq 1 ]
+          done
+          echo "sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: steps.gate.outputs.blocked != 'true'
+        with:
+          ref: ${{ steps.gate.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.gate.outputs.blocked != 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        if: steps.gate.outputs.blocked != 'true'
+      - run: npx --no-install playwright install --with-deps chromium
+        if: steps.gate.outputs.blocked != 'true'
+      - run: VITE_PORTAL_STAGING_DIRECT_ENTRY=1 sh scripts/check-staging-release.sh
+        if: steps.gate.outputs.blocked != 'true'
+      - name: Seal the checked artifact
+        if: steps.gate.outputs.blocked != 'true'
+        id: artifact
+        run: |
+          set -euo pipefail
+          tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner -czf portal-release.tar.gz deploy
+          echo "sha=$(sha256sum portal-release.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: steps.gate.outputs.blocked != 'true'
+        with:
+          name: checked-portal-release
+          path: portal-release.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+  staging:
+    needs: verify
+    if: github.run_attempt == 1 && needs.verify.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging
+    outputs:
+      proof: ${{ steps.proof.outputs.json }}
+    env:
+      CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
+      PAYLOAD_SHA: ${{ needs.verify.outputs.payload_sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.verify.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: checked-portal-release
+          path: checked
+      - name: Verify and unpack the same sealed archive
+        run: |
+          set -euo pipefail
+          [[ $PAYLOAD_SHA =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$PAYLOAD_SHA" checked/portal-release.tar.gz | sha256sum -c -
+          tar -xzf checked/portal-release.tar.gz -C checked
+      - run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
+      - name: Refuse changed main or a previous release incident
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_STAGE_ACKNOWLEDGED_FAILURE }}
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ]
+          incident=$(bash scripts/check-staging-incident.sh)
+          [ -z "$incident" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$CANDIDATE_SHA" ]
+      - name: Upload to the isolated account and project only
+        id: upload
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PORTAL_STAGE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_TOKEN }}
+        run: bash scripts/publish-staging-pages.sh upload
+      - name: Confirm the exact receipt succeeded and became isolated Staging canonical
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PORTAL_STAGE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_TOKEN }}
+          PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
+          PAGES_RECEIPT_URL: ${{ steps.upload.outputs.url }}
+        run: bash scripts/publish-staging-pages.sh wait
+      - name: Check isolated Staging immutable and canonical served bytes and browser flows
+        env:
+          RECEIPT_URL: ${{ steps.upload.outputs.url }}
+          PORTAL_VERIFY_TARGET: staging
+        run: |
+          set -euo pipefail
+          matched=0
+          for wait in 0 4 8 12 18; do
+            sleep "$wait"
+            if PORTAL_RECEIPT_URL="$RECEIPT_URL" node scripts/verify-staging-assets.mjs checked/deploy && node scripts/verify-staging-assets.mjs checked/deploy; then matched=1; break; fi
+          done
+          [ "$matched" = 1 ]
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+          PORTAL_EXPECT_FINANCE=1 PORTAL_SMOKE_ORIGIN=https://colourstrings-portal-staging.pages.dev node qa/stable-staging-explore.cjs --hosted
+      - name: Check the receipt is still canonical before reporting success
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.PORTAL_STAGE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_TOKEN }}
+          PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
+        run: bash scripts/publish-staging-pages.sh assert-current
+      - name: Publish same-run Staging proof
+        id: proof
+        env:
+          RECEIPT_ID: ${{ steps.upload.outputs.id }}
+          RECEIPT_URL: ${{ steps.upload.outputs.url }}
+          PREVIOUS_ID: ${{ steps.upload.outputs.old }}
+        run: |
+          set -euo pipefail
+          json=$(jq -cn --arg source "$CANDIDATE_SHA" --arg archive "$PAYLOAD_SHA" --arg run "$GITHUB_RUN_ID" --arg receipt "$RECEIPT_ID" --arg receipt_url "$RECEIPT_URL" '{source:$source,archive:$archive,run:$run,receipt:$receipt,receipt_url:$receipt_url,attempt:1}')
+          printf '%s\n' "$json" > staging-proof.json
+          printf 'json=%s\n' "$json" >> "$GITHUB_OUTPUT"
+          printf 'Isolated Staging receipt: %s (%s)\nPrevious Staging: %s\nArchive: %s\n' "$RECEIPT_ID" "$RECEIPT_URL" "$PREVIOUS_ID" "$PAYLOAD_SHA" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: staging-proof
+          path: staging-proof.json
+          retention-days: 7
+          if-no-files-found: error

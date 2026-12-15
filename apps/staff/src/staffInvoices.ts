@@ -1,3 +1,4 @@
+import { stagingDirectEntry } from '@cms/core';
 import { tourReadOnly, esc, focusQuiet, sampleInvoicePdf } from '@cms/core';
 import { amount, payPeriods, staffInvoiceSeed, staffNames, useFictionalInvoiceTools } from './financeFixtures';
 
@@ -54,7 +55,7 @@ export class StaffInvoices {
     const note = target.querySelector<HTMLElement>('#pr-si-note')!;
     const paint = () => {
       const shown = this.items.filter(x=>!this.filter || x.period===this.filter);
-      queue.innerHTML = `<h3 class="pr-sub" tabindex="-1">Review queue</h3><p role="status">${shown.length} in the queue</p><ul class="pr-list">${shown.map(x => `<li class="card pr-card"><h3>${esc(x.id)}</h3><span class="chip NA">${esc(x.state)}</span>${summary([['Teacher',x.staff],['Pay period',x.period],['File',x.file],['Submitted',x.at],...(x.pence!==undefined ? [['Amount',amount(x.pence)] as [string,string]] : [])])}<div class="pr-actions">${x.sample?`<a class="notebtn sec" download="${esc(x.id)}.pdf" href="${pdf(x)}">Open invoice PDF ${esc(x.id)}</a>`:''}${x.state==='Submitted'||x.state==='Under review'?`<button class="notebtn sec" type="button" data-si-review="${esc(x.id)}">${x.state==='Submitted'?'Start review':'Mark reviewed'}</button><button class="notebtn sec warn" type="button" data-si-return="${esc(x.id)}">${stageQueue?'Mark for changes':'Return to teacher'}</button>`:''}</div></li>`).join('')}</ul>`;
+      queue.innerHTML = `<h3 class="pr-sub" tabindex="-1">Review queue</h3><p role="status">${shown.length} in the queue</p><ul class="pr-list">${shown.map(x => `<li class="card pr-card"><h3>${esc(x.id)}</h3><span class="chip NA">${esc(x.state)}</span>${summary([['Teacher',x.staff],['Pay period',x.period],['File',x.file],['Submitted',x.at],...(x.pence!==undefined ? [['Amount',amount(x.pence)] as [string,string]] : [])])}<div class="pr-actions">${x.sample?`<a class="notebtn sec"${stagingDirectEntry() ? ' data-finance-pdf' : ''} download="${esc(x.id)}.pdf" href="${pdf(x)}">${stagingDirectEntry() ? 'Preview invoice PDF' : 'Open invoice PDF'} ${esc(x.id)}</a>`:''}${x.state==='Submitted'||x.state==='Under review'?`<button class="notebtn sec" type="button" data-si-review="${esc(x.id)}">${x.state==='Submitted'?'Start review':'Mark reviewed'}</button><button class="notebtn sec warn" type="button" data-si-return="${esc(x.id)}">${stageQueue?'Mark for changes':'Return to teacher'}</button>`:''}</div></li>`).join('')}</ul>`;
       for (const button of Array.from(queue.querySelectorAll<HTMLButtonElement>('[data-si-review], [data-si-return]'))) button.onclick = () => {
         if (tourReadOnly() || !allowed()) return;
         const item = this.items.find(x=>x.id===(button.dataset.siReview??button.dataset.siReturn));

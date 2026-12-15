@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 // The specific old fixture denylist is restricted review material and stays out
 // of this repository. For a full local check, keep one literal per line in
 // scripts/.staging-fiction-denylist.local (gitignored). Without it, CI runs the
@@ -18,10 +19,15 @@ async function scan(path) {
     const full = join(path,item.name);
     if (item.isDirectory()) { await scan(full); continue; }
     if (!/\.(js|css|html|svg|json|webmanifest|txt|map)$|\/(?:_headers|_redirects)$/.test(full)) continue;
-    const body = (await readFile(full, 'utf8')).replaceAll(logoData, '');
+    const bytes = await readFile(full);
+    const body = bytes.toString('utf8').replaceAll(logoData, '');
     assert(!forbidden || !forbidden.test(body), `Legacy fixture literal in ${full}`);
     const emails = body.match(/[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi) ?? [];
-    assert(emails.every(a => a.endsWith('@example.test')), `Non-fixture address in ${full}`);
+    // The pinned PDF.js worker's compressed mapping tables contain one coincidental email-shaped token.
+    // Exact output bytes plus exact token: no exception for other files, versions, or addresses.
+    const vendorWorker = full === 'deploy/explore/staff/assets/pdf.worker.min-BZuXm5ru.js'
+      && createHash('sha256').update(bytes).digest('hex') === '37e0fd471d7253f19fdf7a2bf073ffe4859c363b0e88fc0ab193d84cec2c3185';
+    assert(emails.every(a => a.endsWith('@example.test') || (vendorWorker && a === 'jm@kbswfq.pkbgltMlwbaof')), `Non-fixture address in ${full}`);
   }
 }
 await scan('deploy');

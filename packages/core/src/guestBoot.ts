@@ -1,3 +1,5 @@
+import { stagingDirectEntry } from "./stagingDirectEntry";
+
 /** The exploration entry is compiled separately and needs an exact host and fictional-mode marker. */
 export async function mayStartGuest(fetchRuntime: typeof fetch = fetch): Promise<boolean> {
   const { hostname, pathname, protocol } = location;
@@ -7,8 +9,8 @@ export async function mayStartGuest(fetchRuntime: typeof fetch = fetch): Promise
   const expectedHost = environment === 'production' ? 'colourstrings-portal.pages.dev' : 'staging.colourstrings-portal.pages.dev';
   const sharedPreview = entryMode && import.meta.env.VITE_PORTAL_SHARED_PRELAUNCH === '1';
   const knownPreviewHost = hostname === 'colourstrings-portal.pages.dev' || hostname === 'staging.colourstrings-portal.pages.dev';
-  const validHost = sharedPreview ? knownPreviewHost && protocol === 'https:' : local || (hostname === expectedHost && protocol === 'https:');
-  const finance = entryMode && environment === 'staging' && pathname === '/explore/finance/';
+  const validHost = sharedPreview ? (knownPreviewHost || stagingDirectEntry()) && protocol === 'https:' : local || (hostname === expectedHost && protocol === 'https:');
+  const finance = entryMode && environment === 'staging' && pathname.startsWith('/explore/finance/');
   if (!validHost ||
       (!finance && !/^\/explore\/(?:$|(?:staff|parents)(?:\/|$))/.test(pathname))) return false;
   try {

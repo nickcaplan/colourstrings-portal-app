@@ -1,16 +1,18 @@
+import { stagingDirectEntry } from "@cms/core";
+const fullNames = typeof location !== 'undefined' && stagingDirectEntry();
 const clean = import.meta.env.VITE_STAGING_FICTION === '1' || import.meta.env.MODE === 'portal-guest';
 // Fictional finance fixtures. Due now is supplied, not calculated from a schedule.
 export const invoices = [
-  { id: 'EX-104', family: (clean ? 'Glenmere family' : 'Alder family'), pupils: (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? 'Lyra and Otis' : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli'), total: 64800, tuition: 64800, posted: [21600, 21600], dueNow: 10800, contacts: [{ id: 'a1', name: (clean ? 'Remy' : 'Casey') }, { id: 'a2', name: (clean ? 'Willa' : 'Taylor') }] },
-  { id: 'EX-128', family: (clean ? 'Sorrelby family' : 'Rowan family'), pupils: (clean ? 'Nia' : 'Sam'), total: 36000, tuition: 33600, posted: [12000], dueNow: 0, contacts: [{ id: 'r1', name: (clean ? 'Perry' : 'Morgan') }] },
-  { id: 'EX-136', family: (clean ? 'Foxhollow family' : 'Hawthorn family'), pupils: (clean ? 'Tariq' : 'Avery'), total: 24000, tuition: 24000, posted: [24000], dueNow: 0, contacts: [{ id: 'h1', name: (clean ? 'Sera' : 'Jamie') }] },
-  ...(clean ? [{ id: 'EX-142', family: 'Mossvale family', pupils: 'Finch', total: 20000, tuition: 20000, posted: [22500], dueNow: 0, contacts: [{ id: 'm1', name: 'Pip' }] }] : []),
+  { id: 'EX-104', family: (clean ? 'Glenmere family' : 'Alder family'), pupils: (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? (clean ? 'Lyra and Otis' : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli') : 'Maya and Eli'), total: 64800, tuition: 64800, posted: [21600, 21600], dueNow: 10800, contacts: [{ id: 'a1', name: (clean ? (fullNames ? 'Remy Glenmere' : 'Remy') : 'Casey') }, { id: 'a2', name: (clean ? (fullNames ? 'Willa Glenmere' : 'Willa') : 'Taylor') }] },
+  { id: 'EX-128', family: (clean ? 'Sorrelby family' : 'Rowan family'), pupils: (clean ? 'Nia' : 'Sam'), total: 36000, tuition: 33600, posted: [12000], dueNow: 0, contacts: [{ id: 'r1', name: (clean ? (fullNames ? 'Perry Sorrelby' : 'Perry') : 'Morgan') }] },
+  { id: 'EX-136', family: (clean ? 'Foxhollow family' : 'Hawthorn family'), pupils: (clean ? 'Tariq' : 'Avery'), total: 24000, tuition: 24000, posted: [24000], dueNow: 0, contacts: [{ id: 'h1', name: (clean ? (fullNames ? 'Sera Foxhollow' : 'Sera') : 'Jamie') }] },
+  ...(clean ? [{ id: 'EX-142', family: 'Mossvale family', pupils: 'Finch', total: 20000, tuition: 20000, posted: [22500], dueNow: 0, contacts: [{ id: 'm1', name: fullNames ? 'Pip Mossvale' : 'Pip' }] }] : []),
 ];
 export type Invoice = typeof invoices[number];
 
 // Invented bank matches and instalment dates for the fictional guest Finance flow.
 export const useFictionalInvoiceTools = import.meta.env.MODE === 'portal-guest' && import.meta.env.VITE_PORTAL_GUEST_TARGET === 'staging' && typeof location !== 'undefined' && location.protocol === 'https:' && (
-  location.hostname === 'staging.colourstrings-portal.pages.dev' || (
+  location.hostname === 'staging.colourstrings-portal.pages.dev' || (stagingDirectEntry() && location.hostname === 'colourstrings-portal-staging.pages.dev') || (
     location.hostname === 'colourstrings-portal.pages.dev' && import.meta.env.VITE_PORTAL_PUBLIC_ENTRY === '1' &&
     import.meta.env.VITE_PORTAL_SHARED_PRELAUNCH === '1' && import.meta.env.VITE_PORTAL_PUBLIC_SAMPLE_INVOICES === '1'
   )

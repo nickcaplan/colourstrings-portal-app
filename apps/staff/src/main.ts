@@ -1,18 +1,20 @@
+import { toggleHeaderTheme } from "@cms/core";
 import "@cms/core/styles.css";
+import { stagingDirectEntry, roleForStagingStaff } from "@cms/core";
 import logo from "@cms/core/logo.jpg";
 import "./localPeople.css";
 import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices";
 import {
   DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, focusSectionPage,
   DEMO_ACCOUNTS, MockStore, LOCAL_TEACHER_DEPARTMENTS, termWeekStart, guestEntryHtml, guestRoleLinks, rememberGuestRole, parseStaffRoute, staffSegs, routeSegs, joinPath, STATUSES, esc, fmtDate, dayWord, ordSup, joinNames, longDate, statusInfo,
-  AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml, themeIcon, themeAria,
-  icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, toggleTheme, startTour, toggleHeaderSearch, type HeaderSearchItem, type TourStep,
+  AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
+  icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type TourStep,
 } from "@cms/core";
 
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
 // guest.ts validates the fictional marker and missing runtime before loading this module.
 const GUEST_PEOPLE = GUEST && import.meta.env.VITE_PORTAL_GUEST_TARGET === "staging" && location.protocol === "https:" && (
-  location.hostname === "staging.colourstrings-portal.pages.dev" || (
+  location.hostname === "staging.colourstrings-portal.pages.dev" || (stagingDirectEntry() && location.hostname === "colourstrings-portal-staging.pages.dev") || (
     location.hostname === "colourstrings-portal.pages.dev" && import.meta.env.VITE_PORTAL_PUBLIC_ENTRY === "1" &&
     import.meta.env.VITE_PORTAL_SHARED_PRELAUNCH === "1" && import.meta.env.VITE_PORTAL_PUBLIC_LOCAL_PEOPLE === "1"
   )
@@ -642,7 +644,7 @@ function staffTourSteps(role: string): TourStep[] {
   const common: TourStep[] = [
     { title: "Take a tour", body: "A quick look at the controls you can use. Nothing you press on the tour sends a message or changes a record. Skip it any time and come back from your menu." },
     { target: ".hd-avatar", title: "Your menu", body: "Your profile, the people you can switch between and sign out live here.", tryIt: "Try it: press your name to open the menu, then press it again to close." },
-    { target: "[data-act=theme]", title: "Light and dark", body: "The Portal follows your device. Use this to choose light or dark yourself.", tryIt: "Paused during the tour, like all settings. Try it once the tour ends." },
+    { target: stagingDirectEntry() && matchMedia("(max-width:699px)").matches ? ".hd-avatar" : "[data-act=theme]", title: "Light and dark", body: stagingDirectEntry() && matchMedia("(max-width:699px)").matches ? "The Portal follows your device. To switch between light and dark on your phone, open your account menu." : "The Portal follows your device. Use this to choose light or dark yourself.", tryIt: "Paused during the tour, like all settings. Try it once the tour ends." },
   ];
   if (role === "office") return [...common,
     { target: ".otabs", title: "Office sections", body: separateGuestFinance ? "Home sums up the day. Registers, Activity, People and Rooms each open their own view." : "Home sums up the day. Registers, Finance, Activity, People, Onboarding and Rooms each open their own view.", tryIt: separateGuestFinance ? "Try it: press Registers, then Home to come back." : "Try it: press Finance to see the finance views, then Home to come back." },
@@ -1100,7 +1102,7 @@ const SHOW_SWITCH = (import.meta.env.MODE === "demo" || GUEST);
 // Show/hide password. Toggles the input type in place so nothing re-renders.
 root.addEventListener("click", (e) => {
   const th = (e.target as HTMLElement).closest<HTMLElement>('[data-act="theme"]');
-  if (th) { e.stopPropagation(); toggleTheme(); th.innerHTML = themeIcon(); th.setAttribute("aria-label", themeAria()); th.title = themeAria(); return; }
+  if (th) { e.stopPropagation(); toggleHeaderTheme(root); return; }
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act="togglepw"]');
   if (!b) return;
   e.stopPropagation();
@@ -1272,7 +1274,7 @@ root.addEventListener("click", async (e) => {
   else if (act === "profileback") profileOpen = false;
   else if (act === "pftab") { pfTab = el.dataset.tab === "password" ? "password" : el.dataset.tab === "notify" ? "notify" : "details"; pfSaved = pfErr = pfPwOk = pfPwErr = pfPrefsSaved = ""; }
   else if (act === "otab") { const tab = el.dataset.tab as OfficeTab; if (tab === "finance" && !officeFinanceAccount()) return; oTab = tab ?? "home"; if (oTab !== "people") { addPerson = ""; personSaved = ""; } person = null; roomDraft = {}; roomDraftDate = ""; window.scrollTo(0, 0); }
-  else if (act === "home") { tView = "home"; oTab = "home"; profileOpen = false; menuOpen = false; noticesOpen = false; sheet = null; pick = ""; flash = ""; viewDate = ""; if (officeEdit) { store.openAsOffice(null); officeEdit = false; } window.scrollTo(0, 0); }
+  else if (act === "home") { if (GUEST) { location.assign("/explore/"); return; } tView = "home"; oTab = "home"; profileOpen = false; menuOpen = false; noticesOpen = false; sheet = null; pick = ""; flash = ""; viewDate = ""; if (officeEdit) { store.openAsOffice(null); officeEdit = false; } window.scrollTo(0, 0); }
   else if (act === "menu") { menuOpen = !menuOpen; menuView = "main"; noticesOpen = false; }
   else if (act === "bell") { noticesOpen = !noticesOpen; menuOpen = false; }
   else if (act === "noticesread") await store.markNoticesRead();
@@ -1455,10 +1457,19 @@ root.addEventListener("change", (e) => {
 });
 store.subscribe(() => { if (!sheet && !termOpen && !addPerson) void render(); });
 window.addEventListener("popstate", () => { routedFor = ""; sheet = null; pick = ""; menuOpen = false; void render(); window.scrollTo(0, 0); });
-if (GUEST && location.pathname === BASE && (guestChoice === "teacher" || guestChoice === "office")) {
-  const role = DEMO_ACCOUNTS.find(a => a.session.role === guestChoice);
-  if (role) { store.demoSwitch(role.email); if (store.session()?.role === guestChoice) rememberGuestRole(guestChoice); }
-  history.replaceState(null, "", BASE);
+if (GUEST && !GUEST_CHOOSER) {
+  const explicit = location.pathname === BASE && (guestChoice === 'teacher' || guestChoice === 'office') ? guestChoice : undefined;
+  const current = store.session()?.role;
+  const inferred = stagingDirectEntry() ? roleForStagingStaff(routeSegs(BASE, location.pathname)[0] ?? '', current) : undefined;
+  const want = explicit ?? inferred;
+  if (want) {
+    if (explicit || want !== current) {
+      const role = DEMO_ACCOUNTS.find(a => a.session.role === want);
+      if (role) store.demoSwitch(role.email);
+    }
+    if (store.session()?.role === want) rememberGuestRole(want);
+    if (explicit) history.replaceState(null, '', BASE);
+  }
 }
 if (!GUEST && new URLSearchParams(location.search).get("as") === "office") {
   signInRole = "office";

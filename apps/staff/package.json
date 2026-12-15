@@ -9,7 +9,8 @@
     "build:demo": "tsc --noEmit && vite build --mode demo --base=/staff/ --outDir ../../dist-demo/staff --emptyOutDir"
   },
   "dependencies": {
-    "@cms/core": "*"
+    "@cms/core": "*",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "typescript": "^5.5.0",

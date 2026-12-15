@@ -39,8 +39,25 @@ case "$setting" in
       mkdir -p deploy/explore/finance
       cp deploy/explore/staff/index.html deploy/explore/finance/index.html
       printf '/explore/finance /explore/finance/ 301\n' >> deploy/_redirects
+      for section in balances exceptions reminders deposits extras staff bursary; do
+        printf '/explore/finance/%s /explore/finance/ 200\n/explore/finance/%s/ /explore/finance/ 200\n' "$section" "$section" >> deploy/_redirects
+      done
     fi
     ;;
   *) exit 2 ;;
 esac
+if [ "${VITE_PORTAL_STAGING_DIRECT_ENTRY:-0}" = 1 ]; then
+  [ "$target:$setting" = 'preview-release:sign-in-off' ] || exit 2
+  # Pages reads these rules only at the root. Nested Vite demo rules are inert and not uploadable.
+  rm -f deploy/explore/staff/_redirects deploy/explore/parents/_redirects
+  sed -i.bak '/X-Robots-Tag/a\
+  X-Content-Type-Options: nosniff\
+  Referrer-Policy: strict-origin-when-cross-origin
+' deploy/_headers
+  sed -i.bak "s/form-action 'none'; object-src/form-action 'none'; worker-src 'self'; object-src/" deploy/_headers
+  rm -f deploy/_headers.bak
+  # Preserve Office People deep links even if Pages doesn't apply the rewrite.
+  mkdir -p deploy/explore/staff/people
+  cp deploy/explore/staff/index.html deploy/explore/staff/people/index.html
+fi
 node scripts/check-staging-fiction.mjs
