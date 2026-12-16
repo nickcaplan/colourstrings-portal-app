@@ -4,7 +4,7 @@
 .ad-shell :is(.notebtn, .bigbtn) { display:inline-flex; align-items:center; justify-content:center; min-height:44px; height:auto; border-radius:10px; margin:0; max-width:100%; white-space:normal; text-align:center; }
 .ad-filter { background:var(--surface2); border:1px solid var(--line2); border-radius:10px; padding:.75rem; }
 .ad-filter h2 { margin:0 0 .5rem; font-size:1rem; }
-.ad-tabs [aria-pressed=true] { background:var(--ink); color:var(--surface); border-color:var(--ink); }
+.ad-tabs button[aria-pressed=true], .ad-tabs button[aria-pressed=true]:hover { background:var(--ink); color:var(--surface); border-color:var(--ink); }
 .ad-board { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12.2rem),1fr)); gap:.65rem; align-items:start; }
 .ad-board:has(> section:only-child) { max-width:35rem; }
 .ad-lane { border-radius:10px; padding:.65rem; background:var(--surface3); min-width:0; }

@@ -10,8 +10,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
 (async()=>{
  const browser=await chromium.launch(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN,args:['--no-sandbox']}:{});
  try{
-  for(const width of [320,360,390,1440]){
-   const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:width<600,isMobile:width<600,serviceWorkers:'block'});
+  for(const [width,colorScheme] of [[320,'light'],[360,'light'],[390,'light'],[390,'dark'],[1440,'light'],[1440,'dark']]){
+   const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:width<600,isMobile:width<600,colorScheme,serviceWorkers:'block'});
    const bad=[],errors=[]; let runtime=false, badMarker=false;
    await ctx.route('**/*',r=>{
     const req=r.request(),url=new URL(req.url());
@@ -26,7 +26,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    });
    const page=await ctx.newPage();page.setDefaultTimeout(5000);page.on('pageerror',err=>errors.push(err.message));
    const verifyLayout=async()=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('.ad-shell :is(button,.notebtn)')].filter(x=>x.getBoundingClientRect().height<44).length]),[true,0]);
-   const save=async label=>{if(shots){mkdirSync(shots,{recursive:true});await page.screenshot({path:resolve(shots,`admissions-${label}-${width}.png`)});}};
+   const save=async label=>{if(shots){mkdirSync(shots,{recursive:true});await page.screenshot({path:resolve(shots,`admissions-${label}-${width}-${colorScheme}.png`)});}};
    const button=(name)=>page.getByRole('button',{name,exact:true});
    const heading=(name)=>page.getByRole('heading',{name,exact:true});
    const action=async name=>{await button(name).click();await button('Record in this example').click();};
@@ -44,6 +44,19 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await button('New enquiries').click();
    assert.equal(await button('New enquiries').getAttribute('aria-pressed'),'true');
    assert.equal(await button('All stages').getAttribute('aria-pressed'),'false');assert.equal(await page.locator('.ad-lane .ad-card').count(),1);
+   if(width>=600) await button('New enquiries').hover();
+   const palette=await button('New enquiries').evaluate(e=>{
+    const css=getComputedStyle(e),theme=getComputedStyle(document.documentElement);
+    const rgb=value=>(value.match(/[0-9.]+/g)||[]).slice(0,3).map(Number);
+    const lum=value=>rgb(value).map(n=>n/255).map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4).reduce((a,n,i)=>a+n*[.2126,.7152,.0722][i],0);
+    const ref=document.createElement('span');ref.style.color=theme.getPropertyValue('--ink');document.body.append(ref);
+    const expected=getComputedStyle(ref).color;ref.remove();
+    const levels=[lum(css.color),lum(css.backgroundColor)].sort((a,b)=>b-a);
+    return {bg:css.backgroundColor,expected,contrast:(levels[0]+.05)/(levels[1]+.05)};
+   });
+   assert.equal(palette.bg,palette.expected,`Selected ${width}px ${colorScheme} filter must retain its fill while pointed at`);
+   assert.ok(palette.contrast>=4.5,`Selected filter text contrast must meet 4.5:1, got ${palette.contrast}`);
+   await verifyLayout();await save('selected-filter');
    await page.getByRole('link',{name:'Open Merrin'}).click();
    await button('Edit details').click();
    await page.getByLabel('First name').fill('  ');await button('Save details').click();
@@ -79,7 +92,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
     runtime=true;await page.goto(canonical+'/explore/admissions/');await page.getByRole('alert').waitFor();
     runtime=false;badMarker=true;await page.goto(canonical+'/explore/admissions/');await page.getByRole('alert').waitFor();
    }
-   assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);await ctx.close();console.log(`PASS ${width}: board, sizing, distinct siblings, tab-only edits, previews, transitions, no external writes`);
+   assert.deepEqual(bad,[]);assert.deepEqual(errors,[]);await ctx.close();console.log(`PASS ${width} ${colorScheme}: board, sizing, distinct siblings, tab-only edits, previews, transitions, no external writes`);
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
