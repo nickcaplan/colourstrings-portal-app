@@ -22,8 +22,10 @@ function localAsset(route) {
 (async () => {
   const b = await chromium.launch();
   try {
-    for (const width of [390, 1440]) {
-      const c = await b.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+    const cases = [[320,'dark',1], [360,'light',1], [390,'dark',1], [320,'dark',2], [390,'light',2], [1440,'light',1]];
+    for (const [width,colorScheme,scale] of cases) {
+      const mobile=width<600;
+      const c = await b.newContext({viewport:{width,height:850},isMobile:mobile,hasTouch:mobile,colorScheme,serviceWorkers:'block'});
       const requests=[];
       await c.route('**/*', r => {
         const q=r.request(),u=new URL(q.url());
@@ -48,13 +50,34 @@ function localAsset(route) {
         await p.getByRole('heading',{name:'Explore the Portal',exact:true}).waitFor();
         const roles=p.getByRole('navigation',{name:'Choose a role'});
         assert.deepEqual(await roles.getByRole('link').allTextContents(),roleList);
+        await p.evaluate(async()=>{await document.fonts.ready;});
+        if(scale!==1) await p.evaluate(multiplier=>{
+          for(const el of document.querySelectorAll('.signin-title,.guest-roles a')){
+            // Enlarge the actual inherited font, leaving the enclosing viewport unchanged.
+            el.style.fontSize=`${parseFloat(getComputedStyle(el).fontSize)*multiplier}px`;
+          }
+        },scale);
+        const layout=await roles.getByRole('link').evaluateAll(links=>links.map(link=>{
+          const label=link.querySelector('span'), range=document.createRange();
+          range.selectNodeContents(label);
+          const content=[...range.getClientRects()];
+          const rect=link.getBoundingClientRect(), svg=link.querySelector('svg').getBoundingClientRect();
+          return {name:label.textContent,height:rect.height,lines:content.length,contained:content.every(r=>r.left>=svg.right&&r.right<=rect.right&&r.top>=rect.top&&r.bottom<=rect.bottom),onScreen:rect.left>=0&&rect.right<=innerWidth};
+        }));
+        assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Horizontal overflow at ${width}px and ${scale}x text`);
+        for(const item of layout) assert.ok(item.height>=44&&item.lines===1&&item.contained&&item.onScreen,`${width}px ${colorScheme} ${scale}x text: ${JSON.stringify(item)}`);
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
         if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
         if (role==='Teacher' && process.env.PORTAL_EXPLORE_PROOF) {
           fs.mkdirSync(process.env.PORTAL_EXPLORE_PROOF,{recursive:true});
-          await p.screenshot({path:path.join(process.env.PORTAL_EXPLORE_PROOF,`staging-explore-${width}.png`)});
+          await p.screenshot({path:path.join(process.env.PORTAL_EXPLORE_PROOF,`staging-explore-${width}-${colorScheme}-${scale}x.png`)});
         }
-        await roles.getByRole('link',{name:role,exact:true}).click();
+        const entry=roles.getByRole('link',{name:role,exact:true});
+        if(role==='Admissions'&&!mobile){
+          await entry.focus();
+          assert.equal(await entry.evaluate(el=>el===document.activeElement),true);
+          await p.keyboard.press('Enter');
+        }else await entry.click();
         if (role === 'Finance') {
           if (!candidate) {
             const response = await p.request.get(canonical + '/explore/finance/', { maxRedirects: 0 });
@@ -72,6 +95,6 @@ function localAsset(route) {
       assert.deepEqual(requests,[]);
       await c.close();
     }
-    console.log(`PASS ${mode}: exact ${canonical}${fixedPath} serves the chooser and all expected roles signed out at 390px and 1440px`);
+    console.log(`PASS ${mode}: exact ${canonical}${fixedPath} serves the chooser and all expected roles signed out at 320/360/390/1440px, including 200% text`);
   } finally { await b.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});
