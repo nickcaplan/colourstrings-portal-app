@@ -1,0 +1,15 @@
+# Admissions guide
+
+## Find an application
+
+Use Filter by stage to see one column, or choose All stages to see the board. Open a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
+
+## Edit details
+
+Open a card under New enquiries and select Edit details. You can change the names, age group and class group. Select Save details. Use invented details only. Edits stay in this browser tab after a refresh and aren't shared with anyone.
+
+## Move an application through the board
+
+Preview a trial invitation, an offer of a place or a terms and conditions message. A trial isn't required before every offer. Record signed terms separately when they come back. Finance handoff, Finance clearance and enrolment are separate steps.
+
+Nothing is sent, charged or added to school records. Status changes reset when you refresh the page.

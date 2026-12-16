@@ -37,6 +37,8 @@ function localAsset(route) {
       p.on('pageerror', e=>errors.push(e.message));
       const financeExpected = candidate ? fs.existsSync(path.join(candidate, 'explore/finance/index.html')) : process.env.PORTAL_EXPECT_FINANCE === '1';
       const roleList = financeExpected ? ['Teacher','Office','Finance','Parent'] : ['Teacher','Office','Parent'];
+      const admissionsExpected = canonical === 'https://colourstrings-portal-staging.pages.dev' && (candidate ? fs.existsSync(path.join(candidate, 'explore/admissions/index.html')) : process.env.PORTAL_EXPECT_ADMISSIONS === '1');
+      if (admissionsExpected) roleList.push('Admissions');
       for (const role of roleList) {
         const result=await p.goto(canonical+fixedPath,{waitUntil:'domcontentloaded'});
         console.log(`${mode} ${width}px requested=${canonical+fixedPath} resolved=${p.url()} status=${result.status()}`);
@@ -47,7 +49,7 @@ function localAsset(route) {
         const roles=p.getByRole('navigation',{name:'Choose a role'});
         assert.deepEqual(await roles.getByRole('link').allTextContents(),roleList);
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
-        assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
+        if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
         if (role==='Teacher' && process.env.PORTAL_EXPLORE_PROOF) {
           fs.mkdirSync(process.env.PORTAL_EXPLORE_PROOF,{recursive:true});
           await p.screenshot({path:path.join(process.env.PORTAL_EXPLORE_PROOF,`staging-explore-${width}.png`)});
@@ -60,10 +62,11 @@ function localAsset(route) {
           }
           await p.getByRole('heading',{name:'Finance',exact:true}).waitFor();
         }
+        else if (role === 'Admissions') await p.getByRole('heading',{name:'Admissions',exact:true}).waitFor();
         else await p.locator('.hd-avatar').waitFor();
         assert.equal(await p.locator('input[type=password]').count(),0);
         assert.equal(new URL(p.url()).origin,canonical);
-        assert.ok(new URL(p.url()).pathname.startsWith(`/explore/${role==='Parent'?'parents':role==='Finance'?'finance':'staff'}/`));
+        assert.ok(new URL(p.url()).pathname.startsWith(`/explore/${role==='Parent'?'parents':role==='Finance'?'finance':role==='Admissions'?'admissions':'staff'}/`));
       }
       assert.deepEqual(errors,[]);
       assert.deepEqual(requests,[]);

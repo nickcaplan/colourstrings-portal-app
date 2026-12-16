@@ -16,6 +16,9 @@ if { [ "${VITE_PORTAL_PUBLIC_LOCAL_PEOPLE:-0}" != 0 ] || [ "${VITE_PORTAL_PUBLIC
   echo "Public browser-local features require the fictional shared preview with sign-in off." >&2
   exit 2
 fi
+if [ "${VITE_PORTAL_ADMISSIONS_REVIEW:-0}" = 1 ]; then
+  [ "$target:$setting" = preview-release:sign-in-off ] && [ "${VITE_PORTAL_STAGING_DIRECT_ENTRY:-0}" = 1 ] || exit 2
+fi
 case "$setting" in
   sign-in-on)
     if [ "$target" = staging ]; then
@@ -59,5 +62,11 @@ if [ "${VITE_PORTAL_STAGING_DIRECT_ENTRY:-0}" = 1 ]; then
   # Preserve Office People deep links even if Pages doesn't apply the rewrite.
   mkdir -p deploy/explore/staff/people
   cp deploy/explore/staff/index.html deploy/explore/staff/people/index.html
+fi
+if [ "${VITE_PORTAL_ADMISSIONS_REVIEW:-0}" = 1 ]; then
+  mkdir -p deploy/explore/admissions/guide
+  cp deploy/explore/staff/index.html deploy/explore/admissions/index.html
+  cp deploy/explore/admissions/index.html deploy/explore/admissions/guide/index.html
+  printf '/explore/admissions /explore/admissions/ 301\n/explore/admissions/guide /explore/admissions/guide/ 301\n' >> deploy/_redirects
 fi
 node scripts/check-staging-fiction.mjs

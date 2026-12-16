@@ -22,3 +22,5 @@ export { guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestRole, chos
 export { sampleInvoicePdf, type InvoiceDocument } from "./invoiceDocument";
 
 export { stagingDirectEntry, roleForStagingStaff } from "./stagingDirectEntry";
+
+export {applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from './admissions';

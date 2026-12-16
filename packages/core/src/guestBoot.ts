@@ -11,8 +11,9 @@ export async function mayStartGuest(fetchRuntime: typeof fetch = fetch): Promise
   const knownPreviewHost = hostname === 'colourstrings-portal.pages.dev' || hostname === 'staging.colourstrings-portal.pages.dev';
   const validHost = sharedPreview ? (knownPreviewHost || stagingDirectEntry()) && protocol === 'https:' : local || (hostname === expectedHost && protocol === 'https:');
   const finance = entryMode && environment === 'staging' && pathname.startsWith('/explore/finance/');
+  const admissions = import.meta.env.VITE_PORTAL_ADMISSIONS_REVIEW === '1' && stagingDirectEntry() && ['/explore/admissions/','/explore/admissions/guide/'].includes(pathname);
   if (!validHost ||
-      (!finance && !/^\/explore\/(?:$|(?:staff|parents)(?:\/|$))/.test(pathname))) return false;
+      (!finance && !admissions && !/^\/explore\/(?:$|(?:staff|parents)(?:\/|$))/.test(pathname))) return false;
   try {
     const request: RequestInit = { cache: 'no-store', redirect: 'error', credentials: 'omit' };
     const manifest = await fetchRuntime(entryMode ? '/explore/guest-config.json' : '/explore/staging-guest.json', request);

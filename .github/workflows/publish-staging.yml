@@ -199,7 +199,8 @@ jobs:
           [ "$matched" = 1 ]
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
-          PORTAL_EXPECT_FINANCE=1 PORTAL_SMOKE_ORIGIN=https://colourstrings-portal-staging.pages.dev node qa/stable-staging-explore.cjs --hosted
+          PORTAL_EXPECT_FINANCE=1 PORTAL_EXPECT_ADMISSIONS=1 PORTAL_SMOKE_ORIGIN=https://colourstrings-portal-staging.pages.dev node qa/stable-staging-explore.cjs --hosted
+          PORTAL_ADMISSIONS_HOSTED=1 node qa/admissions-browser.cjs
       - name: Check the receipt is still canonical before reporting success
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.PORTAL_STAGE_ACCOUNT_ID }}

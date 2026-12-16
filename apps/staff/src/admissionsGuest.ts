@@ -1,0 +1,112 @@
+import '@cms/core/styles.css';
+import logo from '@cms/core/logo.jpg';
+import {applyTheme, esc, focusQuiet, headerHtml, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
+import './admissions.css';
+import guideText from './admissions-guide.md?raw';
+
+type Applicant = AdmissionState & {id:string;household:string;family:string;child:string;ageBand:string;slot:string;received:string;placement:string};
+const seed: Applicant[] = [
+  {id:'ADM-101',household:'HH-1',family:'Marshlark',child:'Merrin',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'2 Dec 2026',placement:'Kindergarten group 2',stage:'new',events:[]},
+  {id:'ADM-102',household:'HH-2',family:'Copperfern',child:'Hollin',ageBand:'3–4 years',slot:'10:10 to 10:50am',received:'29 Nov 2026',placement:'Kindergarten group 3',stage:'waiting',events:['wait']},
+  {id:'ADM-103',household:'HH-3',family:'Glassbrook',child:'Tavi',ageBand:'4–5 years',slot:'11:20am to midday',received:'26 Nov 2026',placement:'Kindergarten group 4',stage:'trial-invited',events:['trial']},
+  {id:'ADM-104',household:'HH-4',family:'Brackenmere',child:'Iona',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'21 Nov 2026',placement:'Kindergarten group 2',stage:'offered',events:['offer']},
+  {id:'ADM-105',household:'HH-5',family:'Mossflight',child:'Finlo',ageBand:'1–2 years',slot:'8:15 to 8:55am',received:'18 Nov 2026',placement:'Kindergarten group 1',stage:'terms-received',events:['offer','receive-terms']},
+  {id:'ADM-106',household:'HH-1',family:'Marshlark',child:'Lumi',ageBand:'4–5 years',slot:'11:20am to midday',received:'2 Dec 2026',placement:'Kindergarten group 4',stage:'waiting',events:['wait']},
+];
+type DetailEdit = Pick<Applicant,'child'|'family'|'ageBand'|'placement'>;
+const storeKey='colourstrings-admissions-example-details-v1';
+const ageBands=[...new Set(seed.map(a=>a.ageBand))].sort();
+const placements=[...new Set(seed.map(a=>a.placement))].sort();
+const slotFor=(placement:string)=>seed.find(a=>a.placement===placement)?.slot??'';
+function validDetails(value:unknown): value is DetailEdit {
+  if(!value||typeof value!=='object')return false;
+  const d=value as Partial<DetailEdit>;
+  return typeof d.child==='string'&&d.child.trim().length>0&&d.child.length<=40&&
+    typeof d.family==='string'&&d.family.trim().length>0&&d.family.length<=40&&
+    typeof d.ageBand==='string'&&ageBands.includes(d.ageBand)&&
+    typeof d.placement==='string'&&placements.includes(d.placement);
+}
+function loadEdits(): Record<string,DetailEdit> {
+  try {
+    const raw:unknown=JSON.parse(sessionStorage.getItem(storeKey)??'{}');
+    return Object.fromEntries(Object.entries(raw as object).filter(([id,value])=>seed.some(app=>app.id===id)&&validDetails(value)));
+  } catch { return {}; }
+}
+const savedEdits=loadEdits();
+const stageName: Record<AdmissionStage,string> = {new:'New enquiry',waiting:'Waiting list','trial-invited':'Trial invited','trial-attended':'Trial attended',offered:'Offer made','terms-received':'Terms received','finance-handoff':'Finance handoff',ready:'Ready to enrol',enrolled:'Enrolled',closed:'Closed'};
+const actionName: Record<AdmissionAction,string> = {trial:'Trial invitation',offer:'Offer of a place',terms:'Terms and conditions',wait:'Move to waiting list',attended:'Record trial attended','did-not-attend':'Record trial missed','receive-terms':'Record signed terms',handoff:'Record Finance handoff',ready:'Record Finance clearance',enrol:'Record enrolment',close:'Close application'};
+const historyName: Partial<Record<AdmissionAction,string>> = {trial:'Trial invitation recorded',offer:'Offer recorded',terms:'Terms message recorded',wait:'Moved to waiting list',attended:'Trial attended','did-not-attend':'Trial missed, returned to waiting list','receive-terms':'Signed terms received',handoff:'Finance handoff recorded',ready:'Finance clearance recorded',enrol:'Enrolment recorded',close:'Application closed'};
+const labels = [['all','All stages'],['new','New enquiries'],['waiting','Waiting list'],['trial','Trials'],['offer','Offers & terms'],['handoff','Handoff'],['closed','Closed']] as const;
+type Lane=typeof labels[number][0];
+const lane: Record<AdmissionStage,Lane>={new:'new',waiting:'waiting','trial-invited':'trial','trial-attended':'trial',offered:'offer','terms-received':'offer','finance-handoff':'handoff',ready:'handoff',enrolled:'closed',closed:'closed'};
+const messages = new Set<AdmissionAction>(['trial','offer','terms']);
+const root=document.querySelector<HTMLElement>('#app')!;
+const base='/explore/admissions/';
+const guidePage=location.pathname===`${base}guide/`;
+let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,child:edit.child,family:edit.family,ageBand:edit.ageBand,placement:edit.placement,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
+const selected=()=>roster.find(a=>a.id===new URL(location.href).searchParams.get('application'));
+const go=(app?:Applicant)=>{ const url=app?`${base}?application=${app.id}`:base; if (location.pathname+location.search!==url) history.pushState(null,'',url); status='';confirm=undefined;editing=false; render(); focusQuiet(root.querySelector<HTMLElement>('#ad-heading')); window.scrollTo(0,0); };
+const content=(kind:AdmissionMessage, app:Applicant)=> {
+  const greet=`Hello ${app.family} family,`;
+  switch(kind){
+    case 'trial': return [greet,`We would like to invite ${app.child} to a free kindergarten trial at our Kingston centre.`,`${app.placement}, Saturday 16 January 2027, ${app.slot}.`,'Please reply to confirm if you can attend.'];
+    case 'offer': return [greet,`We would like to offer ${app.child} a place in ${app.placement.toLowerCase()} at Kingston. The place starts on Saturday 23 January 2027, ${app.slot}. Please read and sign the terms to accept.`, 'An approved terms link would appear here.', 'Once we have the signed terms, Finance can follow up about the acceptance deposit and tuition invoice.'];
+    case 'terms': return [greet,'Please review and sign the school terms for the place offered. We will record the signed terms separately from your offer.','An approved terms link would appear here.'];
+  }
+};
+function render(){
+  if(guidePage){
+    const guide=guideText.trim().split(/\n\n+/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?`<h1>${esc(block.slice(2))}</h1>`:`<p>${esc(block)}</p>`).join('');
+    root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap"><div class="content"><article class="ad-shell ad-guide">${guide}<a href="${base}" class="notebtn sec">Back to Admissions</a></article></div></main>`;
+    return;
+  }
+  const app=selected(), visible=roster.filter(a=>filter==='all'||lane[a.stage]===filter);
+  const siblings=app?roster.filter(a=>a.household===app.household&&a.id!==app.id):[];
+  const card=(a:Applicant)=>`<li class="card ad-card"><span class="ad-stage">${stageName[a.stage]}</span><h3>${esc(a.child)} ${esc(a.family)}</h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p><a class="notebtn sec" href="${base}?application=${a.id}" data-open="${a.id}">Open ${esc(a.child)}</a></li>`;
+  const queue=`<section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${labels.map(([key,text])=>`<button type="button" class="notebtn sec" data-filter="${key}" aria-pressed="${key===filter}">${text}</button>`).join('')}</div></section><p role="status">${visible.length} ${visible.length===1?'application':'applications'}</p><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" aria-labelledby="ad-${key}"><h2 id="ad-${key}">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
+  const opts=(values:readonly string[],current:string)=>values.map(value=>`<option${value===current?' selected':''}>${esc(value)}</option>`).join('');
+  const editor=app&&editing?`<form id="ad-edit"><h3>Edit applicant details</h3><p>Do not enter real applicant details.</p><label>First name<input class="field" name="child" value="${esc(app.child)}" maxlength="40" required autocomplete="off"></label><label>Family name<input class="field" name="family" value="${esc(app.family)}" maxlength="40" required autocomplete="off"></label><label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label><p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
+  const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
+  const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Only this example changes. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record in this example</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
+  root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app?'':`<a class="notebtn sec" href="${base}guide/">Admissions guide</a>`}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
+}
+applyTheme(); render();
+root.onclick=e=>{
+  const target=(e.target as Element).closest<HTMLElement>('a,button'); if(!target)return;
+  if(target.dataset.act==='theme'){toggleHeaderTheme(root);return;}
+  if(target instanceof HTMLAnchorElement&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey))return;
+  if(target.hasAttribute('data-back')){e.preventDefault();go();return;}
+  if(target.dataset.open){e.preventDefault();go(roster.find(a=>a.id===target.dataset.open));return;}
+  if(target.dataset.filter){const next=labels.find(([x])=>x===target.dataset.filter)?.[0];if(next){filter=next;render();focusQuiet(root.querySelector<HTMLElement>(`[data-filter="${next}"]`));}return;}
+  const app=selected();if(!app)return;
+  const action=target.dataset.action as AdmissionAction|undefined;
+  if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();root.querySelector<HTMLElement>('#ad-edit input')?.focus();return;}
+  if(target.hasAttribute('data-edit-cancel')){editing=false;render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();return;}
+  if(action&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('.ad-review')?.scrollIntoView({block:'start'});return;}
+  if(target.hasAttribute('data-cancel')){const previous=confirm;confirm=undefined;render();root.querySelector<HTMLElement>(`[data-action="${previous}"]`)?.focus();return;}
+  if(target.hasAttribute('data-confirm')&&confirm&&availableAdmissionActions(app).includes(confirm)){
+    roster=roster.map(a=>a.id===app.id?{...a,...applyAdmissionAction(a,confirm!)}:a);
+    confirm=undefined;status='Recorded in this example. Nothing was sent.';render();root.querySelector<HTMLElement>('#ad-heading')?.focus();window.scrollTo(0,0);
+  }
+};
+root.oninput=e=>{
+  if(!(e.target instanceof HTMLElement)||!e.target.closest('#ad-edit'))return;
+  const error=root.querySelector<HTMLElement>('#ad-edit-error');if(error)error.hidden=true;
+};
+root.onsubmit=e=>{
+  const form=e.target;
+  if(!(form instanceof HTMLFormElement)||form.id!=='ad-edit')return;
+  e.preventDefault();
+  const app=selected();if(!app||!editing)return;
+  const f=new FormData(form);
+  const get=(name:string)=>String(f.get(name)??'').trim();
+  const edit={child:get('child'),family:get('family'),ageBand:get('ageBand'),placement:get('placement')};
+  const error=(message:string)=>{const node=form.querySelector<HTMLElement>('#ad-edit-error');if(node){node.hidden=false;node.textContent=message;}};
+  if(!validDetails(edit)){error('Enter both names and choose an age and class group.');return;}
+  try { sessionStorage.setItem(storeKey,JSON.stringify({...savedEdits,[app.id]:edit})); }
+  catch { error('The browser could not save these example details in this tab.');return; }
+  savedEdits[app.id]=edit;
+  roster=roster.map(a=>a.id===app.id?{...a,...edit,slot:slotFor(edit.placement)}:a);
+  editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
+};
+window.addEventListener('popstate',()=>{status='';confirm=undefined;editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});
