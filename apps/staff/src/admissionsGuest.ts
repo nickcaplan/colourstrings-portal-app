@@ -49,7 +49,7 @@ const go=(app?:Applicant)=>{ const url=app?`${base}?application=${app.id}`:base;
 const content=(kind:AdmissionMessage, app:Applicant)=> {
   const greet=`Hello ${app.family} family,`;
   switch(kind){
-    case 'trial': return [greet,`We would like to invite ${app.child} to a free kindergarten trial at Kingston University.`,`${app.placement}, Saturday 16 January 2027, ${app.slot}.`,'Please reply to confirm if you can attend.'];
+    case 'trial': return [greet,`We would like to invite ${app.child} to a free kindergarten trial at our Kingston centre.`,`${app.placement}, Saturday 16 January 2027, ${app.slot}.`,'Please reply to confirm if you can attend.'];
     case 'offer': return [greet,`We would like to offer ${app.child} a place in ${app.placement.toLowerCase()} at Kingston. The place starts on Saturday 23 January 2027, ${app.slot}. Please read and sign the terms to accept.`, 'An approved terms link would appear here.', 'Once we have the signed terms, Finance can follow up about the acceptance deposit and tuition invoice.'];
     case 'terms': return [greet,'Please review and sign the school terms for the place offered. We will record the signed terms separately from your offer.','An approved terms link would appear here.'];
   }
