@@ -1,0 +1,69 @@
+name: Review exact Staging archive for promotion
+on:
+  workflow_run:
+    workflows: [Publish checked Portal Staging]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: portal-staging-promotion-review
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    # A separate approved switch and read-only environment are required. This job can never deploy.
+    if: >-
+      github.repository == 'nickcaplan/colourstrings-portal-app' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == 1 && vars.PORTAL_REVIEW_EXACT_STAGING == 'on' &&
+      github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.run_attempt == 1 &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: staging-promotion-review
+    env:
+      CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha }}
+      STAGING_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Read exact upstream facts and download two artifacts by ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          REVIEW=$(mktemp -d "$RUNNER_TEMP/portal-promotion-review.XXXXXXXX")
+          printf 'REVIEW=%s\n' "$REVIEW" >> "$GITHUB_ENV"
+          node release/contract/staged-run-cli.mjs collect "$REVIEW"
+          python -I release/contract/unpack-staged-run.py "$REVIEW"
+          node release/contract/staged-run-cli.mjs recheck "$REVIEW"
+      - name: Read Staging project and exact deployment receipt before hosted probes
+        env:
+          PORTAL_STAGE_PAGES_READ_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_READ_TOKEN }}
+        run: node release/contract/staged-pages-cli.mjs "$REVIEW"
+      - name: Match immutable and canonical Staging responses to the original bytes
+        run: |
+          set -euo pipefail
+          PORTAL_RECEIPT_URL="$(jq -er .receipt_url "$REVIEW/staging-proof.json")" node scripts/verify-staging-assets.mjs "$REVIEW/deploy"
+          node scripts/verify-staging-assets.mjs "$REVIEW/deploy"
+      - name: Recheck current Staging and exact source after probes
+        env:
+          PORTAL_STAGE_PAGES_READ_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_READ_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node release/contract/staged-pages-cli.mjs "$REVIEW"
+          node release/contract/staged-run-cli.mjs recheck "$REVIEW"
+          echo 'Exact Staging proof checked. This is read-only and cannot promote to Production.' >> "$GITHUB_STEP_SUMMARY"
