@@ -125,10 +125,55 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.locator('.ad-lane').evaluateAll(x=>new Set(x.map(e=>e.getBoundingClientRect().top)).size),width>=1280?1:6);
    await verifyLayout();await save('board');
    await checkCompact();
-   await page.getByRole('link',{name:'Admissions guide',exact:true}).click();
-   await heading('Admissions guide').waitFor();
+   const avatar=button('Profile menu for Admissions'), menu=page.getByRole('menu',{name:'Portal view menu'});
+   const item=name=>menu.getByRole('menuitem',{name,exact:true});
+   const focused=locator=>locator.evaluate(el=>el===document.activeElement);
+   assert.ok((await avatar.boundingBox()).height>=44);
+   assert.equal(await button('Notifications').count(),0);assert.equal(await button('Messages').count(),0);
+   assert.equal(await page.getByRole('link',{name:'Admissions guide',exact:true}).count(),0);
+   await avatar.focus();await page.keyboard.press('Enter');await item('Profile').waitFor();
+   assert.equal(await focused(item('Profile')),true);
+   assert.ok((await item('Profile').boundingBox()).height>=44);
+   assert.equal(await menu.getByText(/@|Sign out|Password/).count(),0);
+   if(!compact){
+     assert.equal(await menu.getByRole('menuitem',{name:/Switch to .* mode/}).count(),0);
+     assert.equal(await button(colorScheme==='dark'?'Switch to light mode':'Switch to dark mode').isVisible(),true);
+   }
+   if(compact){
+     const themeName=colorScheme==='dark'?'Switch to light mode':'Switch to dark mode';
+     const original=await page.locator('html').getAttribute('data-theme');
+     const theme=item(themeName);assert.equal(await theme.isVisible(),true);
+     await theme.click();assert.equal(await focused(menu.getByRole('menuitem',{name:/Switch to .* mode/})),true);assert.notEqual(await page.locator('html').getAttribute('data-theme'),original);
+     await menu.getByRole('menuitem',{name:/Switch to .* mode/}).click();assert.equal(await page.locator('html').getAttribute('data-theme'),original);
+   }
+   await save('header-menu');await item('Profile').click();await menu.getByText('Role: Admissions',{exact:true}).waitFor();
+   assert.equal(await menu.getByRole('textbox').count(),0);await save('header-profile');
+   await item('Back').click();assert.equal(await focused(item('Profile')),true);
+   await item('Switch view').click();await item('Admissions').waitFor();
+   assert.deepEqual(await menu.locator('a[role=menuitem]').allTextContents(),['Teacher','Office','Finance','Parent','Admissions']);
+   assert.equal(await item('Admissions').getAttribute('aria-current'),'page');
+   assert.deepEqual(await Promise.all(['Teacher','Office','Finance','Parent','Admissions'].map(name=>item(name).getAttribute('href'))),['/explore/staff/?role=teacher','/explore/staff/?role=office','/explore/finance/?role=finance','/explore/parents/?role=parent','/explore/admissions/']);
+   await save('header-switch');await page.keyboard.press('Escape');assert.equal(await menu.count(),0);assert.equal(await focused(avatar),true);
+   if(compact){
+     await avatar.tap();await page.touchscreen.tap(8,height-8);assert.equal(await menu.count(),0);assert.equal(await focused(avatar),true);
+     if(width===320){
+       const big=await page.addStyleTag({content:'#ad-top .hd-menu :is(button,a){font-size:200%}'});
+       await page.setViewportSize({width,height:480});await avatar.tap();await item('Switch view').tap();
+       assert.ok(await menu.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+       await item('Admissions').focus();assert.equal(await focused(item('Admissions')),true);await save('header-switch-large-text');
+       await page.keyboard.press('Escape');await big.evaluate(el=>el.remove());await page.setViewportSize({width,height});
+     }
+   }
+   if(width===390&&canonical===staging){
+     await avatar.click();await item('Switch view').click();await item('Office').click();
+     await button('Account menu for Office').click();await item('Switch view').click();await item('Admissions').click();await heading('Admissions').waitFor();
+   }
+   await avatar.click();await item('User guide').click();await heading('Admissions guide').waitFor();
+   await heading('Profile, guide and switch view').waitFor();
+   assert.equal(await avatar.isVisible(),true);await save('guide');
    await page.getByText(/Edits stay in this browser tab after a refresh/).waitFor();
    await page.getByRole('link',{name:'Back to Admissions'}).click();await heading('Admissions').waitFor();
+   const existingLocalKeys=await page.evaluate(()=>Object.keys(localStorage).sort());
    if(compact){
     assert.match(await trigger.innerText(),/All stages/);await trigger.focus();
     await page.keyboard.press('Enter');await page.keyboard.press('Tab');
@@ -164,6 +209,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await page.getByRole('alert').filter({hasText:'Enter both names'}).waitFor();
    await page.getByLabel('First name').fill('Merrinella');
    await page.getByLabel('Family name').fill('Cinderfern');
+   await avatar.click();await item('Profile').click();await page.keyboard.press('Escape');
+   assert.equal(await page.getByLabel('Family name').inputValue(),'Cinderfern','Header must not clear dirty edits');
    await page.getByLabel('Age group').selectOption('3–4 years');
    await page.getByLabel('Class group').selectOption('Kindergarten group 3');
    assert.equal(await page.getByRole('alert').filter({hasText:'Enter both names'}).count(),0);
@@ -174,7 +221,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await page.getByText('3–4 years · Kindergarten group 3 · Kingston',{exact:true}).waitFor();
    const separate=await ctx.newPage();await separate.goto(canonical+'/explore/admissions/?application=ADM-101');
    await separate.getByRole('heading',{name:'Merrin Marshlark',exact:true}).waitFor();await separate.close();
-   assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage)),[]);
+   assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).sort()),existingLocalKeys);
+   assert.equal(await page.evaluate(()=>Object.values(localStorage).some(value=>value.includes('Cinderfern'))),false);
    await page.getByRole('link',{name:'Lumi Marshlark'}).click();await heading('Lumi Marshlark').waitFor();
    await button('Preview Trial invitation').click();await heading('Message preview').waitFor();
    assert.equal(await page.locator('#ad-review-title').evaluate(el=>el===document.activeElement),true);

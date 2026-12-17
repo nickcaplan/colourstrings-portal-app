@@ -1,6 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import {applyTheme, esc, focusQuiet, headerHtml, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
+import {applyTheme, esc, focusQuiet, headerHtml, installMenuFocus, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
 import './admissions.css';
 import guideText from './admissions-guide.md?raw';
 
@@ -46,6 +46,18 @@ countAnnouncement.className='sr-only';countAnnouncement.setAttribute('role','sta
 root.after(countAnnouncement);
 const base='/explore/admissions/';
 const guidePage=location.pathname===`${base}guide/`;
+let menuOpen=false, menuView:'main'|'switch'|'profile'='main';
+function topHtml(){
+  return headerHtml({logo,session:{name:'Admissions',role:'admissions',userId:'',email:''},open:menuOpen,view:menuView,
+    demo:false,guest:true,admissionsExample:true,guide:{href:`${base}guide/`,label:'User guide',sameTab:true}});
+}
+const top=()=>`<div id="ad-top">${topHtml()}</div>`;
+function updateTop(){
+  const header=root.querySelector<HTMLElement>('#ad-top');
+  if(header)header.innerHTML=topHtml();
+}
+function closeMenu(){ menuOpen=false;menuView='main';updateTop();focusQuiet(root.querySelector<HTMLElement>('.hd-avatar')); }
+
 let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,child:edit.child,family:edit.family,ageBand:edit.ageBand,placement:edit.placement,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
 const selected=()=>roster.find(a=>a.id===new URL(location.href).searchParams.get('application'));
 const go=(app?:Applicant)=>{ const url=app?`${base}?application=${app.id}`:base; if (location.pathname+location.search!==url) history.pushState(null,'',url); status='';confirm=undefined;editing=false; render(); focusQuiet(root.querySelector<HTMLElement>('#ad-heading')); window.scrollTo(0,0); };
@@ -61,7 +73,7 @@ function render(){
   countAnnouncement.textContent='';
   if(guidePage){
     const guide=guideText.trim().split(/\n\n+/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?`<h1>${esc(block.slice(2))}</h1>`:`<p>${esc(block)}</p>`).join('');
-    root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap"><div class="content"><article class="ad-shell ad-guide">${guide}<a href="${base}" class="notebtn sec">Back to Admissions</a></article></div></main>`;
+    root.innerHTML=top()+`<main class="wrap"><div class="content"><article class="ad-shell ad-guide">${guide}<a href="${base}" class="notebtn sec">Back to Admissions</a></article></div></main>`;
     return;
   }
   const app=selected(), visible=roster.filter(a=>filter==='all'||lane[a.stage]===filter);
@@ -75,11 +87,23 @@ function render(){
   const editor=app&&editing?`<form id="ad-edit"><h3>Edit applicant details</h3><p>Do not enter real applicant details.</p><label>First name<input class="field" name="child" value="${esc(app.child)}" maxlength="40" required autocomplete="off"></label><label>Family name<input class="field" name="family" value="${esc(app.family)}" maxlength="40" required autocomplete="off"></label><label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label><p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
   const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
   const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Only this example changes. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record in this example</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
-  root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app?'':`<a class="notebtn sec ad-guide-link" aria-label="Admissions guide" href="${base}guide/"><span class="ad-guide-long">Admissions guide</span><span class="ad-guide-short" aria-hidden="true">Guide</span></a>`}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
+  root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
 }
-applyTheme(); render();
+applyTheme();installMenuFocus();render();
 root.onclick=e=>{
-  const target=(e.target as Element).closest<HTMLElement>('a,button'); if(!target)return;
+  const node=e.target as Element;
+  if(node.closest('#ad-top [data-act=menuclose]')){closeMenu();return;}
+  const target=node.closest<HTMLElement>('a,button'); if(!target)return;
+  if(target.closest('#ad-top')){
+    const act=target.dataset.act;
+    if(act==='menu'){if(menuOpen)closeMenu();else{menuOpen=true;menuView='main';updateTop();}return;}
+    if(act==='menuback'){
+      const backTo=menuView==='switch'?'menuswitch':'profile';menuView='main';updateTop();
+      queueMicrotask(()=>focusQuiet(root.querySelector<HTMLElement>(`#ad-top [data-act=${backTo}]`)));return;
+    }
+    if(act==='menuswitch'||act==='profile'){menuView=act==='menuswitch'?'switch':'profile';updateTop();return;}
+    if(act==='home'){location.assign('/explore/');return;}
+  }
   if(target.dataset.act==='theme'){toggleHeaderTheme(root);return;}
   if(target instanceof HTMLAnchorElement&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey))return;
   if(target.hasAttribute('data-back')){e.preventDefault();go();return;}
@@ -107,6 +131,7 @@ root.onclick=e=>{
 };
 root.onkeydown=e=>{
   if(e.key!=='Escape')return;
+  if(menuOpen){e.preventDefault();closeMenu();return;}
   const picker=root.querySelector<HTMLDetailsElement>('.ad-stage-picker[open]');
   if(!picker||!(e.target instanceof Node)||!picker.contains(e.target))return;
   e.preventDefault();picker.open=false;focusQuiet(picker.querySelector('summary'));
@@ -138,4 +163,4 @@ root.onsubmit=e=>{
   roster=roster.map(a=>a.id===app.id?{...a,...edit,slot:slotFor(edit.placement)}:a);
   editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
 };
-window.addEventListener('popstate',()=>{status='';confirm=undefined;editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});
+window.addEventListener('popstate',()=>{menuOpen=false;menuView='main';status='';confirm=undefined;editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});

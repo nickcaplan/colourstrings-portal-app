@@ -1,5 +1,9 @@
 # Admissions guide
 
+## Profile, guide and switch view
+
+Open the Admissions menu at the top right. Profile shows the Admissions role without personal details. User guide opens this page. Switch view takes you to another Portal view. On a phone, the light and dark setting is in the same menu.
+
 ## Find an application
 
 Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. Open a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
