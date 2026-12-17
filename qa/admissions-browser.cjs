@@ -2,10 +2,15 @@ const assert = require('node:assert/strict');
 const {readFileSync, mkdirSync} = require('node:fs');
 const {resolve, extname, sep} = require('node:path');
 const {chromium} = require('playwright');
-const canonical='https://colourstrings-portal-staging.pages.dev';
+const staging='https://colourstrings-portal-staging.pages.dev';
+const production='https://colourstrings-portal.pages.dev';
+const contractCandidate=process.env.PORTAL_TEST_CONTRACT_CANDIDATE==='1';
+const canonical=process.env.PORTAL_TEST_CONTRACT_ORIGIN||staging;
+assert.ok(canonical===staging || (contractCandidate && canonical===production));
 const dist=resolve(process.env.PORTAL_CANDIDATE||'deploy');
 const shots=process.env.PORTAL_PROOF;
 const hosted=process.env.PORTAL_ADMISSIONS_HOSTED==='1';
+assert.ok(!contractCandidate || !hosted, 'The contract review has no hosted mode');
 const type={'.html':'text/html','.js':'application/javascript','.json':'application/json','.css':'text/css','.jpg':'image/jpeg','.svg':'image/svg+xml'};
 (async()=>{
  const browser=await chromium.launch(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN,args:['--no-sandbox']}:{});
@@ -17,7 +22,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await ctx.route('**/*',r=>{
     const req=r.request(),url=new URL(req.url());
     if(hosted) return url.origin===canonical&&req.method()==='GET'?r.continue():r.abort();
-    if(![canonical,'https://colourstrings-portal.pages.dev'].includes(url.origin)||req.method()!=='GET'){bad.push(req.method());return r.abort();}
+    if(![staging,production,'https://staging.colourstrings-portal.pages.dev'].includes(url.origin)||req.method()!=='GET'){bad.push(req.method());return r.abort();}
     if(url.pathname==='/portal-runtime.json'&&runtime) return r.fulfill({contentType:'application/json',body:'{}'});
     if(url.pathname==='/explore/guest-config.json'&&badMarker) return r.fulfill({contentType:'application/json',body:'{"data":"school"}'});
     const f=resolve(dist,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
@@ -184,7 +189,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.locator('.ad-lane .ad-card').count(),1);await page.getByText('Enrolled',{exact:true}).waitFor();
    await page.reload();await heading('Admissions').waitFor();assert.equal(await page.getByText('Enrolled',{exact:true}).count(),0);
    if(width===390&&!hosted){
-    await page.goto('https://colourstrings-portal.pages.dev/explore/admissions/');await page.getByRole('alert').waitFor();
+    await page.goto((contractCandidate?'https://staging.colourstrings-portal.pages.dev':production)+'/explore/admissions/');await page.getByRole('alert').waitFor();
     runtime=true;await page.goto(canonical+'/explore/admissions/');await page.getByRole('alert').waitFor();
     runtime=false;badMarker=true;await page.goto(canonical+'/explore/admissions/');await page.getByRole('alert').waitFor();
    }

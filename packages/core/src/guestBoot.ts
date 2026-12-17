@@ -1,3 +1,4 @@
+import { isAdmissionsGuestRoute } from "./admissionsGuestRoute";
 import { stagingDirectEntry } from "./stagingDirectEntry";
 
 /** The exploration entry is compiled separately and needs an exact host and fictional-mode marker. */
@@ -11,7 +12,7 @@ export async function mayStartGuest(fetchRuntime: typeof fetch = fetch): Promise
   const knownPreviewHost = hostname === 'colourstrings-portal.pages.dev' || hostname === 'staging.colourstrings-portal.pages.dev';
   const validHost = sharedPreview ? (knownPreviewHost || stagingDirectEntry()) && protocol === 'https:' : local || (hostname === expectedHost && protocol === 'https:');
   const finance = entryMode && environment === 'staging' && pathname.startsWith('/explore/finance/');
-  const admissions = import.meta.env.VITE_PORTAL_ADMISSIONS_REVIEW === '1' && stagingDirectEntry() && ['/explore/admissions/','/explore/admissions/guide/'].includes(pathname);
+  const admissions = isAdmissionsGuestRoute(pathname);
   if (!validHost ||
       (!finance && !admissions && !/^\/explore\/(?:$|(?:staff|parents)(?:\/|$))/.test(pathname))) return false;
   try {
