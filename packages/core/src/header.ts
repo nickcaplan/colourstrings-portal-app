@@ -1,6 +1,7 @@
 import { esc, fmtDate } from "./format";
 import logoDark from "./logo-dark.svg";
 import { guestRoleLinks } from "./guestEntry";
+import { admissionsGuestAvailable } from "./admissionsGuestRoute";
 import { currentTheme, toggleTheme } from "./theme";
 import { stagingDirectEntry } from "./stagingDirectEntry";
 import type { Notice, Session } from "./types";
@@ -13,12 +14,14 @@ export const themeIcon = (): string => (currentTheme() === "dark" ? SUN : MOON);
 export const themeAria = (): string => (currentTheme() === "dark" ? "Switch to light mode" : "Switch to dark mode");
 
 export interface MenuAccount { email: string; name: string; role: string; /** Staff: every role held, e.g. "Teacher, Director". */ label?: string }
-type HeaderSession = Omit<Session, "role"> & { role: Session["role"] | "finance" };
+type HeaderSession = Omit<Session, "role"> & { role: Session["role"] | "finance" | "admissions" };
 export interface HeaderOpts {
   logo: string;
   session: HeaderSession | null;
   open: boolean;
-  view: "main" | "switch";
+  view: "main" | "switch" | "profile";
+  /** Display a role-only profile for the fictional Admissions example. Never an account editor. */
+  admissionsExample?: boolean;
   /** Test-site extras (switch person, other app, reset data). The live build passes false. */
   demo: boolean;
   guest?: boolean;
@@ -35,7 +38,7 @@ export interface HeaderOpts {
   /** Show the Take a tour menu item. The app handles the tour action. */
   tour?: boolean;
   /** External user guide link in the menu. note keeps version scope clear (for example, that it covers the current Portal). */
-  guide?: { href: string; label: string; note?: string };
+  guide?: { href: string; label: string; note?: string; sameTab?: boolean };
   /** Header Search button. open drives aria-expanded; the app renders the search panel and handles picks. */
   search?: boolean;
   /** Wide screens only: context in the middle of the header, such as the date and register progress. Built by the app, may contain ordinals. */
@@ -70,7 +73,7 @@ export const initialOf = (name: string): string => {
   return (w[0]?.[0] ?? "?").toUpperCase();
 };
 const heldLine = (s: HeaderSession): string => (s.role === "parent" && !s.held?.length ? "Parent" : (s.held?.length ? s.held.map((r) => r[0].toUpperCase() + r.slice(1)).join(", ") : roleLabel(s.role)) + (s.hodTitle ? ` \u00b7 ${s.hodTitle}` : ""));
-const roleLabel = (r: string) => (r === "office" ? "Office" : r === "teacher" ? "Teacher" : r === "finance" ? "Finance" : "Parent");
+const roleLabel = (r: string) => (r === "office" ? "Office" : r === "teacher" ? "Teacher" : r === "finance" ? "Finance" : r === "admissions" ? "Admissions" : "Parent");
 
 /** Toggle in place so the menu stays open, focus stays put, and hidden duplicates stay current on resize. */
 export function toggleHeaderTheme(root: HTMLElement): void {
@@ -91,12 +94,12 @@ export function toggleHeaderTheme(root: HTMLElement): void {
 /** Top bar: logo left; theme icon and, when signed in, an initial that opens the account menu. */
 export function headerHtml(o: HeaderOpts): string {
   const s = o.session;
-  const mobileThemeMenu = !!s && !!o.guest && stagingDirectEntry();
+  const mobileThemeMenu = !!s && !!o.guest && (stagingDirectEntry() || !!o.admissionsExample);
   const nt = s && o.notices ? o.notices : null;
   const unreadN = nt ? nt.items.filter((x) => !x.read).length : 0;
   const bell = nt ? `<button type="button" class="hd-icon hd-bell" data-act="bell" aria-haspopup="dialog" aria-expanded="${nt.open}" aria-label="Notifications${unreadN ? ", unread" : ""}" title="Notifications">${BELL}${unreadN ? '<span class="hd-dot" aria-hidden="true"></span>' : ""}</button>` : "";
   const mg = s && o.messages ? `<button type="button" class="hd-icon hd-msg${o.messages.active ? " on" : ""}" data-act="${o.messages.act}" data-tab="messages" aria-pressed="${o.messages.active}" aria-label="Messages${o.messages.unread ? `, ${o.messages.unread} unread` : ""}" title="Messages">${CHAT}${o.messages.unread ? `<span class="hd-nb" aria-hidden="true">${o.messages.unread}</span>` : ""}</button>` : "";
-  const right = `<div class="hd-right">${s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : ""}${mg}${bell}<button type="button" class="hd-icon${mobileThemeMenu ? " hd-theme-top-responsive" : ""}" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>${s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="Account menu for ${esc(s.name)}"><span class="hd-init">${esc(initialOf(s.firstName?.trim() || s.name))}</span>${firstNameOf(s) ? `<span class="hd-first">${esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : ""}</div>`;
+  const right = `<div class="hd-right">${s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : ""}${mg}${bell}<button type="button" class="hd-icon${mobileThemeMenu ? " hd-theme-top-responsive" : ""}" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>${s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="${o.admissionsExample ? "Profile menu" : "Account menu"} for ${esc(s.name)}"><span class="hd-init">${esc(initialOf(s.firstName?.trim() || s.name))}</span>${firstNameOf(s) ? `<span class="hd-first">${esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : ""}</div>`;
   const alt = s || stagingDirectEntry() ? "" : "Colourstrings Music School";
   const logo = `<img class="logo logo-l" src="${o.logo}" alt="${alt}"><img class="logo logo-d" src="${logoDark}" alt="${alt}">`;
   const homeControl = s ? `<button type="button" class="hd-logo" data-act="home" aria-label="Colourstrings Music School, go to home">${logo}</button>` : stagingDirectEntry() ? `<a class="hd-logo" href="/explore/" aria-label="Colourstrings Music School, go to home">${logo}</a>` : logo;
@@ -123,24 +126,27 @@ function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): st
   const item = (act: string, label: string, icon: string, chev: boolean, cls = "") => `<button type="button" role="menuitem" class="hd-item hd-row ${cls}" data-act="${act}"><span class="hd-ic">${icon}</span><span class="hd-lbl">${label}</span>${chev ? `<span class="hd-chev">${arrow}</span>` : ""}</button>`;
   const shownEmail = o.guest ? s.email?.replace(/@[^@]+\.test$/i, "@example.com") : s.email;
   const oneSwitcher = o.guest && import.meta.env.VITE_PORTAL_GUEST_TARGET === "staging";
-  const guestRoles = oneSwitcher ? Object.entries(guestRoleLinks).map(([role, href]) => {
+  const guestRoles = oneSwitcher ? [...Object.entries(guestRoleLinks), ...(admissionsGuestAvailable() ? [["admissions", "/explore/admissions/"]] : [])].map(([role, href]) => {
     const next = s.role === "parent" && role === "teacher";
-    return `<a role="menuitem" class="hd-item hd-row" href="${esc(href)}"${next ? ' aria-labelledby="hd-teacher-view" aria-describedby="hd-teacher-switch-note"' : ""}><span class="hd-ic">${compass}</span><span class="hd-lbl"><span${next ? ' id="hd-teacher-view"' : ""}>${esc(role[0].toUpperCase() + role.slice(1))}</span>${next ? '<small id="hd-teacher-switch-note">Switch teachers from this view</small>' : ""}</span></a>`;
+    const current = role === "admissions" && s.role === role;
+    return `<a role="menuitem" class="hd-item hd-row${current ? " cur" : ""}" href="${esc(href)}"${current ? ' aria-current="page"' : ""}${next ? ' aria-labelledby="hd-teacher-view" aria-describedby="hd-teacher-switch-note"' : ""}><span class="hd-ic">${compass}</span><span class="hd-lbl"><span${next ? ' id="hd-teacher-view"' : ""}>${esc(role[0].toUpperCase() + role.slice(1))}</span>${next ? '<small id="hd-teacher-switch-note">Switch teachers from this view</small>' : ""}</span></a>`;
   }).join("") : "";
   let body: string;
   if (o.view === "switch") {
     body = `<button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">${oneSwitcher ? "Back" : "Switch person"}</span></button>
       ${guestRoles}${oneSwitcher && o.accounts?.length ? '<div class="hd-switch-label">Teachers</div>' : ""}
       ${(o.accounts ?? []).map((a) => `<button type="button" role="menuitem" class="hd-item hd-row${a.email === s.email ? " cur" : ""}" data-act="switchto" data-email="${esc(a.email)}"${a.email === s.email ? ' aria-current="true"' : ""}><span class="hd-ic">${person}</span><span class="hd-lbl">${esc(a.name)}<small>${esc(a.label ?? roleLabel(a.role))}</small></span>${a.email === s.email ? `<span class="hd-chev hd-tick">${svg('<path d="M5 12l5 5 9-10"/>')}</span>` : ""}</button>`).join("")}`;
+  } else if (o.view === "profile" && o.guest && o.admissionsExample && s.role === "admissions") {
+    body = `<button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">Back</span></button><div class="hd-who"><strong>Profile</strong><small>Role: Admissions</small></div>`;
   } else {
-    body = `<div class="hd-who"><strong>${esc(s.name)}</strong><small>${esc(heldLine(s))}${shownEmail ? ` &middot; ${esc(shownEmail)}` : ""}</small></div>
+    body = `<div class="hd-who"><strong>${esc(s.name)}</strong>${o.admissionsExample ? "" : `<small>${esc(heldLine(s))}${shownEmail ? ` &middot; ${esc(shownEmail)}` : ""}</small>`}</div>
       ${!oneSwitcher && o.views && o.views.options.length > 1 ? `<div class="hd-seg" role="group" aria-label="Your view"><span class="hd-seg-l">Your view</span><span class="hd-segbtns">${o.views.options.map((v) => v.role === o.views!.current ? `<a class="on" aria-current="page">${esc(v.label)}</a>` : `<button type="button" class="hd-segbtn" data-act="switchview" data-v="${esc(v.role)}">${esc(v.label)}</button>`).join("")}</span></div>` : ""}
-      ${o.guest ? "" : item("profile", "Profile", person, true)}
+      ${!o.guest || o.admissionsExample ? item("profile", "Profile", person, true) : ""}
       ${(oneSwitcher || o.demo && o.canSwitch) ? `<button type="button" role="menuitem" class="hd-item hd-row" data-act="menuswitch"><span class="hd-ic">${people}</span><span class="hd-lbl">${oneSwitcher ? "Switch view" : "Switch person"}</span><span class="hd-chev">${arrow}</span></button>` : ""}
       ${!oneSwitcher && o.demo && o.other ? segHtml(o.other) : ""}
       ${mobileThemeMenu ? item("theme", themeAria(), themeIcon(), false, "hd-theme-menu-responsive") : ""}
       ${o.tour ? item("tour", "Take a tour", compass, false) : ""}
-      ${o.guide ? `<a class="hd-item hd-row" role="menuitem" href="${esc(o.guide.href)}" target="_blank" rel="noopener"><span class="hd-ic">${book}</span><span class="hd-lbl">${esc(o.guide.label)}${o.guide.note ? `<small>${esc(o.guide.note)}</small>` : ""}</span></a>` : ""}
+      ${o.guide ? `<a class="hd-item hd-row" role="menuitem" href="${esc(o.guide.href)}" ${o.guide.sameTab ? "" : 'target="_blank" rel="noopener"'}><span class="hd-ic">${book}</span><span class="hd-lbl">${esc(o.guide.label)}${o.guide.note ? `<small>${esc(o.guide.note)}</small>` : ""}</span></a>` : ""}
       ${oneSwitcher ? "" : o.guest ? `<a class="hd-item hd-row" role="menuitem" href="/explore/"><span class="hd-ic">${out}</span><span class="hd-lbl">Choose a role</span></a>` : item("signout", "Sign out", out, false, "hd-out")}`;
   }
   return `<div class="hd-scrim" data-act="menuclose"></div><div class="hd-menu" role="menu" data-view="${o.view}"${oneSwitcher ? ' data-switcher-menu aria-label="Portal view menu"' : ""}>${body}</div>`;
