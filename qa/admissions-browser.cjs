@@ -155,6 +155,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    if(compact) await page.keyboard.press('Escape');
    await page.getByRole('link',{name:'Open Merrin'}).click();
    await button('Edit details').click();
+   assert.equal(await page.getByText('Do not enter real applicant details.',{exact:true}).count(),0);
    await page.getByLabel('First name').fill('  ');await button('Save details').click();
    await page.getByRole('alert').filter({hasText:'Enter both names'}).waitFor();
    await page.getByLabel('First name').fill('Merrinella');
