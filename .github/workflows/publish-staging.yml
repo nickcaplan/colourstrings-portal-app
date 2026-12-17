@@ -120,9 +120,11 @@ jobs:
       - name: Seal the checked artifact
         if: steps.gate.outputs.blocked != 'true'
         id: artifact
+        env:
+          CANDIDATE_SHA: ${{ steps.gate.outputs.sha }}
         run: |
           set -euo pipefail
-          tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner -czf portal-release.tar.gz deploy
+          bash release/contract/seal-shared-prelaunch.sh seal portal-release.tar.gz
           echo "sha=$(sha256sum portal-release.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: steps.gate.outputs.blocked != 'true'
@@ -161,6 +163,7 @@ jobs:
           [[ $PAYLOAD_SHA =~ ^[a-f0-9]{64}$ ]]
           printf '%s  %s\n' "$PAYLOAD_SHA" checked/portal-release.tar.gz | sha256sum -c -
           tar -xzf checked/portal-release.tar.gz -C checked
+          node --input-type=module -e 'import {verifyPrelaunchMarker} from "./release/contract/artifact-class.mjs"; verifyPrelaunchMarker("checked/deploy",process.env.CANDIDATE_SHA);'
       - run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
       - name: Refuse changed main or a previous release incident
         env:
@@ -215,8 +218,8 @@ jobs:
           PREVIOUS_ID: ${{ steps.upload.outputs.old }}
         run: |
           set -euo pipefail
-          json=$(jq -cn --arg source "$CANDIDATE_SHA" --arg archive "$PAYLOAD_SHA" --arg run "$GITHUB_RUN_ID" --arg receipt "$RECEIPT_ID" --arg receipt_url "$RECEIPT_URL" '{source:$source,archive:$archive,run:$run,receipt:$receipt,receipt_url:$receipt_url,attempt:1}')
-          printf '%s\n' "$json" > staging-proof.json
+          node release/contract/emit-staging-proof.mjs checked/portal-release.tar.gz checked/deploy staging-proof.json
+          json=$(jq -c . staging-proof.json)
           printf 'json=%s\n' "$json" >> "$GITHUB_OUTPUT"
           printf 'Isolated Staging receipt: %s (%s)\nPrevious Staging: %s\nArchive: %s\n' "$RECEIPT_ID" "$RECEIPT_URL" "$PREVIOUS_ID" "$PAYLOAD_SHA" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {PRELAUNCH_CLASS} from './artifact-class.mjs';
 
 export const REPO = 'nickcaplan/colourstrings-portal-app';
 const stage = 'colourstrings-portal-staging';
@@ -54,9 +55,12 @@ export async function inspectGithub(gh, {source, runId}) {
   return {source,runId,checks,selected};
 }
 
-export function inspectStagingProof(proof, selection) {
-  const fields = ['source','archive','run','receipt','receipt_url','attempt'].sort();
+export function inspectStagingProof(proof, selection, {legacyAudit=false}={}) {
+  const fields = ['source','archive','run','receipt','receipt_url','attempt'];
+  if (!legacyAudit) fields.push('format','contract');
+  fields.sort();
   assert.ok(proof && typeof proof === 'object' && !Array.isArray(proof) && Object.keys(proof).sort().join(',') === fields.join(','), 'Unexpected Staging proof fields');
+  if (!legacyAudit) assert.ok(proof.format === 2 && proof.contract === PRELAUNCH_CLASS, 'Not a shared prelaunch archive proof');
   assert.ok(proof.source === selection.source && proof.run === selection.runId && proof.attempt === 1
     && hashPattern.test(proof.archive) && receiptPattern.test(proof.receipt), 'Staging proof identity mismatch');
   assert.equal(proof.receipt_url, `https://${proof.receipt.slice(0,8)}.${stage}.pages.dev`);

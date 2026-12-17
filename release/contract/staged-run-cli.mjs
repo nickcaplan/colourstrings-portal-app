@@ -2,6 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {readFileSync, writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {verifyPrelaunchMarker} from './artifact-class.mjs';
 import {REPO,inspectGithub,inspectStagingProof} from './inspect-staged-run.mjs';
 
 const [mode, directory] = process.argv.slice(2);
@@ -25,6 +26,7 @@ if (mode === 'collect') {
 } else {
   assert.equal(JSON.stringify(facts),readFileSync(`${directory}/selection.json`,'utf8'), 'Provider release facts changed');
   const proof = inspectStagingProof(JSON.parse(readFileSync(`${directory}/staging-proof.json`,'utf8')),facts);
+  verifyPrelaunchMarker(`${directory}/deploy`,facts.source);
   assert.equal(hash(readFileSync(`${directory}/portal-release.tar.gz`)),proof.archive, 'Sealed archive hash mismatch');
   console.log(`Exact reviewed Staging candidate: ${facts.source} / ${proof.archive} / run ${facts.runId} / receipt ${proof.receipt}. No Production upload.`);
 }

@@ -1,4 +1,5 @@
 import {createHash, createPublicKey, verify} from 'node:crypto';
+import {STAFF_CLASS} from './artifact-class.mjs';
 
 const sha = value => typeof value === 'string' && /^[a-f0-9]{40}$/.test(value);
 const digest = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
@@ -48,7 +49,8 @@ export function readDeploymentBinding({payload, signature, trust, environment, s
 export function verifyPromotion({archiveBytes, proof, source, github, staging, approvals}) {
   requireCheck(bytes(archiveBytes) && sha(source), 'Missing checked archive or source');
   const archive = createHash('sha256').update(archiveBytes).digest('hex');
-  requireCheck(exactFields(proof, ['source','archive','run','receipt','receipt_url','attempt']) && proof.source === source
+  requireCheck(exactFields(proof, ['format','contract','source','archive','run','receipt','receipt_url','attempt']) && proof.format === 2
+    && proof.contract === STAFF_CLASS && proof.source === source
     && proof.archive === archive && proof.attempt === 1 && id(proof.run) && uuid(proof.receipt), 'Archive does not match exact Staging proof');
   requireCheck(typeof proof.receipt_url === 'string' && /^https:\/\/[a-f0-9]{8}\.colourstrings-portal-staging\.pages\.dev\/?$/.test(proof.receipt_url), 'Invalid isolated Staging receipt address');
   const {run, checks, artifact} = github ?? {};
@@ -68,6 +70,6 @@ export function verifyPromotion({archiveBytes, proof, source, github, staging, a
     && staging?.url === proof.receipt_url && staging?.archive === archive && staging?.status === 'success'
     && staging?.hostedChecks === 'pass' && staging?.independentQa === 'pass', 'Staging receipt is not current and verified');
   requireCheck(approvals?.cutover === true && approvals?.productionBindingVerified === true && approvals?.rollbackVerified === true
-    && approvals?.guidePairVerified === true && approvals?.source === source && approvals?.archive === archive, 'Production readiness and approval are incomplete');
+    && approvals?.staffAdmissionsVerified === true && approvals?.guidePairVerified === true && approvals?.source === source && approvals?.archive === archive, 'Production readiness and approval are incomplete');
   return Object.freeze({source, archive, stagingRun: proof.run, stagingReceipt: proof.receipt});
 }
