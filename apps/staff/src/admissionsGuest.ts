@@ -41,6 +41,9 @@ type Lane=typeof labels[number][0];
 const lane: Record<AdmissionStage,Lane>={new:'new',waiting:'waiting','trial-invited':'trial','trial-attended':'trial',offered:'offer','terms-received':'offer','finance-handoff':'handoff',ready:'handoff',enrolled:'closed',closed:'closed'};
 const messages = new Set<AdmissionAction>(['trial','offer','terms']);
 const root=document.querySelector<HTMLElement>('#app')!;
+const countAnnouncement=document.createElement('div');
+countAnnouncement.className='sr-only';countAnnouncement.setAttribute('role','status');
+root.after(countAnnouncement);
 const base='/explore/admissions/';
 const guidePage=location.pathname===`${base}guide/`;
 let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,child:edit.child,family:edit.family,ageBand:edit.ageBand,placement:edit.placement,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
@@ -55,6 +58,7 @@ const content=(kind:AdmissionMessage, app:Applicant)=> {
   }
 };
 function render(){
+  countAnnouncement.textContent='';
   if(guidePage){
     const guide=guideText.trim().split(/\n\n+/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?`<h1>${esc(block.slice(2))}</h1>`:`<p>${esc(block)}</p>`).join('');
     root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap"><div class="content"><article class="ad-shell ad-guide">${guide}<a href="${base}" class="notebtn sec">Back to Admissions</a></article></div></main>`;
@@ -63,12 +67,15 @@ function render(){
   const app=selected(), visible=roster.filter(a=>filter==='all'||lane[a.stage]===filter);
   const siblings=app?roster.filter(a=>a.household===app.household&&a.id!==app.id):[];
   const card=(a:Applicant)=>`<li class="card ad-card"><span class="ad-stage">${stageName[a.stage]}</span><h3>${esc(a.child)} ${esc(a.family)}</h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p><a class="notebtn sec" href="${base}?application=${a.id}" data-open="${a.id}">Open ${esc(a.child)}</a></li>`;
-  const queue=`<section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${labels.map(([key,text])=>`<button type="button" class="notebtn sec" data-filter="${key}" aria-pressed="${key===filter}">${text}</button>`).join('')}</div></section><p role="status">${visible.length} ${visible.length===1?'application':'applications'}</p><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" aria-labelledby="ad-${key}"><h2 id="ad-${key}">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
+  const count=`${visible.length} ${visible.length===1?'application':'applications'}`;
+  const filterButtons=labels.map(([key,text])=>`<button type="button" class="notebtn sec" data-filter="${key}" aria-pressed="${key===filter}">${text}</button>`).join('');
+  const selectedStage=labels.find(([key])=>key===filter)?.[1];
+  const queue=`<div class="ad-filterbar"><section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${filterButtons}</div></section><details class="ad-stage-picker"><summary class="notebtn sec"><span>Stage: ${selectedStage}</span><span class="ad-chevron" aria-hidden="true"></span></summary><div role="group" aria-label="Filter by stage" class="ad-stage-options">${filterButtons}</div></details><p class="ad-count">${count}</p></div><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" aria-labelledby="ad-${key}"><h2 id="ad-${key}">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
   const opts=(values:readonly string[],current:string)=>values.map(value=>`<option${value===current?' selected':''}>${esc(value)}</option>`).join('');
   const editor=app&&editing?`<form id="ad-edit"><h3>Edit applicant details</h3><p>Do not enter real applicant details.</p><label>First name<input class="field" name="child" value="${esc(app.child)}" maxlength="40" required autocomplete="off"></label><label>Family name<input class="field" name="family" value="${esc(app.family)}" maxlength="40" required autocomplete="off"></label><label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label><p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
   const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
   const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Only this example changes. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record in this example</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
-  root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app?'':`<a class="notebtn sec" href="${base}guide/">Admissions guide</a>`}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
+  root.innerHTML=headerHtml({logo,session:null,open:false,view:'main',guest:true,demo:true})+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app?'':`<a class="notebtn sec ad-guide-link" aria-label="Admissions guide" href="${base}guide/"><span class="ad-guide-long">Admissions guide</span><span class="ad-guide-short" aria-hidden="true">Guide</span></a>`}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
 }
 applyTheme(); render();
 root.onclick=e=>{
@@ -77,7 +84,16 @@ root.onclick=e=>{
   if(target instanceof HTMLAnchorElement&&(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey))return;
   if(target.hasAttribute('data-back')){e.preventDefault();go();return;}
   if(target.dataset.open){e.preventDefault();go(roster.find(a=>a.id===target.dataset.open));return;}
-  if(target.dataset.filter){const next=labels.find(([x])=>x===target.dataset.filter)?.[0];if(next){filter=next;render();focusQuiet(root.querySelector<HTMLElement>(`[data-filter="${next}"]`));}return;}
+  if(target.dataset.filter){
+    const next=labels.find(([x])=>x===target.dataset.filter)?.[0];
+    if(next){
+      const mobile=!!target.closest('.ad-stage-picker');
+      filter=next;render();
+      focusQuiet(root.querySelector<HTMLElement>(mobile?'.ad-stage-picker summary':`.ad-tabs [data-filter="${next}"]`));
+      countAnnouncement.textContent=root.querySelector('.ad-count')?.textContent??'';
+    }
+    return;
+  }
   const app=selected();if(!app)return;
   const action=target.dataset.action as AdmissionAction|undefined;
   if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();root.querySelector<HTMLElement>('#ad-edit input')?.focus();return;}
@@ -89,6 +105,19 @@ root.onclick=e=>{
     confirm=undefined;status='Recorded in this example. Nothing was sent.';render();root.querySelector<HTMLElement>('#ad-heading')?.focus();window.scrollTo(0,0);
   }
 };
+root.onkeydown=e=>{
+  if(e.key!=='Escape')return;
+  const picker=root.querySelector<HTMLDetailsElement>('.ad-stage-picker[open]');
+  if(!picker||!(e.target instanceof Node)||!picker.contains(e.target))return;
+  e.preventDefault();picker.open=false;focusQuiet(picker.querySelector('summary'));
+};
+document.addEventListener('click',e=>{
+  const picker=root.querySelector<HTMLDetailsElement>('.ad-stage-picker[open]');
+  if(picker&&e.target instanceof Node&&!picker.contains(e.target)){
+    picker.open=false;
+    if(document.activeElement===document.body||picker.contains(document.activeElement))focusQuiet(picker.querySelector('summary'));
+  }
+});
 root.oninput=e=>{
   if(!(e.target instanceof HTMLElement)||!e.target.closest('#ad-edit'))return;
   const error=root.querySelector<HTMLElement>('#ad-edit-error');if(error)error.hidden=true;
