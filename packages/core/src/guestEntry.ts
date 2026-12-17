@@ -1,4 +1,4 @@
-import { stagingDirectEntry } from "./stagingDirectEntry";
+import { admissionsGuestAvailable } from "./admissionsGuestRoute";
 import { esc } from "./format";
 import { icon, type IconName } from "./icons";
 
@@ -27,7 +27,7 @@ export function guestEntryHtml(): string {
     <h1 class="signin-title">Explore the Portal</h1>
     <nav class="guest-roles" aria-label="Choose a role">
       ${(Object.keys(guestRoleLinks) as (keyof typeof guestRoleLinks)[]).filter((role) => role !== 'finance' || import.meta.env.VITE_PORTAL_GUEST_TARGET === 'staging').map((role) => `<a class="chg" href="${esc(guestRoleLinks[role])}">${icon(guestRoleIcons[role])}<span>${role[0].toUpperCase() + role.slice(1)}</span></a>`).join("")}
-      ${stagingDirectEntry() && import.meta.env.VITE_PORTAL_ADMISSIONS_REVIEW === '1' ? `<a class="chg" href="/explore/admissions/">${icon("people")}<span>Admissions</span></a>` : ""}
+      ${admissionsGuestAvailable() ? `<a class="chg" href="/explore/admissions/">${icon("people")}<span>Admissions</span></a>` : ""}
     </nav>
   </div></div></div></main>`;
 }

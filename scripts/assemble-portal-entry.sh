@@ -16,6 +16,9 @@ if { [ "${VITE_PORTAL_PUBLIC_LOCAL_PEOPLE:-0}" != 0 ] || [ "${VITE_PORTAL_PUBLIC
   echo "Public browser-local features require the fictional shared preview with sign-in off." >&2
   exit 2
 fi
+if [ "${VITE_PORTAL_CONTRACT_CANDIDATE:-0}" = 1 ]; then
+  [ "$target:$setting" = preview-release:sign-in-off ] && [ "${VITE_PORTAL_ADMISSIONS_REVIEW:-0}" = 1 ] || exit 2
+fi
 if [ "${VITE_PORTAL_ADMISSIONS_REVIEW:-0}" = 1 ]; then
   [ "$target:$setting" = preview-release:sign-in-off ] && [ "${VITE_PORTAL_STAGING_DIRECT_ENTRY:-0}" = 1 ] || exit 2
 fi
