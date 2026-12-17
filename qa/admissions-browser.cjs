@@ -10,8 +10,9 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
 (async()=>{
  const browser=await chromium.launch(process.env.CHROME_BIN?{executablePath:process.env.CHROME_BIN,args:['--no-sandbox']}:{});
  try{
-  for(const [width,colorScheme] of [[320,'light'],[360,'light'],[390,'light'],[390,'dark'],[1440,'light'],[1440,'dark']]){
-   const ctx=await browser.newContext({viewport:{width,height:850},hasTouch:width<600,isMobile:width<600,colorScheme,serviceWorkers:'block'});
+  for(const [width,colorScheme] of [[320,'light'],[320,'dark'],[360,'light'],[390,'light'],[390,'dark'],[1280,'dark'],[1440,'light'],[1440,'dark']]){
+   const height=width===320?568:width<600?650:850;
+   const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<600,isMobile:width<600,colorScheme,deviceScaleFactor:1,serviceWorkers:'block', ...(width<600?{userAgent:'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'}:{})});
    const bad=[],errors=[]; let runtime=false, badMarker=false;
    await ctx.route('**/*',r=>{
     const req=r.request(),url=new URL(req.url());
@@ -25,23 +26,82 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
     return r.fulfill({body,headers:{'content-type':type[extname(f)]||'application/octet-stream','Content-Security-Policy':"default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'self'"}});
    });
    const page=await ctx.newPage();page.setDefaultTimeout(5000);page.on('pageerror',err=>errors.push(err.message));
-   const verifyLayout=async()=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('.ad-shell :is(button,.notebtn)')].filter(x=>x.getBoundingClientRect().height<44).length]),[true,0]);
+   const verifyLayout=async()=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth,[...document.querySelectorAll('.ad-shell :is(button,.notebtn)')].filter(x=>x.getClientRects().length&&x.getBoundingClientRect().height<44).length]),[true,0]);
    const save=async label=>{if(shots){mkdirSync(shots,{recursive:true});await page.screenshot({path:resolve(shots,`admissions-${label}-${width}-${colorScheme}.png`)});}};
    const button=(name)=>page.getByRole('button',{name,exact:true});
    const heading=(name)=>page.getByRole('heading',{name,exact:true});
+   const compact = width < 600;
+   const picker=page.locator('.ad-stage-picker');
+   const trigger=picker.locator('summary');
+   const choose=async stage=>{
+    if(compact) await trigger.click();
+    await button(stage).click();
+   };
+   const stageCases=[['New enquiries','1 application'],['Waiting list','2 applications'],['Trials','1 application'],['Offers & terms','2 applications'],['Handoff','0 applications'],['Closed','0 applications'],['All stages','6 applications']];
+   const checkAllStages=async()=>{
+    const size=()=>trigger.evaluate(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height];});
+    const initial=await size();
+    const boardTop=await page.locator('.ad-board').evaluate(e=>e.getBoundingClientRect().top);
+    await trigger.tap();
+    assert.equal(await picker.evaluate(e=>e.open),true);
+    assert.equal(await page.locator('.ad-board').evaluate(e=>e.getBoundingClientRect().top),boardTop,'The options overlay must not push the board');
+    const ax=await picker.ariaSnapshot();
+    assert.match(ax,/Stage: All stages/);assert.match(ax,/Filter by stage/);assert.match(ax,/button "All stages" \[pressed\]/);
+    for(const [i,[label,count]] of stageCases.entries()){
+     if(i>0)await trigger.tap();
+     await button(label).tap();
+     assert.match(await trigger.innerText(),new RegExp(`^Stage: ${label}`));
+     assert.equal(await page.locator('.ad-count').innerText(),count);
+     assert.equal(await page.locator('#app + [role=status]').innerText(),count);
+     assert.deepEqual(await size(),initial,`Stage trigger shifted on ${label}`);
+     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
+    }
+   };
+   const checkCompact=async()=>{
+    if(!compact)return;
+    assert.equal(await picker.isVisible(),true);
+    assert.equal(await page.locator('.ad-filter').isVisible(),false);
+    assert.ok(await heading('Merrin Marshlark').evaluate(el=>el.getBoundingClientRect().top<=315),'First application must start within 315px on a phone');
+    await trigger.tap();await save('filter');await page.keyboard.press('Escape');
+    await checkAllStages();
+    if(width!==320&&width!==390)return;
+    const big=await page.addStyleTag({content:'html {font-size:200%!important} .ad-queue :is(summary,a,button,p){font-size:1rem!important}'});
+    await verifyLayout();await save('board-large-text');
+    await checkAllStages();
+    assert.ok(await page.locator('.ad-board .ad-card').first().evaluate(el=>el.getBoundingClientRect().top<innerHeight),'First application card must start within the short enlarged-text viewport');
+    await trigger.focus();await page.keyboard.press('Enter');
+    assert.equal(await picker.evaluate(e=>e.open),true);
+    assert.equal(await picker.getByRole('button').count(),7);
+    await verifyLayout();await save('filter-large-text');
+    await page.keyboard.press('Escape');
+    assert.equal(await picker.evaluate(e=>e.open),false);
+    assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
+    await big.evaluate(el=>el.remove());
+   };
    const action=async name=>{await button(name).click();await button('Record in this example').click();};
    await page.goto(canonical+'/explore/');
    await page.getByRole('link',{name:'Admissions',exact:true}).click();await heading('Admissions').waitFor();
    assert.equal(await page.locator('.ad-lane').count(),6);
-   assert.equal(await page.locator('.ad-lane').evaluateAll(x=>new Set(x.map(e=>e.getBoundingClientRect().top)).size),width>=1440?1:6);
+   assert.equal(await page.locator('.ad-lane').evaluateAll(x=>new Set(x.map(e=>e.getBoundingClientRect().top)).size),width>=1280?1:6);
    await verifyLayout();await save('board');
+   await checkCompact();
    await page.getByRole('link',{name:'Admissions guide',exact:true}).click();
    await heading('Admissions guide').waitFor();
    await page.getByText(/Edits stay in this browser tab after a refresh/).waitFor();
    await page.getByRole('link',{name:'Back to Admissions'}).click();await heading('Admissions').waitFor();
-   await heading('Filter by stage').waitFor();
-   assert.equal(await button('All stages').getAttribute('aria-pressed'),'true');
-   await button('New enquiries').click();
+   if(compact){
+    assert.match(await trigger.innerText(),/All stages/);await trigger.focus();
+    await page.keyboard.press('Enter');await page.keyboard.press('Tab');
+    assert.equal(await button('All stages').evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Tab');await page.keyboard.press('Enter');
+    assert.match(await trigger.innerText(),/New enquiries/);
+    assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
+    await trigger.click();
+   }else{
+    await heading('Filter by stage').waitFor();
+    assert.equal(await button('All stages').getAttribute('aria-pressed'),'true');
+    await choose('New enquiries');
+   }
    assert.equal(await button('New enquiries').getAttribute('aria-pressed'),'true');
    assert.equal(await button('All stages').getAttribute('aria-pressed'),'false');assert.equal(await page.locator('.ad-lane .ad-card').count(),1);
    if(width>=600) await button('New enquiries').hover();
@@ -57,6 +117,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(palette.bg,palette.expected,`Selected ${width}px ${colorScheme} filter must retain its fill while pointed at`);
    assert.ok(palette.contrast>=4.5,`Selected filter text contrast must meet 4.5:1, got ${palette.contrast}`);
    await verifyLayout();await save('selected-filter');
+   if(compact) await page.keyboard.press('Escape');
    await page.getByRole('link',{name:'Open Merrin'}).click();
    await button('Edit details').click();
    await page.getByLabel('First name').fill('  ');await button('Save details').click();
@@ -84,7 +145,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
    await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
-   await page.getByRole('link',{name:'Back to applications'}).click();await button('Closed').click();
+   await page.getByRole('link',{name:'Back to applications'}).click();await choose('Closed');
    assert.equal(await page.locator('.ad-lane .ad-card').count(),1);await page.getByText('Enrolled',{exact:true}).waitFor();
    await page.reload();await heading('Admissions').waitFor();assert.equal(await page.getByText('Enrolled',{exact:true}).count(),0);
    if(width===390&&!hosted){

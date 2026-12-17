@@ -2,7 +2,7 @@
 
 ## Find an application
 
-Use Filter by stage to see one column, or choose All stages to see the board. Open a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
+Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. Open a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
 
 ## Edit details
 
