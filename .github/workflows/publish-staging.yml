@@ -47,7 +47,8 @@ jobs:
           printf 'npm_config_cache=%s\n' "$cache" >> "$GITHUB_ENV"
       - run: npm ci --no-audit --no-fund
       - run: npx --no-install playwright install --with-deps chromium
-      - run: VITE_PORTAL_STAGING_DIRECT_ENTRY=1 sh scripts/check-staging-release.sh
+      - name: Check the shared release contract and build the fictional candidate
+        run: sh scripts/check-shared-contract.sh
 
   verify:
     if: >-
