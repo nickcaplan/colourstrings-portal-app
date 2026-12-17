@@ -57,12 +57,39 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
     }
    };
+   const checkContrast=async locator=>{
+    const ratio=await locator.evaluate(e=>{
+     const {color,backgroundColor}=getComputedStyle(e);
+     const lum=value=>value.match(/[\d.]+/g).slice(0,3).map(Number).map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((a,x,i)=>a+x*[.2126,.7152,.0722][i],0);
+     const l=[lum(color),lum(backgroundColor)].sort((a,b)=>b-a);
+     return (l[0]+.05)/(l[1]+.05);
+    });
+    assert.ok(ratio>=4.5,`Stage trigger contrast ${ratio.toFixed(2)}:1 is too low`);
+   };
+   const touchScroll=async()=>{
+    const overlay=picker.getByRole('group');
+    const box=await overlay.boundingBox();
+    const x=Math.round(box.x+box.width/2), low=Math.min(Math.round(box.y+box.height-12),height-16), high=Math.round(box.y+14);
+    assert.ok(low-high>=70,'The visible overlay allows a real swipe');
+    const cdp=await ctx.newCDPSession(page);
+    try{
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:low}]});
+     for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.round(low-(low-high)*i/8)}]});await page.waitForTimeout(16);}
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+     await page.waitForFunction(()=>document.querySelector('.ad-stage-options').scrollTop>5);
+     assert.equal(await picker.evaluate(e=>e.open),true);
+    }finally{await cdp.detach();}
+   };
    const checkCompact=async()=>{
     if(!compact)return;
     assert.equal(await picker.isVisible(),true);
     assert.equal(await page.locator('.ad-filter').isVisible(),false);
     assert.ok(await heading('Merrin Marshlark').evaluate(el=>el.getBoundingClientRect().top<=315),'First application must start within 315px on a phone');
-    await trigger.tap();await save('filter');await page.keyboard.press('Escape');
+    await checkContrast(trigger);
+    await trigger.tap();await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    await checkContrast(trigger);await save('filter');await page.keyboard.press('Escape');
+    await trigger.focus();await page.keyboard.press('Enter');await checkContrast(trigger);
+    assert.ok(await trigger.evaluate(e=>e.matches(':focus-visible')));await save('filter-keyboard');await page.keyboard.press('Escape');
     await checkAllStages();
     if(width!==320&&width!==390)return;
     const big=await page.addStyleTag({content:'html {font-size:200%!important} .ad-queue :is(summary,a,button,p){font-size:1rem!important}'});
@@ -73,6 +100,14 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
     assert.equal(await picker.evaluate(e=>e.open),true);
     assert.equal(await picker.getByRole('button').count(),7);
     await verifyLayout();await save('filter-large-text');
+    if(width===320){
+     await touchScroll();
+     await trigger.focus();
+     for(let i=0;i<7;i++)await page.keyboard.press('Tab');
+     const closed=button('Closed');
+     assert.ok(await closed.evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle==='solid'));
+     await save('filter-closed-keyboard-large-text');
+    }
     await page.keyboard.press('Escape');
     assert.equal(await picker.evaluate(e=>e.open),false);
     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
