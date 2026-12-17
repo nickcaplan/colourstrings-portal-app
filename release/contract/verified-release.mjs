@@ -49,7 +49,8 @@ export function readDeploymentBinding({payload, signature, trust, environment, s
 export function verifyPromotion({archiveBytes, proof, source, github, staging, approvals}) {
   requireCheck(bytes(archiveBytes) && sha(source), 'Missing checked archive or source');
   const archive = createHash('sha256').update(archiveBytes).digest('hex');
-  requireCheck(exactFields(proof, ['format','contract','source','archive','run','receipt','receipt_url','attempt']) && proof.format === 2
+  requireCheck(exactFields(proof, ['format','contract','source','archive','manifest','run','receipt','receipt_url','attempt']) && proof.format === 3
+    && digest(proof.manifest)
     && proof.contract === STAFF_CLASS && proof.source === source
     && proof.archive === archive && proof.attempt === 1 && id(proof.run) && uuid(proof.receipt), 'Archive does not match exact Staging proof');
   requireCheck(typeof proof.receipt_url === 'string' && /^https:\/\/[a-f0-9]{8}\.colourstrings-portal-staging\.pages\.dev\/?$/.test(proof.receipt_url), 'Invalid isolated Staging receipt address');
@@ -67,7 +68,7 @@ export function verifyPromotion({archiveBytes, proof, source, github, staging, a
   requireCheck(artifact?.run === run.id && artifact?.name === 'checked-portal-release' && artifact?.expired === false
     && id(artifact.id) && artifact?.archive === archive, 'Artifact provenance does not match the Staging run');
   requireCheck(staging?.project === 'colourstrings-portal-staging' && staging?.id === proof.receipt && staging?.canonicalId === proof.receipt
-    && staging?.url === proof.receipt_url && staging?.archive === archive && staging?.status === 'success'
+    && staging?.url === proof.receipt_url && staging?.archive === archive && staging?.manifest === proof.manifest && staging?.status === 'success'
     && staging?.hostedChecks === 'pass' && staging?.independentQa === 'pass', 'Staging receipt is not current and verified');
   requireCheck(approvals?.cutover === true && approvals?.productionBindingVerified === true && approvals?.rollbackVerified === true
     && approvals?.staffAdmissionsVerified === true && approvals?.guidePairVerified === true && approvals?.source === source && approvals?.archive === archive, 'Production readiness and approval are incomplete');

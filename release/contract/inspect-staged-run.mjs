@@ -57,10 +57,10 @@ export async function inspectGithub(gh, {source, runId}) {
 
 export function inspectStagingProof(proof, selection, {legacyAudit=false}={}) {
   const fields = ['source','archive','run','receipt','receipt_url','attempt'];
-  if (!legacyAudit) fields.push('format','contract');
+  if (!legacyAudit) fields.push('format','contract','manifest');
   fields.sort();
   assert.ok(proof && typeof proof === 'object' && !Array.isArray(proof) && Object.keys(proof).sort().join(',') === fields.join(','), 'Unexpected Staging proof fields');
-  if (!legacyAudit) assert.ok(proof.format === 2 && proof.contract === PRELAUNCH_CLASS, 'Not a shared prelaunch archive proof');
+  if (!legacyAudit) assert.ok(proof.format === 3 && proof.contract === PRELAUNCH_CLASS && typeof proof.manifest === 'string' && hashPattern.test(proof.manifest), 'Not a shared prelaunch archive proof');
   assert.ok(proof.source === selection.source && proof.run === selection.runId && proof.attempt === 1
     && hashPattern.test(proof.archive) && receiptPattern.test(proof.receipt), 'Staging proof identity mismatch');
   assert.equal(proof.receipt_url, `https://${proof.receipt.slice(0,8)}.${stage}.pages.dev`);

@@ -163,6 +163,7 @@ jobs:
           [[ $PAYLOAD_SHA =~ ^[a-f0-9]{64}$ ]]
           printf '%s  %s\n' "$PAYLOAD_SHA" checked/portal-release.tar.gz | sha256sum -c -
           tar -xzf checked/portal-release.tar.gz -C checked
+          node --input-type=module -e 'import {verifyReleaseManifest} from "./release/contract/release-manifest.mjs"; verifyReleaseManifest("checked/deploy",process.env.CANDIDATE_SHA);'
           node --input-type=module -e 'import {verifyPrelaunchMarker} from "./release/contract/artifact-class.mjs"; verifyPrelaunchMarker("checked/deploy",process.env.CANDIDATE_SHA);'
       - run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
       - name: Refuse changed main or a previous release incident

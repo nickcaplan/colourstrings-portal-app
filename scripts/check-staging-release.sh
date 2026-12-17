@@ -6,6 +6,7 @@ VITE_PORTAL_CONTRACT_CANDIDATE=1 VITE_PORTAL_PUBLIC_LOCAL_PEOPLE=1 VITE_PORTAL_P
   sh scripts/assemble-portal-entry.sh preview-release sign-in-off
 source=$(git rev-parse HEAD)
 node --input-type=module -e 'import {writePrelaunchMarker} from "./release/contract/artifact-class.mjs"; writePrelaunchMarker("deploy",process.argv[1]);' "$source"
+node --input-type=module -e 'import {writeReleaseManifest} from "./release/contract/release-manifest.mjs"; writeReleaseManifest("deploy",process.argv[1]);' "$source"
 proof=$(mktemp -d)
 trap 'rm -rf "$proof"' EXIT
 bash release/contract/seal-shared-prelaunch.sh check "$proof/before"

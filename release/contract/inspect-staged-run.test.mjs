@@ -5,7 +5,7 @@ const source='1'.repeat(40), runId='42', repo={full_name:REPO};
 const files=['ci.yml','parity.yml','release-candidate.yml'];
 const run={id:42,repository:repo,head_repository:repo,workflow_id:19,path:'.github/workflows/publish-staging.yml',head_branch:'main',head_sha:source,run_attempt:1,status:'completed',conclusion:'success',event:'workflow_run'};
 const receipt='01234567-0000-0000-0000-000000000000', host='colourstrings-portal-staging.pages.dev';
-const goodProof={format:2,contract:'shared-portal-prelaunch-v1',source,archive:'f'.repeat(64),run:runId,receipt,receipt_url:`https://${receipt.slice(0,8)}.${host}`,attempt:1};
+const goodProof={format:3,contract:'shared-portal-prelaunch-v1',manifest:'f'.repeat(64),source,archive:'f'.repeat(64),run:runId,receipt,receipt_url:`https://${receipt.slice(0,8)}.${host}`,attempt:1};
 function fixture() {
   const data={
     'branches/main':{commit:{sha:source}},
@@ -28,7 +28,8 @@ test('exact named artifacts and proof pass without write or rebuild',async()=>{
   const facts=await select(fixture());
   assert.equal(facts.selected['checked-portal-release'].id,'101');
   assert.deepEqual(inspectStagingProof(goodProof,facts),goodProof);
-  const {format,contract,...legacy}=goodProof;
+  const {format,contract,manifest,...legacy}=goodProof;
+  assert.throws(()=>inspectStagingProof({...legacy,format:2,contract},facts));
   assert.throws(()=>inspectStagingProof(legacy,facts));
   assert.deepEqual(inspectStagingProof(legacy,facts,{legacyAudit:true}),legacy);
   assert.throws(()=>inspectStagingProof({...goodProof,contract:'shared-portal-staff-v1'},facts));

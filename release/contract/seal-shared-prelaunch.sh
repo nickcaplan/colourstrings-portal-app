@@ -7,6 +7,7 @@ output=${2:?Archive path required}
 source=$(git rev-parse HEAD)
 if [ "${CANDIDATE_SHA:-$source}" != "$source" ]; then exit 2; fi
 node --input-type=module -e 'import {verifyPrelaunchMarker} from "./release/contract/artifact-class.mjs"; verifyPrelaunchMarker("deploy",process.argv[1]);' "$source"
+node --input-type=module -e 'import {verifyReleaseManifest} from "./release/contract/release-manifest.mjs"; verifyReleaseManifest("deploy",process.argv[1]);' "$source"
 # Absolute/unknown paths and non-file entries are also rejected by the staged-run reader.
 if find deploy ! \( -type f -o -type d \) -print | grep -q .; then exit 2; fi
 if [ "$mode" = check ]; then

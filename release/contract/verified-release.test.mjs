@@ -31,15 +31,16 @@ for (const [name, args] of Object.entries({
 })) test(`binding rejects ${name}`, () => assert.throws(() => readDeploymentBinding(args)));
 
 const repo = 'nickcaplan/colourstrings-portal-app';
-const proof = {format:2, contract:'shared-portal-staff-v1',source, archive, run:'101', receipt:'01234567-1234-1234-1234-0123456789ab', receipt_url:'https://01234567.colourstrings-portal-staging.pages.dev', attempt:1};
+const proof = {format:3, contract:'shared-portal-staff-v1',source, archive,manifest:'d'.repeat(64), run:'101', receipt:'01234567-1234-1234-1234-0123456789ab', receipt_url:'https://01234567.colourstrings-portal-staging.pages.dev', attempt:1};
 const fixture = () => ({archiveBytes, proof:{...proof}, source, github:{currentMain:source, approvedMerge:source, incidentOpen:false,
   run:{repo, workflow:'publish-staging.yml',branch:'main',source,id:'101',attempt:1,status:'completed',conclusion:'success'},
   checks:['ci.yml','parity.yml','release-candidate.yml'].map(workflow=>({workflow,repo,branch:'main',source,event:'push',status:'completed',conclusion:'success'})),
   artifact:{id:'202',run:'101',name:'checked-portal-release',expired:false,archive}},
-  staging:{project:'colourstrings-portal-staging',id:proof.receipt,canonicalId:proof.receipt,url:proof.receipt_url,archive,status:'success',hostedChecks:'pass',independentQa:'pass'},
+  staging:{project:'colourstrings-portal-staging',id:proof.receipt,canonicalId:proof.receipt,url:proof.receipt_url,archive,manifest:proof.manifest,status:'success',hostedChecks:'pass',independentQa:'pass'},
   approvals:{cutover:true,productionBindingVerified:true,rollbackVerified:true,staffAdmissionsVerified:true,guidePairVerified:true,source,archive}});
 test('valid mock receipts make the exact archive eligible; no upload occurs', () => assert.deepEqual(verifyPromotion(fixture()), {source,archive,stagingRun:'101',stagingReceipt:proof.receipt}));
 for (const [name, change] of Object.entries({
+  manifestMismatch:f=>{f.staging.manifest='e'.repeat(64);}, missingManifest:f=>{delete f.proof.manifest;},
   legacyFormat: f=>{delete f.proof.format;delete f.proof.contract;}, prelaunch: f=>{f.proof.contract='shared-portal-prelaunch-v1';},
   noStaffAdapter: f=>{delete f.approvals.staffAdmissionsVerified;},
   rebuilt: f=>{f.archiveBytes=Buffer.from('different bytes');}, otherSource:f=>{f.source='0'.repeat(40);},
