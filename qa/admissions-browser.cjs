@@ -221,15 +221,18 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      assert.ok((await saveDetails().boundingBox()).y+44<=800,'Save visible at 800px high');
    }
    await save('editor-landing');
-   if(width===390||width===1440){
+   if(width===390||width>=1280){
      const row=page.getByRole('region',{name:'Family applications'}), merrin=row.getByRole('button',{name:/Merrin Marshlark/}), lumi=row.getByRole('button',{name:/Lumi Marshlark/});
      const contact=page.getByLabel('Contact first name',{exact:true});
      const goLumi=async()=>{await lumi.focus();await lumi.press('Enter');await heading('Lumi Marshlark').waitFor();assert.equal(await focused(lumi),true);};
+     const familyRects=()=>row.getByRole('button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.x,r.y+scrollY,r.width,r.height];}));
+     const originalRows=await familyRects();
      await contact.fill('Merrin draft');
      await page.goBack();await heading('Admissions').waitFor();await page.getByRole('link',{name:'Open Merrin'}).click();await button('Resume editing').click();
      assert.equal(await contact.inputValue(),'Merrin draft','Native Back preserves the draft');
      await goLumi();
      await merrin.getByText('Draft',{exact:true}).waitFor();
+     if(width>=1280)assert.deepEqual(await familyRects(),originalRows,'Draft badge does not resize or shift desktop family rows');
      assert.equal(await contact.inputValue(),'');assert.match(await saveDetails().innerText(),/Save Lumi/);
      await save('editor-sibling');
      assert.equal(await page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Inactive sibling draft guards document exit');
@@ -239,11 +242,19 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await dropdown.getByRole('option',{name:/Kindergarten group 4/}).waitFor();await save('editor-dropdown');
      await page.keyboard.press('Escape');assert.equal(await focused(classTrigger),true);
      if(width===390&&colorScheme==='dark'){
-       await page.setViewportSize({width:320,height:640});
+       await page.setViewportSize({width:320,height:568});
        await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Sibling edit reflows with 200% text');
+       const flowFooter=()=>page.locator('.ad-editor-footer').evaluate(footer=>{
+         const field=footer.closest('form').querySelector('input[name=child]');
+         return getComputedStyle(footer).position==='static'&&footer.getBoundingClientRect().top>=field.getBoundingClientRect().bottom;
+       });
+       assert.equal(await flowFooter(),true,'Large-text actions are after the fields, not over the family picker');
+       assert.equal(await page.locator('.ad-family-rows').evaluate(rows=>getComputedStyle(rows).gridTemplateColumns.trim().split(' ').length),1,'Large text stacks family rows without squeezing their labels');
+       await row.scrollIntoViewIfNeeded();await save('editor-enlarged');
        await merrin.click();
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Original edit reflows with 200% text');
+       assert.equal(await flowFooter(),true,'In-flow footer also applies when returning to the original child');
        await saveDetails().scrollIntoViewIfNeeded();assert.ok(await saveDetails().isVisible());
        await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});await goLumi();
      }

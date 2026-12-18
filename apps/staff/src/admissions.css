@@ -121,12 +121,13 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-family { display:flex; flex-wrap:wrap; align-items:center; column-gap:.85rem; margin:0 0 .65rem; }
 .ad-family h2 { color:var(--muted); font-size:.9rem; margin:0; }
 .ad-family-rows { display:flex; flex-wrap:wrap; gap:.45rem; }
-.ad-family-item { min-width:12rem; max-width:100%; min-height:48px; border:1px solid var(--line2); border-radius:10px; background:var(--surface); color:var(--ink); padding:.35rem .6rem; display:flex; align-items:center; gap:.35rem; justify-content:space-between; text-align:start; font:inherit; cursor:pointer; overflow-wrap:anywhere; }
+.ad-family-item { width:12rem; min-width:0; max-width:100%; min-height:48px; border:1px solid var(--line2); border-radius:10px; background:var(--surface); color:var(--ink); padding:.35rem .6rem; display:flex; align-items:center; gap:.35rem; justify-content:space-between; text-align:start; font:inherit; cursor:pointer; overflow-wrap:anywhere; }
 .ad-family-item > span:first-child { min-width:0; }
 .ad-family-item strong, .ad-family-item small { display:block; line-height:1.22; }
 .ad-family-item strong { font-size:.9rem; }
-.ad-family-item small { margin-top:.14rem; color:var(--muted); font-size:.77rem; }
+.ad-family-item small { margin-top:.14rem; color:var(--muted); font-size:.73rem; }
 .ad-family-item[aria-current=true] { border-color:var(--blue-ink); background:var(--blue-soft); color:var(--ink); }
+.ad-family-trailing { display:flex; align-items:center; justify-content:flex-end; flex:0 0 2.6rem; }
 .ad-family-icon { color:var(--blue-ink); flex:none; }
 .ad-family-item:focus-visible, .ad-minor:focus-visible { outline:2px solid var(--blue-ink); outline-offset:2px; }
 .ad-draft { white-space:nowrap; flex:none; background:var(--amber-soft,#fff1bf); color:var(--amber-ink,#634710); border-radius:6px; padding:.18rem .36rem; font-size:.76rem; font-weight:700; }
@@ -171,7 +172,7 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-family { display:block; }
   .ad-family h2 { margin-bottom:.3rem; }
   .ad-family-rows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .ad-family-item { min-width:0; min-height:58px; padding:.3rem .45rem; }
+  .ad-family-item { width:100%; min-width:0; min-height:58px; padding:.3rem .45rem; }
   .ad-family-item strong { font-size:.82rem; }
   .ad-family-id { display:none; }
   .ad-editor-head,.ad-editor-content { padding-inline:.75rem; }
@@ -194,3 +195,16 @@ body:has(.ad-message[open]) { overflow:hidden; }
 @media(max-height:25rem) { .ad-editor-footer { position:static; } .ad-editor-shell { padding-bottom:0; } }
 
 @media(max-width:38rem) { html:has(.ad-editor-shell) { scroll-padding-bottom:8rem; } }
+/* At large text sizes the action bar belongs after the fields, not over them. */
+@media(max-width:38rem) {
+  .ad-editor-shell { container:ad-editor / inline-size; }
+  @container ad-editor (max-width:16em) {
+    .ad-editor-footer { position:static; }
+    .ad-family-rows { grid-template-columns:minmax(0,1fr); }
+    .ad-family-item { gap:.5rem; }
+  }
+}
+@media(max-height:30rem) {
+  .ad-editor-footer { position:static; }
+  .ad-editor-shell { padding-bottom:0; }
+}
