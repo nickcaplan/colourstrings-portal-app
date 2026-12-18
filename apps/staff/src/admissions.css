@@ -79,6 +79,7 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-message-header { padding:1.35rem 1.5rem 1rem; border-bottom:1px solid var(--line2); }
 .ad-message-header h2 { margin:0; font-size:1.35rem; line-height:1.25; }
 .ad-message-header h2:focus { outline:none; }
+.ad-message-scroll { container-type:inline-size; }
 .ad-message-meta { display:grid; gap:.55rem; margin:0; padding:1rem 1.5rem; background:var(--surface2); border-bottom:1px solid var(--line2); }
 .ad-message-meta div { display:grid; grid-template-columns:4.25rem minmax(0,1fr); align-items:baseline; gap:.6rem; }
 .ad-message-meta dt { color:var(--muted); font-size:.875rem; }
@@ -99,4 +100,8 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-message-meta div { grid-template-columns:3.65rem minmax(0,1fr); }
   .ad-message-footer { padding:.8rem 1.15rem calc(.9rem + env(safe-area-inset-bottom,0px)); }
   .ad-message-buttons .bigbtn { flex:1 1 auto; }
+}
+
+@container (max-width:15em) {
+  .ad-message-meta div { grid-template-columns:minmax(0,1fr); gap:.15rem; }
 }
