@@ -11,11 +11,11 @@ type ProfileDetails=Partial<Record<ProfileKey,string>>;
 type Applicant = AdmissionState & ProfileDetails & {id:string;household:string;family:string;child:string;ageBand:string;slot:string;received:string;placement:string};
 const seed: Applicant[] = [
   {id:'ADM-101',dob:'2024-02-12',parentFirst:'Rowena',parentLast:'Marshlark',email:'rowena.marshlark@example.test',phone:'07700 900101',experience:'no',weekdays:'yes',household:'HH-1',family:'Marshlark',child:'Merrin',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'2 Dec 2026',placement:'Kindergarten group 2',stage:'new',events:[]},
-  {id:'ADM-102',household:'HH-2',family:'Copperfern',child:'Hollin',ageBand:'3–4 years',slot:'10:10 to 10:50am',received:'29 Nov 2026',placement:'Kindergarten group 3',stage:'waiting',events:['wait']},
-  {id:'ADM-103',household:'HH-3',family:'Glassbrook',child:'Tavi',ageBand:'4–5 years',slot:'11:20am to midday',received:'26 Nov 2026',placement:'Kindergarten group 4',stage:'trial-invited',events:['trial']},
-  {id:'ADM-104',household:'HH-4',family:'Brackenmere',child:'Iona',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'21 Nov 2026',placement:'Kindergarten group 2',stage:'offered',events:['offer']},
-  {id:'ADM-105',household:'HH-5',family:'Mossflight',child:'Finlo',ageBand:'1–2 years',slot:'8:15 to 8:55am',received:'18 Nov 2026',placement:'Kindergarten group 1',stage:'terms-received',events:['offer','receive-terms']},
-  {id:'ADM-106',household:'HH-1',family:'Marshlark',child:'Lumi',ageBand:'4–5 years',slot:'11:20am to midday',received:'2 Dec 2026',placement:'Kindergarten group 4',stage:'waiting',events:['wait']},
+  {id:'ADM-102',email:'copperfern.family@example.test',household:'HH-2',family:'Copperfern',child:'Hollin',ageBand:'3–4 years',slot:'10:10 to 10:50am',received:'29 Nov 2026',placement:'Kindergarten group 3',stage:'waiting',events:['wait']},
+  {id:'ADM-103',email:'glassbrook.family@example.test',household:'HH-3',family:'Glassbrook',child:'Tavi',ageBand:'4–5 years',slot:'11:20am to midday',received:'26 Nov 2026',placement:'Kindergarten group 4',stage:'trial-invited',events:['trial']},
+  {id:'ADM-104',email:'brackenmere.family@example.test',household:'HH-4',family:'Brackenmere',child:'Iona',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'21 Nov 2026',placement:'Kindergarten group 2',stage:'offered',events:['offer']},
+  {id:'ADM-105',email:'mossflight.family@example.test',household:'HH-5',family:'Mossflight',child:'Finlo',ageBand:'1–2 years',slot:'8:15 to 8:55am',received:'18 Nov 2026',placement:'Kindergarten group 1',stage:'terms-received',events:['offer','receive-terms']},
+  {id:'ADM-106',email:'marshlark.family@example.test',household:'HH-1',family:'Marshlark',child:'Lumi',ageBand:'4–5 years',slot:'11:20am to midday',received:'2 Dec 2026',placement:'Kindergarten group 4',stage:'waiting',events:['wait']},
 ];
 type DetailEdit = Pick<Applicant,'child'|'family'|'ageBand'|'placement'> & ProfileDetails;
 const maxLength: Record<ProfileKey,number>={dob:10,parentFirst:60,parentLast:60,email:120,secondEmail:120,phone:30,postcode:12,experience:3,weekdays:3};
@@ -82,13 +82,48 @@ function loadTab(): {edits:Record<string,DetailEdit>;links:Set<string>} {
 const savedTab=loadTab();
 const savedEdits=savedTab.edits;
 let siblingLinks=savedTab.links;
-const stageName: Record<AdmissionStage,string> = {new:'New enquiry',waiting:'Waiting list','trial-invited':'Trial invited','trial-attended':'Trial attended',offered:'Offer made','terms-received':'Terms received','finance-handoff':'Finance handoff',ready:'Ready to enrol',enrolled:'Enrolled',closed:'Closed'};
-const actionName: Record<AdmissionAction,string> = {trial:'Trial invitation',offer:'Offer of a place',terms:'Terms and conditions',wait:'Move to waiting list',attended:'Record trial attended','did-not-attend':'Record trial missed','receive-terms':'Record signed terms',handoff:'Record Finance handoff',ready:'Record Finance clearance',enrol:'Record enrolment',close:'Close application'};
-const historyName: Partial<Record<AdmissionAction,string>> = {trial:'Trial invitation recorded',offer:'Offer recorded',terms:'Terms message recorded',wait:'Moved to waiting list',attended:'Trial attended','did-not-attend':'Trial missed, returned to waiting list','receive-terms':'Signed terms received',handoff:'Finance handoff recorded',ready:'Finance clearance recorded',enrol:'Enrolment recorded',close:'Application closed'};
+const stageName: Record<AdmissionStage,string> = {new:'New enquiry',waiting:'Waiting list','trial-invited':'Trial invited','trial-attended':'Trial attended',offered:'Offer made','terms-received':'Terms received','finance-handoff':'Finance handoff',ready:'Ready to enrol',enrolled:'Enrolled',closed:'Closed',withdrawn:'Withdrawn'};
+const actionName: Record<AdmissionAction,string> = {trial:'Trial invitation',offer:'Offer of a place',terms:'Terms and conditions',wait:'Move to waiting list',attended:'Record trial attended','did-not-attend':'Record trial missed','receive-terms':'Record signed terms',handoff:'Record Finance handoff',ready:'Record Finance clearance',enrol:'Record enrolment',close:'Close application',withdraw:'Withdraw application'};
+const historyName: Record<AdmissionAction,string> = {trial:'Trial invitation',offer:'Offer of a place',terms:'Terms and conditions',wait:'Moved to waiting list',attended:'Trial attended','did-not-attend':'Trial missed, returned to waiting list','receive-terms':'Signed terms received',handoff:'Handed to Finance',ready:'Finance clearance recorded',enrol:'Enrolled',close:'Application closed',withdraw:'Application withdrawn'};
 const labels = [['all','All stages'],['new','New enquiries'],['waiting','Waiting list'],['trial','Trials'],['offer','Offers & terms'],['handoff','Handoff'],['closed','Closed']] as const;
 type Lane=typeof labels[number][0];
-const lane: Record<AdmissionStage,Lane>={new:'new',waiting:'waiting','trial-invited':'trial','trial-attended':'trial',offered:'offer','terms-received':'offer','finance-handoff':'handoff',ready:'handoff',enrolled:'closed',closed:'closed'};
+const lane: Record<AdmissionStage,Lane>={new:'new',waiting:'waiting','trial-invited':'trial','trial-attended':'trial',offered:'offer','terms-received':'offer','finance-handoff':'handoff',ready:'handoff',enrolled:'closed',closed:'closed',withdrawn:'closed'};
 const messages = new Set<AdmissionAction>(['trial','offer','terms']);
+const actionLabel=(action:AdmissionAction)=>action==='offer'?'Send offer email':action==='terms'?'Send terms email':action==='trial'?'Send trial invitation email':actionName[action];
+const confirmLabel=(action:AdmissionAction)=>messages.has(action)?'Send email':action==='wait'||action==='did-not-attend'?'Move to waiting list':action==='close'?'Close application':action==='withdraw'?'Withdraw application':action==='handoff'?'Confirm Finance handoff':action==='enrol'?'Confirm enrolment':'Confirm';
+const laneName=(key:Lane)=>labels.find(([value])=>value===key)?.[1]??'';
+const destination=(a:Applicant,action:AdmissionAction)=>lane[applyAdmissionAction(a,action).stage];
+type AuditEntry={at:string;actor:'admissions-role';action:AdmissionAction;recipient?:string;subject?:string;body?:string[];reason?:string};
+const needsReason=(action:AdmissionAction)=>action==='withdraw'||action==='close';
+const actor='Admissions (role only)';
+const auditKey='colourstrings-admissions-tab-activity-v1';
+const auditDate=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',dateStyle:'medium',timeStyle:'short'});
+function loadActivity(){
+  const result=new Map<string,{state:AdmissionState;entries:AuditEntry[]}>();
+  try {
+    const saved=JSON.parse(sessionStorage.getItem(auditKey)??'{}');
+    for(const app of seed){
+      let state:AdmissionState={stage:app.stage,events:app.events};const entries:AuditEntry[]=[];
+      if(!Array.isArray(saved?.[app.id]))continue;
+      for(const item of saved[app.id]){
+        if(!item||typeof item.at!=='string'||!Number.isFinite(Date.parse(item.at))||!availableAdmissionActions(state).includes(item.action))break;
+        const entry:AuditEntry={at:item.at,actor:'admissions-role',action:item.action};
+        if(messages.has(item.action)){
+          if(typeof item.recipient!=='string'||typeof item.subject!=='string'||!Array.isArray(item.body)||!item.body.every((line:unknown)=>typeof line==='string'))break;
+          entry.recipient=item.recipient;entry.subject=item.subject;entry.body=item.body;
+        }
+        if(needsReason(item.action)){if(typeof item.reason!=='string'||!item.reason.trim()||item.reason.length>300)break;entry.reason=item.reason;}
+        state=applyAdmissionAction(state,entry.action);entries.push(entry);
+      }
+      result.set(app.id,{state,entries});
+    }
+  }catch{/* The board can still open without stored tab activity. */}
+  return result;
+}
+const activity=loadActivity();
+const dateText=(stamp:string)=>auditDate.format(new Date(stamp));
+const boardNotice='Nothing is sent, charged or added to school records. Activity stays in this tab.';
+
 const root=document.querySelector<HTMLElement>('#app')!;
 const countAnnouncement=document.createElement('div');
 countAnnouncement.className='sr-only';countAnnouncement.setAttribute('role','status');
@@ -107,7 +142,9 @@ function updateTop(){
 }
 function closeMenu(){ menuOpen=false;menuView='main';updateTop();focusQuiet(root.querySelector<HTMLElement>('.hd-avatar')); }
 
-let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,...edit,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
+let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return {...app,...(edit?{...edit,slot:slotFor(edit.placement)}:{}),...activity.get(app.id)?.state};}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
+let moveId:string|undefined, dropLane:Lane|undefined, draggingId:string|undefined;
+const clearReview=()=>{confirm=undefined;moveId=undefined;dropLane=undefined;};
 const selected=()=>roster.find(a=>a.id===new URL(location.href).searchParams.get('application'));
 // Unsaved input stays in memory, not in storage. Same-document Back cannot fire beforeunload.
 const drafts=new Map<string,{data:FormData;linkChanges:Map<string,boolean>}>();
@@ -146,7 +183,7 @@ function startEdit(id:string){
 }
 function clearDraft(id:string){drafts.delete(id);activeEdit=undefined;updateDraftGuard();}
 
-const go=(app?:Applicant)=>{ captureDraft(); activeEdit=undefined; const url=app?`${base}?application=${app.id}`:base; if (location.pathname+location.search!==url) history.pushState(null,'',url); status='';confirm=undefined;editing=false; render(); focusQuiet(root.querySelector<HTMLElement>('#ad-heading')); window.scrollTo(0,0); };
+const go=(app?:Applicant)=>{ captureDraft(); activeEdit=undefined; const url=app?`${base}?application=${app.id}`:base; if (location.pathname+location.search!==url) history.pushState(null,'',url); status='';clearReview();editing=false; render(); focusQuiet(root.querySelector<HTMLElement>('#ad-heading')); window.scrollTo(0,0); };
 const content=(kind:AdmissionMessage, app:Applicant)=> {
   const greet=`Hello ${app.family} family,`;
   switch(kind){
@@ -155,6 +192,17 @@ const content=(kind:AdmissionMessage, app:Applicant)=> {
     case 'terms': return [greet,'Please review and sign the school terms for the place offered. We will record the signed terms separately from your offer.','An approved terms link would appear here.'];
   }
 };
+const seededTimes:Record<string,string[]>={
+  'ADM-102':['2026-11-30T10:20:00.000Z'],
+  'ADM-103':['2026-11-30T10:40:00.000Z'],
+  'ADM-104':['2026-11-24T11:45:00.000Z'],
+  'ADM-105':['2026-11-20T15:45:00.000Z','2026-11-25T10:30:00.000Z'],
+  'ADM-106':['2026-12-02T14:15:00.000Z'],
+};
+function baselineAudit(id:string):AuditEntry[]{
+  const original=seed.find(entry=>entry.id===id);
+  return original?.events.map((action,index)=>({at:seededTimes[id][index],actor:'admissions-role',action,...(messages.has(action)?{recipient:original.email,subject:actionName[action],body:content(action as AdmissionMessage,original)}:{})}))??[];
+}
 function render(){
   countAnnouncement.textContent='';
   const guideBlocks=(text:string)=>text.trim().split(/\n\n+/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?`<h1>${esc(block.slice(2))}</h1>`:`<p>${esc(block)}</p>`).join('');
@@ -165,11 +213,11 @@ function render(){
   }
   const app=selected(), visible=roster.filter(a=>filter==='all'||lane[a.stage]===filter);
   const siblings=app?roster.filter(a=>a.id!==app.id&&siblingLinks.has(siblingPair(app.id,a.id))):[];
-  const card=(a:Applicant)=>`<li class="card ad-card"><span class="ad-stage">${stageName[a.stage]}</span><h3>${esc(a.child)} ${esc(a.family)}</h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p><a class="notebtn sec" href="${base}?application=${a.id}" data-open="${a.id}">Open ${esc(a.child)}</a></li>`;
+  const card=(a:Applicant)=>`<li class="card ad-card" data-card="${a.id}"${filter==='all'&&availableAdmissionActions(a).length?' draggable="true"':''}><span class="ad-stage">${stageName[a.stage]}</span><h3>${esc(a.child)} ${esc(a.family)}</h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p><div class="ad-card-actions"><a class="notebtn sec" href="${base}?application=${a.id}" data-open="${a.id}">Open ${esc(a.child)}</a>${availableAdmissionActions(a).length?`<button class="notebtn sec ad-move" type="button" data-move="${a.id}" aria-haspopup="dialog" aria-label="Move ${esc(a.child)}">Move</button>`:''}</div></li>`;
   const count=`${visible.length} ${visible.length===1?'application':'applications'}`;
   const filterButtons=labels.map(([key,text])=>`<button type="button" class="notebtn sec" data-filter="${key}" aria-pressed="${key===filter}">${text}</button>`).join('');
   const selectedStage=labels.find(([key])=>key===filter)?.[1];
-  const queue=`<div class="ad-filterbar"><section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${filterButtons}</div></section><details class="ad-stage-picker"><summary class="notebtn sec"><span>Stage: ${selectedStage}</span><span class="ad-chevron" aria-hidden="true"></span></summary><div role="group" aria-label="Filter by stage" class="ad-stage-options">${filterButtons}</div></details><p class="ad-count">${count}</p></div><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" aria-labelledby="ad-${key}"><h2 id="ad-${key}">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
+  const queue=`<div class="ad-filterbar"><section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${filterButtons}</div></section><details class="ad-stage-picker"><summary class="notebtn sec"><span>Stage: ${selectedStage}</span><span class="ad-chevron" aria-hidden="true"></span></summary><div role="group" aria-label="Filter by stage" class="ad-stage-options">${filterButtons}</div></details><p class="ad-count">${count}</p></div><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" data-lane="${key}" aria-labelledby="ad-${key}"><h2 id="ad-${key}" tabindex="-1">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
   const opts=(values:readonly string[],current:string)=>values.map(value=>`<option${value===current?' selected':''}>${esc(value)}</option>`).join('');
   const field=(label:string,name:ProfileKey,type='text',inputmode='')=>`<label>${label}<input class="field" name="${name}" type="${type}"${inputmode?` inputmode="${inputmode}"`:''} value="${esc(app?.[name]??'')}" maxlength="${maxLength[name]}" autocomplete="off"></label>`;
   const yesNo=(label:string,name:'experience'|'weekdays')=>`<label>${label}<select class="field" data-wrapping-select name="${name}">${[['','Not recorded'],['yes','Yes'],['no','No']].map(([v,t])=>`<option value="${v}"${(app?.[name]??'')===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
@@ -193,30 +241,86 @@ function render(){
     const current=person.id===app.id, draft=!current&&drafts.has(person.id);
     return `<button type="button" class="ad-family-item" data-family="${esc(person.id)}"${current?' aria-current="true"':''}><span><strong>${esc(person.child)} ${esc(person.family)}</strong><small>${draft?'':`<span class="ad-family-id">${esc(person.id)} · </span>`}${current?'Editing':stageName[person.stage]}</small></span><span class="ad-family-trailing">${draft?'<span class="ad-draft">Draft</span>':`<span class="ad-family-icon" aria-hidden="true">${current?'✓':'✎'}</span>`}</span></button>`;
   }).join('')}</div><p>${siblingDrafts.length===1?`${esc(siblingDrafts[0].child)}’s draft is still in this tab. Select ${esc(siblingDrafts[0].child)} to resume.`:siblingDrafts.length?'Drafts stay in this tab. Select a sibling to resume.':'Select a sibling to edit their details.'}</p></section>`:'';
-  const workflow=app?`<aside class="${editing?'ad-workflow':'card ad-card'}" aria-label="Application workflow">${editing?`<h2>Application workflow</h2><dl><div><dt>Received</dt><dd>${app.received}</dd></div><div><dt>Centre</dt><dd>Kingston</dd></div></dl>`:''}<h${editing?'3':'2'}>Next actions</h${editing?'3':'2'}>${editing?'<p>Save or cancel this edit to use next actions.</p>':`${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}`}</aside>`:'';
-  const details=app?(editing?`${picker}<div class="ad-edit-layout">${editor}${workflow}</div>`:`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><div class="ad-linked-family">${siblings.map(s=>`<div><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> <span>${stageName[s.stage]}</span>${drafts.has(s.id)?'<span class="ad-draft">Draft</span>':''}</div>`).join('')}</div>`:''}${applicantDetails()}<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button></section>${workflow}</div>`):'';
-  const localNotice='Changes stay in this tab. Nothing is sent, charged or added to school records.';
-  const reviewButtons=`<button class="notebtn sec" type="button" data-cancel>Cancel</button><button class="bigbtn" type="button" data-confirm>Record action</button>`;
-  const preview=app&&confirm?(messages.has(confirm)?`<dialog class="ad-review ad-message" aria-labelledby="ad-review-title">
-    <div class="ad-message-frame">
-      <header class="ad-message-header"><h2 id="ad-review-title" tabindex="-1">Message preview</h2></header>
-      <div class="ad-message-scroll">
-        <dl class="ad-message-meta"><div><dt>To:</dt><dd>${esc(app.family)} family</dd></div><div><dt>Subject:</dt><dd><strong>${actionName[confirm]}</strong></dd></div></dl>
-        <div class="ad-message-body">${content(confirm as AdmissionMessage,app).map((line,index)=>`<p${confirm==='trial'&&index===2?' class="ad-message-event"':''}>${esc(line)}</p>`).join('')}</div>
-      </div>
-      <footer class="ad-message-footer"><p id="ad-message-local">${localNotice}</p><div class="ad-message-buttons">${reviewButtons}</div></footer>
-    </div></dialog>`:`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${actionName[confirm]}</h2><p>${localNotice}</p><div class="ad-actions">${reviewButtons}</div></section>`):'';
+  const audit=app?`<details class="card ad-card ad-audit"><summary id="ad-audit-title">Audit log</summary><ol>${[...baselineAudit(app.id),...(activity.get(app.id)?.entries??[])].reverse().map(entry=>`<li><time datetime="${esc(entry.at)}">${esc(dateText(entry.at))}</time><span class="ad-audit-actor">${entry.actor==='admissions-role'?actor:'Actor not recorded'}</span>${entry.body?`<details><summary>${esc(entry.subject??'Email')} <span>Not sent</span></summary><div class="ad-audit-email"><p><strong>To:</strong> ${esc(entry.recipient??'')}</p>${entry.body.map(line=>`<p>${esc(line)}</p>`).join('')}</div></details>`:`<strong>${esc(historyName[entry.action])}</strong>${entry.reason?`<p class="ad-audit-reason"><strong>Reason:</strong> ${esc(entry.reason)}</p>`:''}`}</li>`).join('')}<li><span class="ad-audit-date">${esc(app.received)}</span><strong>Application received</strong><span class="ad-audit-actor">Actor not recorded</span></li></ol></details>`:'';
+  const workflow=app?`<aside class="${editing?'ad-workflow':'card ad-card'}" aria-label="Application workflow">${editing?`<h2>Application workflow</h2><dl><div><dt>Received</dt><dd>${app.received}</dd></div><div><dt>Centre</dt><dd>Kingston</dd></div></dl>`:''}<h${editing?'3':'2'}>Next actions</h${editing?'3':'2'}>${editing?'<p>Save or cancel this edit to use next actions.</p>':`${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${actionLabel(a)}</button>`).join('')}</div>`:'<p>No further actions.</p>'}`}</aside>`:'';
+  const details=app?(editing?`${picker}<div class="ad-edit-layout">${editor}${workflow}</div>`:`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><div class="ad-linked-family">${siblings.map(s=>`<div><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> <span>${stageName[s.stage]}</span>${drafts.has(s.id)?'<span class="ad-draft">Draft</span>':''}</div>`).join('')}</div>`:''}${applicantDetails()}<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button></section><div class="ad-profile-side">${workflow}${audit}</div></div>`):'';
+  const reviewApp=moveId?roster.find(a=>a.id===moveId):app;
+  const dialogFooter=(buttons:string)=>`<footer class="ad-message-footer"><p id="ad-message-local">${boardNotice}</p><p id="ad-review-error" role="alert" hidden></p><div class="ad-message-buttons">${buttons}</div></footer>`;
+  const cancelButton='<button class="notebtn sec" type="button" data-cancel>Cancel</button>';
+  let preview='';
+  if(reviewApp&&(moveId||confirm)){
+    const action=confirm;
+    const current=stageName[reviewApp.stage];
+    const next=action?stageName[applyAdmissionAction(reviewApp,action).stage]:current;
+    const transition=current===next?'':`<p class="ad-transition"><strong>${esc(current)}</strong> <span aria-hidden="true">→</span><span class="sr-only"> to </span> <strong>${esc(next)}</strong></p>`;
+    const email=!!action&&messages.has(action);
+    const title=action?(email?'Review email':actionName[action]):`Move ${reviewApp.child}`;
+    const choices=availableAdmissionActions(reviewApp).filter(a=>!dropLane||destination(reviewApp,a)===dropLane);
+    const body=!action?`<div class="ad-move-body ad-move-options"><p class="ad-move-current">${esc(reviewApp.child)} ${esc(reviewApp.family)} · ${esc(current)}</p><div class="ad-move-list">${choices.map(a=>`<button class="notebtn sec" type="button" data-action="${a}"><strong>${esc(actionLabel(a))}</strong><span>${destination(reviewApp,a)===lane[reviewApp.stage]?esc(stageName[applyAdmissionAction(reviewApp,a).stage]):esc(laneName(destination(reviewApp,a)))}</span></button>`).join('')}</div></div>`:email?`<div class="ad-message-scroll"><dl class="ad-message-meta"><div><dt>To:</dt><dd>${esc(reviewApp.email||'No email address on file')}</dd></div><div><dt>Subject:</dt><dd><strong>${actionName[action]}</strong></dd></div></dl><div class="ad-message-body">${content(action as AdmissionMessage,reviewApp).map((line,index)=>`<p${action==='trial'&&index===2?' class="ad-message-event"':''}>${esc(line)}</p>`).join('')}</div></div>`:`<div class="ad-move-body"><p>${esc(reviewApp.child)} ${esc(reviewApp.family)} · ${esc(reviewApp.id)}</p><p>No email for this action.</p>${needsReason(action)?`<label class="ad-reason">Reason <textarea class="field" id="ad-reason" rows="3" maxlength="300" required></textarea></label><p id="ad-reason-error" role="alert" hidden></p>`:''}</div>`;
+    const buttons=action?`${cancelButton}${email&&!reviewApp.email?`<button class="bigbtn" type="button" data-contact="${reviewApp.id}">Add email address</button>`:`<button class="bigbtn" type="button" data-confirm>${confirmLabel(action)}</button>`}`:cancelButton;
+    preview=`<dialog class="ad-review ad-message" aria-labelledby="ad-review-title"><div class="ad-message-frame"><header class="ad-message-header"><h2 id="ad-review-title" tabindex="-1">${esc(title)}</h2>${transition}</header>${body}${dialogFooter(buttons)}</div></dialog>`;
+  }
   root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?(editing?' ad-editor-shell':''):' ad-queue'}">${app&&editing?`<a class="ad-editor-back" href="${base}" data-back><span aria-hidden="true">←</span> Back to applications</a>`:''}<div class="ad-heading${app&&editing?' ad-editor-heading':''}">${app&&editing?`<div><p>${esc(app.id)}</p>`:''}<h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app&&editing?`</div><span class="ad-stage">${stageName[app.stage]}</span>`:''}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:`${queue}<details class="ad-rollout"><summary>Rollout assumptions</summary><div class="ad-rollout-copy">${guideBlocks(assumptionText.split('\n\n').slice(1).join('\n\n'))}</div></details>`}${preview}</div></div></main>`;
   const dialog=root.querySelector<HTMLDialogElement>('.ad-message');
   if(dialog){
     dialog.addEventListener('cancel',event=>{event.preventDefault();cancelReview();});
-    dialog.showModal();
+    dialog.showModal();focusQuiet(dialog.querySelector<HTMLElement>('#ad-review-title'));
   }
 }
 function cancelReview(){
-  const previous=confirm;confirm=undefined;render();
-  focusQuiet(root.querySelector<HTMLElement>(`[data-action="${previous}"]`));
+  const previous=confirm,id=moveId;clearReview();render();
+  focusQuiet(root.querySelector<HTMLElement>(id?`[data-move="${id}"]`:`[data-action="${previous}"]`));
 }
+function openMove(id:string,to?:Lane){
+  const app=roster.find(a=>a.id===id);if(!app)return;
+  const options=availableAdmissionActions(app).filter(a=>!to||destination(app,a)===to);
+  if(!options.length)return;
+  status='';moveId=id;dropLane=to;confirm=to&&options.length===1?options[0]:undefined;render();
+}
+function commitAction(app:Applicant,action:AdmissionAction){
+  if(!availableAdmissionActions(app).includes(action)||(messages.has(action)&&!app.email))return;
+  const field=root.querySelector<HTMLTextAreaElement>('#ad-reason');
+  const reason=field?.value.trim();
+  if(needsReason(action)&&(!reason||reason.length>300)){
+    const error=root.querySelector<HTMLElement>('#ad-reason-error');
+    if(error){error.textContent='Enter a reason before continuing.';error.hidden=false;}
+    if(field){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','ad-reason-error');field.focus();}
+    return;
+  }
+  const entry:AuditEntry={at:new Date().toISOString(),actor:'admissions-role',action,...(reason?{reason}:{}),...(messages.has(action)?{recipient:app.email,subject:actionName[action],body:content(action as AdmissionMessage,app)}:{})};
+  const state=applyAdmissionAction(app,action),entries=[...(activity.get(app.id)?.entries??[]),entry];
+  const allEntries={...Object.fromEntries([...activity].map(([id,value])=>[id,value.entries])),[app.id]:entries};
+  try{sessionStorage.setItem(auditKey,JSON.stringify(allEntries));}
+  catch{const error=root.querySelector<HTMLElement>('#ad-review-error');if(error){error.textContent='Activity could not be saved in this tab. No change was made.';error.hidden=false;}return;}
+  activity.set(app.id,{state,entries});roster=roster.map(a=>a.id===app.id?{...a,...state}:a);
+  const board=!!moveId;clearReview();
+  const message=messages.has(action)?`${app.child}: ${actionName[action]} saved to the audit log. Nothing was sent.`:`${app.child}: ${historyName[action]}.`;
+  status=message;render();
+  if(board){
+    focusQuiet(root.querySelector<HTMLElement>(`[data-move="${app.id}"]`)??root.querySelector<HTMLElement>(`[data-open="${app.id}"]`)??root.querySelector<HTMLElement>('#ad-heading'));
+  }else{focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));window.scrollTo(0,0);}
+}
+function eligibleDrop(column:HTMLElement){
+  const app=roster.find(a=>a.id===draggingId),to=column.dataset.lane as Lane;
+  return !!app&&to!==lane[app.stage]&&availableAdmissionActions(app).some(action=>destination(app,action)===to);
+}
+function clearDrag(){draggingId=undefined;root.querySelectorAll('[data-drop-ready]').forEach(el=>el.removeAttribute('data-drop-ready'));}
+root.ondragstart=e=>{
+  if(!(e.target instanceof Element)||!e.dataTransfer)return;
+  const card=e.target.closest<HTMLElement>('[data-card][draggable=true]');if(!card||e.target.closest('a,button'))return;
+  draggingId=card.dataset.card;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Admissions card');
+  root.querySelectorAll<HTMLElement>('[data-lane]').forEach(column=>{if(eligibleDrop(column))column.setAttribute('data-drop-ready','');});
+};
+root.ondragover=e=>{
+  const column=e.target instanceof Element?e.target.closest<HTMLElement>('[data-lane]'):null;
+  if(column&&eligibleDrop(column)){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';}
+};
+root.ondragend=clearDrag;
+root.ondrop=e=>{
+  const column=e.target instanceof Element?e.target.closest<HTMLElement>('[data-lane]'):null;
+  if(!column||!draggingId||!eligibleDrop(column))return;
+  e.preventDefault();const id=draggingId;clearDrag();openMove(id,column.dataset.lane as Lane);
+};
 applyTheme();installMenuFocus();installDropdowns();render();
 root.onclick=e=>{
   const node=e.target as Element;
@@ -246,6 +350,17 @@ root.onclick=e=>{
     }
     return;
   }
+  if(target.dataset.move){openMove(target.dataset.move);return;}
+  if(target.hasAttribute('data-cancel')){cancelReview();return;}
+  if(target.dataset.contact){
+    const contact=roster.find(a=>a.id===target.dataset.contact);if(!contact)return;
+    go(contact);editing=true;render();startEdit(contact.id);
+    root.querySelector<HTMLElement>('#ad-edit input[name=email]')?.focus();return;
+  }
+  const action=target.dataset.action as AdmissionAction|undefined;
+  const subject=moveId?roster.find(a=>a.id===moveId):selected();
+  if(action&&subject&&!editing&&availableAdmissionActions(subject).includes(action)){confirm=action;status='';render();return;}
+  if(target.hasAttribute('data-confirm')&&subject&&confirm){commitAction(subject,confirm);return;}
   const app=selected();if(!app)return;
   if(editing&&target.dataset.family){
     const id=target.dataset.family;
@@ -261,15 +376,8 @@ root.onclick=e=>{
     if(panel){panel.hidden=!panel.hidden;target.setAttribute('aria-expanded',String(!panel.hidden));}
     return;
   }
-  const action=target.dataset.action as AdmissionAction|undefined;
-  if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();startEdit(app.id);focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));window.scrollTo(0,0);return;}
+  if(target.hasAttribute('data-edit-open')){editing=true;clearReview();status='';render();startEdit(app.id);focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));window.scrollTo(0,0);return;}
   if(target.hasAttribute('data-edit-cancel')){clearDraft(app.id);editing=false;render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();return;}
-  if(action&&!editing&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('section.ad-review')?.scrollIntoView({block:'start'});return;}
-  if(target.hasAttribute('data-cancel')){cancelReview();return;}
-  if(target.hasAttribute('data-confirm')&&confirm&&availableAdmissionActions(app).includes(confirm)){
-    roster=roster.map(a=>a.id===app.id?{...a,...applyAdmissionAction(a,confirm!)}:a);
-    confirm=undefined;status='Recorded in this tab. Nothing was sent.';render();root.querySelector<HTMLElement>('#ad-heading')?.focus();window.scrollTo(0,0);
-  }
 };
 root.onkeydown=e=>{
   if(e.key!=='Escape')return;
@@ -286,6 +394,11 @@ document.addEventListener('click',e=>{
   }
 });
 root.oninput=e=>{
+  if(e.target instanceof HTMLTextAreaElement&&e.target.id==='ad-reason'){
+    e.target.removeAttribute('aria-invalid');e.target.removeAttribute('aria-describedby');
+    const error=root.querySelector<HTMLElement>('#ad-reason-error');if(error)error.hidden=true;
+    return;
+  }
   if(!(e.target instanceof HTMLElement)||!e.target.closest('#ad-edit'))return;
   captureDraft();
   const form=e.target.closest<HTMLFormElement>('#ad-edit');
@@ -326,4 +439,4 @@ root.onsubmit=e=>{
   roster=roster.map(a=>a.id===app.id?{...a,...edit,slot:slotFor(edit.placement)}:a);
   clearDraft(app.id);editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
 };
-window.addEventListener('popstate',()=>{captureDraft();activeEdit=undefined;menuOpen=false;menuView='main';status='';confirm=undefined;editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});
+window.addEventListener('popstate',()=>{captureDraft();activeEdit=undefined;menuOpen=false;menuView='main';status='';clearReview();editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});

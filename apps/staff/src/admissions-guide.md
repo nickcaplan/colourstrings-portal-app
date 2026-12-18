@@ -14,6 +14,10 @@ Open a card under New enquiries and select Edit details. Use Child for the name 
 
 ## Move an application through the board
 
-Preview a trial invitation, an offer of a place or a terms and conditions message. Check the recipient, subject and message, then choose Record action or Cancel. Recording does not send the message. A trial isn't required before every offer. Record signed terms separately when they come back. Finance handoff, Finance clearance and enrolment are separate steps.
+Use Move on a card to see the actions available at its current stage. On desktop with All stages selected, you can also drag a card to an eligible column. A drop opens the next step for review; it never moves a card or sends a message on its own. You can also act from Next actions on the application.
 
-Nothing is sent, charged or added to school records. Status changes reset when you refresh the page.
+A trial invitation moves an application to Trials. Mark a trial attended, or return a missed trial to the Waiting list. You can offer a place with or without a trial. Review the recipient and subject, then choose Send email. The email appears in the audit log as Not sent. A terms email stays in Offers & terms; record signed terms separately once they arrive. Finance handoff, Finance clearance and enrolment are separate steps. Moving to the Waiting list, withdrawing and closing do not send an email. Withdrawal and closure each require a reason.
+
+## Audit log
+
+Open Audit log on an application to see actions, dates and times, the Admissions role and any reason given. Open an email entry to see its recipient and message. The role is not a named staff account. Completed actions stay in the tab after a refresh. Nothing is sent, charged or added to school records.
