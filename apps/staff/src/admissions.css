@@ -90,7 +90,7 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-message-event { padding:.55rem .75rem; border-inline-start:3px solid var(--blue-ink); border-radius:0 8px 8px 0; background:var(--blue-soft); }
 .ad-message-footer { margin-top:auto; padding:.85rem 1.5rem 1.15rem; border-top:1px solid var(--line2); background:var(--surface); }
 .ad-message-footer p { margin:0 0 .75rem; color:var(--muted); font-size:.8125rem; line-height:1.45; }
-.ad-message-buttons { display:flex; justify-content:flex-end; gap:.5rem; }
+.ad-message-buttons { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:.5rem; }
 .ad-message-buttons .bigbtn { width:auto; flex:0 1 auto; }
 @media(max-width:38rem) {
   .ad-message.ad-review { margin:0; width:100%; height:100dvh; max-height:none; border:0; border-radius:0; }
@@ -208,3 +208,47 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-editor-footer { position:static; }
   .ad-editor-shell { padding-bottom:0; }
 }
+.ad-card-actions { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; margin-top:.65rem; }
+.ad-card-actions :is(a,button) { padding-inline:.65rem; }
+.ad-card-actions .ad-move { color:var(--blue-ink); }
+@media(hover:hover) and (pointer:fine) {
+  .ad-card[draggable=true] { cursor:grab; }
+  .ad-card[draggable=true]:active { cursor:grabbing; }
+}
+.ad-lane[data-drop-ready] { outline:2px dashed var(--blue-ink); outline-offset:-2px; background:var(--blue-soft); }
+.ad-profile-side { display:grid; min-width:0; gap:.75rem; }
+.ad-transition { color:var(--muted); font-size:.86rem; margin:.5rem 0 0; }
+.ad-transition > span:not(.sr-only) { margin-inline:.15rem; }
+.ad-move-body { padding: .8rem 1.5rem 1.15rem; }
+.ad-move-body > p { margin:.2rem 0 .7rem; }
+.ad-move-current { color:var(--muted); }
+.ad-move-options { container-type:inline-size; }
+.ad-move-list { display:grid; gap:.45rem; }
+.ad-move-list .notebtn { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25rem .65rem; align-items:center; text-align:left; justify-content:stretch; padding:.6rem .75rem; }
+.ad-move-list span { font-size:.8rem; color:var(--muted); text-align:right; }
+.ad-reason { display:block; font-weight:650; }
+.ad-reason .field { display:block; margin-top:.3rem; resize:vertical; width:100%; max-width:100%; min-height:44px; }
+#ad-reason-error, #ad-review-error { color:var(--red-ink); }
+.ad-audit summary { min-height:44px; align-content:center; font-weight:700; cursor:pointer; }
+.ad-audit > ol { margin:.15rem 0 0; padding:0; list-style:none; }
+.ad-audit li { display:grid; grid-template-columns:minmax(0,1fr); gap:.12rem; padding:.5rem 0; border-top:1px solid var(--line2); }
+.ad-audit :is(time,.ad-audit-date,.ad-audit-actor) { font-size:.8rem; color:var(--muted); }
+.ad-audit li summary span { color:var(--muted); font-size:.78rem; font-weight:400; white-space:nowrap; }
+.ad-audit-email { background:var(--surface2); padding:.5rem .65rem; border-radius:8px; }
+.ad-audit .ad-audit-reason { margin:.1rem 0; }
+@media(max-width:38rem) { .ad-move-body { padding-inline:1.15rem; } }
+@container (max-width:16em) { .ad-move-list .notebtn { grid-template-columns:minmax(0,1fr); } .ad-move-list span { text-align:left; } }
+
+@media(max-width:38rem) {
+  .ad-shell:has(.ad-detail) .ad-heading h1 { font-size:1.5rem; line-height:1.2; }
+}
+
+.ad-actor-group { min-width:0; margin:0 0 .7rem; padding:0; border:0; container-type:inline-size; }
+.ad-actor-group legend { margin:0 0 .3rem; padding:0; font-size:.85rem; font-weight:650; }
+.ad-actor-group legend small { color:var(--muted); font-weight:400; }
+.ad-actor-options { display:grid; gap:.35rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ad-actor-choice { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.4rem; margin:0; padding:.3rem .5rem; min-height:44px; border:1px solid var(--line2); border-radius:10px; cursor:pointer; font-size:.85rem; line-height:1.25; }
+.ad-actor-choice input { margin:0; width:1rem; height:1rem; accent-color:var(--blue-ink); }
+.ad-actor-choice:has(:checked) { background:var(--blue-soft); border-color:var(--blue-ink); }
+.ad-actor-choice:focus-within { outline:2px solid var(--blue-ink); outline-offset:2px; }
+@container (max-width:16em) { .ad-actor-options { grid-template-columns:minmax(0,1fr); } }

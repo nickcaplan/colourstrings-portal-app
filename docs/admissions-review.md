@@ -1,8 +1,18 @@
 # Admissions review
 
-In Admissions, each child has a card. Siblings link to one another but can be in different columns. The board starts with New enquiries and Waiting list, followed by Trials, Offers & terms, Handoff and Closed. Use Filter by stage to show one column, or choose All stages to see the whole board. On a narrow phone, the columns are stacked. Open a card to see its exact status, history and available actions. Status changes are made from the card so they can be checked before recording. Edit details saves the example first name, family name, age group and class group in the current browser tab. Those edits survive a refresh in that tab and are not sent or shared. Use fictional details only.
+Each child has a card. Siblings link to one another but have separate stages and audit logs. Use Move on a card, Next actions inside the application, or drag to an eligible column in the desktop All stages view. A drop opens review; only the confirmation changes the stage. On phones the columns are stacked and can be filtered.
 
-Preview a trial invitation, an offer of a place or a separate terms message from the application. A trial can be skipped for a direct offer. An offer or terms message does not mean signed terms have come back. Signed terms, the Finance handoff, Finance clearance and enrolment are recorded separately. The handoff is an indication on this board only. It does not create an invoice, request a deposit or add a pupil. Status changes reset when the page reloads.
+| Current status | Available progression |
+| --- | --- |
+| New enquiry or Waiting list | Send a trial invitation to enter Trials; send an offer to enter Offers & terms without requiring a trial. A new enquiry can also move to the Waiting list. |
+| Trial invited | Mark the trial attended, or mark it missed and return the card to the Waiting list. |
+| Trial attended | Send an offer or move back to the Waiting list. |
+| Offer made | Send a separate terms reminder without moving the card. Record signed terms only after receipt. The application can still return to the Waiting list before terms are recorded. |
+| Terms received | Confirm the Finance handoff. |
+| Finance handoff / Ready to enrol | Record Finance clearance first, then confirm enrolment. |
+| Any open application | Close or withdraw with a reason. These are terminal and do not send an email. |
+
+Send email shows the recipient, subject, message and stage change before confirmation. A missing address must be added first. The audit log records the action, UK date and time, and a snapshot of the example staff member shown at confirmation. Email entries show Not sent and retain a snapshot of the recipient, subject and text. Example staff are invented and do not represent signed-in users. Entries without an established actor say Actor not recorded. Saved details, stages and audit entries survive refresh in the same browser tab. Use invented details only. The handoff is an indication on the board: it does not create an invoice, request a deposit, send a message or add a pupil.
 
 ## Website handoff to decide after review
 

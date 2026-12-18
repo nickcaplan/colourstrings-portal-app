@@ -21,7 +21,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    const bad=[],errors=[]; let runtime=false, badMarker=false;
    await ctx.route('**/*',r=>{
     const req=r.request(),url=new URL(req.url());
-    if(hosted) return url.origin===canonical&&req.method()==='GET'?r.continue():r.abort();
+    if(hosted){if(url.origin===canonical&&req.method()==='GET')return r.continue();bad.push(req.method());return r.abort();}
     if(![staging,production,'https://staging.colourstrings-portal.pages.dev'].includes(url.origin)||req.method()!=='GET'){bad.push(req.method());return r.abort();}
     if(url.pathname==='/portal-runtime.json'&&runtime) return r.fulfill({contentType:'application/json',body:'{}'});
     if(url.pathname==='/explore/guest-config.json'&&badMarker) return r.fulfill({contentType:'application/json',body:'{"data":"school"}'});
@@ -35,6 +35,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    const save=async label=>{if(shots){mkdirSync(shots,{recursive:true});await page.screenshot({path:resolve(shots,`admissions-${label}-${width}-${colorScheme}.png`)});}};
    const button=(name)=>page.getByRole('button',{name,exact:true});
    const heading=(name)=>page.getByRole('heading',{name,exact:true});
+   const actor=(name)=>page.getByRole('radio',{name,exact:true});
    const compact = width < 600;
    const picker=page.locator('.ad-stage-picker');
    const trigger=picker.locator('summary');
@@ -118,13 +119,33 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
     await big.evaluate(el=>el.remove());
    };
-   const action=async name=>{await button(name).click();await button('Record action').click();};
+   const action=async name=>{await button(name).click();await page.getByRole('dialog').locator('[data-confirm]').click();};
    await page.goto(canonical+'/explore/');
    await page.getByRole('link',{name:'Admissions',exact:true}).click();await heading('Admissions').waitFor();
    assert.equal(await page.locator('.ad-lane').count(),6);
    assert.equal(await page.locator('.ad-lane').evaluateAll(x=>new Set(x.map(e=>e.getBoundingClientRect().top)).size),width>=1280?1:6);
    await verifyLayout();await save('board');
    await checkCompact();
+   const moveMerrin=button('Move Merrin');
+   await moveMerrin.focus();await page.keyboard.press('Enter');
+   const moveDialog=page.getByRole('dialog',{name:'Move Merrin'});await moveDialog.waitFor();
+   assert.equal(await moveDialog.getByRole('button',{name:/Finance|Enrol/}).count(),0);
+   await verifyLayout();await save('board-move');
+   await moveDialog.getByRole('button',{name:/Send trial invitation email/}).click();
+   await heading('Review email').waitFor();
+   assert.match(await page.locator('.ad-message-meta').innerText(),/rowena.marshlark@example.test/);
+   await page.keyboard.press('Escape');assert.equal(await moveMerrin.evaluate(el=>el===document.activeElement),true);
+   assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1);
+   if(width>=1280){
+     const card=page.locator('[data-card=ADM-101]');
+     await card.dragTo(page.locator('[data-lane=handoff]'));
+     assert.equal(await page.getByRole('dialog').count(),0,'Dragging to a forbidden lane cannot bypass stages');
+     await card.dragTo(page.locator('[data-lane=trial]'));
+     await heading('Review email').waitFor();
+     assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1,'Drag invites review, never commits');
+     await page.getByRole('button',{name:'Cancel',exact:true}).click();
+   }
+
    const avatar=button('Profile menu for Admissions'), menu=page.getByRole('menu',{name:'Portal view menu'});
    const item=name=>menu.getByRole('menuitem',{name,exact:true});
    const focused=locator=>locator.evaluate(el=>el===document.activeElement);
@@ -299,7 +320,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await birthField.getAttribute('aria-invalid'),'true');assert.equal(await focused(birthField),true);
    assert.equal(await birthField.getAttribute('aria-describedby'),'ad-edit-error');
    await page.getByText('Save or cancel this edit to use next actions.',{exact:true}).waitFor();
-   assert.equal(await button('Preview Trial invitation').count(),0);
+   assert.equal(await button('Send trial invitation email').count(),0);
    assert.equal(await page.getByRole('link',{name:'Lumi Marshlark',exact:true}).count(),0);
    await birthField.fill(details[0][1]);assert.equal(await birthField.getAttribute('aria-invalid'),null);
    const siblingEditor=page.getByText('Edit sibling links',{exact:true});
@@ -366,8 +387,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).sort()),existingLocalKeys);
    assert.equal(await page.evaluate(()=>Object.values(localStorage).some(value=>value.includes('Cinderfern'))),false);
    await page.getByRole('link',{name:'Lumi Marshlark'}).click();await heading('Lumi Marshlark').waitFor();
-   await button('Preview Trial invitation').click();await heading('Message preview').waitFor();
-   const trialDialog=page.getByRole('dialog',{name:'Message preview',exact:true});
+   await button('Send trial invitation email').click();await heading('Review email').waitFor();
+   const trialDialog=page.getByRole('dialog',{name:'Review email',exact:true});
    const dialogRect=await trialDialog.evaluate(d=>{const r=d.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,innerW:innerWidth,innerH:innerHeight};});
    assert.match(await trialDialog.locator('dl').innerText(),/To:[\s\S]+Subject:[\s\S]+Trial invitation/);
    const metaStacks=dialog=>dialog.locator('dl').evaluate(list=>Array.from(list.children,row=>{
@@ -380,13 +401,25 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    else assert.ok(dialogRect.x>0&&dialogRect.y>0&&dialogRect.w<dialogRect.innerW&&dialogRect.h<dialogRect.innerH);
    assert.equal(await page.locator('#ad-review-title').evaluate(el=>el===document.activeElement),true);
    assert.match(await page.locator('.ad-review').innerText(),/11:20am to midday/);await verifyLayout();await save('trial');
-   await button('Cancel').click();assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
-   await button('Preview Trial invitation').click();await page.keyboard.press('Escape');
-   assert.equal(await trialDialog.count(),0);assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
+   const actorSizes=()=>page.locator('.ad-actor-choice').evaluateAll(choices=>choices.map(choice=>{
+     const rect=choice.getBoundingClientRect(),text=choice.querySelector('span'),label=text.getBoundingClientRect(),input=choice.querySelector('input').getBoundingClientRect();
+     return {width:rect.width,height:rect.height,readable:label.top>=rect.top&&label.bottom<=rect.bottom&&label.right<=rect.right&&label.left>=input.right&&text.scrollWidth<=text.clientWidth};
+   }));
+   const beforeActors=await actorSizes();assert.ok(beforeActors.every(a=>a.readable&&a.height>=44));
+   if(width>=1280){
+     await actor('Rowan Valefern').focus();await page.keyboard.press('ArrowRight');assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     assert.deepEqual(await actorSizes(),beforeActors);await save('actor-desktop');
+   }else{
+     await page.locator('.ad-actor-choice').last().tap();assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     assert.deepEqual(await actorSizes(),beforeActors);
+   }
+   await button('Cancel').click();assert.equal(await button('Send trial invitation email').evaluate(el=>el===document.activeElement),true);
+   await button('Send trial invitation email').click();await page.keyboard.press('Escape');
+   assert.equal(await trialDialog.count(),0);assert.equal(await button('Send trial invitation email').evaluate(el=>el===document.activeElement),true);
    if(width===390&&colorScheme==='dark'){
      await page.setViewportSize({width:321,height:430});
      await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
-     await button('Preview Trial invitation').click();await trialDialog.waitFor();
+     await button('Send trial invitation email').click();await trialDialog.waitFor();
      assert.deepEqual(await metaStacks(trialDialog),[true,true],'Large text stacks both label/value rows');
      const body=trialDialog.locator('.ad-message-body');
      const tail=body.getByText('Please reply to confirm if you can attend.',{exact:true});
@@ -398,34 +431,106 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      const first=await getLayout();assert.ok(first.height>0&&first.scrolls&&first.record<=0,'The whole message scrolls; Record starts after the body');
      await trialDialog.locator('dl').scrollIntoViewIfNeeded();
      await tail.scrollIntoViewIfNeeded();assert.ok((await getLayout()).tail>0,'The end of the message can be read by scrolling');
-     await trialDialog.getByRole('button',{name:'Record action',exact:true}).scrollIntoViewIfNeeded();assert.ok((await getLayout()).record>0,'Record remains reachable after the body');
+     await trialDialog.getByRole('button',{name:'Send email',exact:true}).scrollIntoViewIfNeeded();assert.ok((await getLayout()).record>0,'Send remains reachable after the body');
+     await page.setViewportSize({width:320,height:568});
+     const largeActors=await actorSizes();assert.ok(largeActors.every(a=>a.readable&&a.height>=44));
+     await actor('Rowan Valefern').focus();await page.keyboard.press('ArrowDown');assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     assert.deepEqual(await actorSizes(),largeActors);await page.locator('.ad-actor-group').scrollIntoViewIfNeeded();await save('actor-enlarged');
+     await page.locator('.ad-actor-choice').first().tap();assert.equal(await actor('Rowan Valefern').isChecked(),true);
+     assert.deepEqual(await actorSizes(),largeActors);await save('actor-enlarged-rowan');
      await page.keyboard.press('Escape');assert.equal(await trialDialog.count(),0);
-     await action('Preview Trial invitation');await action('Record trial attended');
+     await action('Send trial invitation email');await action('Record trial attended');
      const checkLargeHeader=async (label,subject)=>{
-       await button(label).click();const dialog=page.getByRole('dialog',{name:'Message preview',exact:true});
+       await button(label).click();const dialog=page.getByRole('dialog',{name:'Review email',exact:true});
        assert.deepEqual(await metaStacks(dialog),[true,true]);assert.equal(await dialog.locator('dd').last().innerText(),subject);
+       if(subject==='Terms and conditions')assert.match(await dialog.locator('.ad-message-body').innerText(),/Lumi Marshlark/);
        const recipient=dialog.locator('dd').first();
        assert.equal(await recipient.evaluate(value=>{
          value.textContent='LongRecipientWithoutAnyBreakOpportunity'.repeat(3);
          const r=value.getBoundingClientRect(),d=value.closest('dialog');
          return value.scrollWidth<=value.clientWidth&&r.right<=d.getBoundingClientRect().right;
        }),true,'Long unbroken recipients stay inside the dialog');
-       await dialog.getByRole('button',{name:'Record action',exact:true}).click();
+       await dialog.getByRole('button',{name:'Send email',exact:true}).click();
      };
-     await checkLargeHeader('Preview Offer of a place','Offer of a place');
-     await checkLargeHeader('Preview Terms and conditions','Terms and conditions');
+     await checkLargeHeader('Send offer email','Offer of a place');
+     await checkLargeHeader('Send terms email','Terms and conditions');
      await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});
    }
    if(!(width===390&&colorScheme==='dark')){
-     await action('Preview Trial invitation');await action('Record trial attended');await action('Preview Offer of a place');
-     await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record action').click();
+     await action('Send trial invitation email');await action('Record trial attended');await action('Send offer email');
+     await button('Send terms email').click();await heading('Review email').waitFor();assert.match(await page.locator('.ad-message-body').innerText(),/Lumi Marshlark/);await save('terms');await button('Send email').click();
    }
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
    await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
    await page.getByRole('link',{name:'Back to applications'}).click();await choose('Closed');
    assert.equal(await page.locator('.ad-lane .ad-card').count(),1);await page.getByText('Enrolled',{exact:true}).waitFor();
-   await page.reload();await heading('Admissions').waitFor();assert.equal(await page.getByText('Enrolled',{exact:true}).count(),0);
+   await page.reload();await heading('Admissions').waitFor();assert.equal(await page.getByText('Enrolled',{exact:true}).count(),1);
+   const archived=page.locator('[data-card=ADM-106]');assert.equal(await archived.locator('[data-move]').count(),0);
+   await archived.getByRole('link').click();await heading('Lumi Marshlark').waitFor();
+   const audit=page.locator('.ad-audit');assert.equal(await audit.evaluate(el=>el.open),false);
+   await audit.locator(':scope > summary').click();await verifyLayout();await save('audit-log');
+   assert.equal(await audit.getByText('Not sent',{exact:true}).count(),3);
+   assert.equal(await audit.locator('time[datetime]').count(),9);
+   await audit.getByText('Trial invitation',{exact:false}).click();
+   assert.match(await audit.locator('.ad-audit-email:visible').innerText(),/marshlark.family@example.test[\s\S]+11:20am to midday/);
+   assert.equal(await audit.getByText('Rowan Valefern · Example staff',{exact:true}).count(),8);
+   assert.equal(await audit.getByText('Indra Amberwick · Example staff',{exact:true}).count(),1);
+   assert.equal(await audit.getByText('Actor not recorded',{exact:true}).count(),1);
+   await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();
+   assert.equal(await audit.locator('time').count(),0,'Sibling email never enters this child’s log');
+   await page.getByRole('link',{name:'Back to applications'}).click();
+   await button('Move Merrinella').click();await page.getByRole('dialog').getByRole('button',{name:/Withdraw application/}).click();
+   const withdrawal=page.getByRole('dialog',{name:'Withdraw application'});await withdrawal.waitFor();
+   const confirmWithdrawal=withdrawal.getByRole('button',{name:'Withdraw application'});
+   await confirmWithdrawal.click();await withdrawal.getByRole('alert').filter({hasText:'Enter a reason'}).waitFor();
+   assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1);
+   assert.equal(await actor('Rowan Valefern').isChecked(),true);
+   await actor('Indra Amberwick').check();
+   await withdrawal.getByLabel('Reason').fill('Family asked to withdraw.');await save('withdraw');await confirmWithdrawal.click();
+   const closedCard=page.locator('[data-lane=closed] [data-card=ADM-101]');
+   await closedCard.getByText('Withdrawn',{exact:true}).waitFor();await closedCard.getByRole('link').click();
+   await audit.locator(':scope > summary').click();
+   await audit.getByText('Application withdrawn',{exact:true}).waitFor();
+   await audit.getByText('Indra Amberwick · Example staff',{exact:true}).waitFor();
+   await audit.getByText('Family asked to withdraw.',{exact:false}).waitFor();
+   assert.equal(await audit.getByText('Not sent',{exact:true}).count(),0);
+   if(width===390&&colorScheme==='dark'){
+     await page.setViewportSize({width:320,height:568});
+     await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+     await audit.getByText('Family asked to withdraw.',{exact:false}).scrollIntoViewIfNeeded();
+     await verifyLayout();await save('withdrawal-audit-enlarged');
+     await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});
+   }
+
+   if(width===390&&colorScheme==='light'){
+     await page.getByRole('link',{name:'Back to applications'}).click();
+     const waiting=page.locator('[data-lane=waiting] [data-card=ADM-102]');
+     await waiting.getByRole('link').click();await button('Edit details').click();
+     await page.getByLabel('Email',{exact:true}).fill('');await saveDetails().click();
+     await page.getByRole('link',{name:'Back to applications'}).click();
+     await button('Move Hollin').click();await page.getByRole('dialog').getByRole('button',{name:/Send trial invitation email/}).click();
+     await page.getByText('No email address on file',{exact:true}).waitFor();
+     assert.equal(await button('Send email').count(),0);
+     await button('Add email address').click();
+     assert.equal(await page.getByLabel('Email',{exact:true}).evaluate(e=>e===document.activeElement),true);
+     await page.getByLabel('Email',{exact:true}).fill('family.changed@example.test');await saveDetails().click();
+     await page.getByRole('link',{name:'Back to applications'}).click();
+     await button('Move Hollin').click();await page.getByRole('dialog').getByRole('button',{name:/Send trial invitation email/}).click();
+     assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     await actor('Rowan Valefern').check();await button('Send email').click();
+     const trial=page.locator('[data-lane=trial] [data-card=ADM-102]');
+     await trial.getByText('Trial invited',{exact:true}).waitFor();await trial.getByRole('link').click();
+     await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
+     await audit.getByText('family.changed@example.test',{exact:false}).waitFor();
+     await button('Edit details').click();await page.getByLabel('Email',{exact:true}).fill('later.changed@example.test');await saveDetails().click();
+     await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
+     await audit.getByText('family.changed@example.test',{exact:false}).waitFor();
+     assert.equal(await audit.getByText('later.changed@example.test',{exact:false}).count(),0);
+     await audit.getByText('Rowan Valefern · Example staff',{exact:true}).waitFor();
+     await page.goto(canonical+'/explore/admissions/?application=ADM-101');
+     await audit.locator(':scope > summary').click();await audit.getByText('Indra Amberwick · Example staff',{exact:true}).waitFor();
+   }
    if(width===390&&!hosted){
     await page.goto((contractCandidate?'https://staging.colourstrings-portal.pages.dev':production)+'/explore/admissions/');await page.getByRole('alert').waitFor();
     runtime=true;await page.goto(canonical+'/explore/admissions/');await page.getByRole('alert').waitFor();

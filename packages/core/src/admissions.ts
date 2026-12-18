@@ -1,6 +1,6 @@
-export type AdmissionStage = 'new' | 'waiting' | 'trial-invited' | 'trial-attended' | 'offered' | 'terms-received' | 'finance-handoff' | 'ready' | 'enrolled' | 'closed';
+export type AdmissionStage = 'new' | 'waiting' | 'trial-invited' | 'trial-attended' | 'offered' | 'terms-received' | 'finance-handoff' | 'ready' | 'enrolled' | 'closed' | 'withdrawn';
 export type AdmissionMessage = 'trial' | 'offer' | 'terms';
-export type AdmissionAction = AdmissionMessage | 'wait' | 'attended' | 'did-not-attend' | 'receive-terms' | 'handoff' | 'ready' | 'enrol' | 'close';
+export type AdmissionAction = AdmissionMessage | 'wait' | 'attended' | 'did-not-attend' | 'receive-terms' | 'handoff' | 'ready' | 'enrol' | 'close' | 'withdraw';
 export interface AdmissionState { stage: AdmissionStage; events: readonly AdmissionAction[] }
 const open = ['new','waiting','trial-invited','trial-attended','offered','terms-received','finance-handoff','ready'] as const;
 const rules: Record<AdmissionAction, {from: readonly AdmissionStage[]; to?: AdmissionStage}> = {
@@ -15,6 +15,7 @@ const rules: Record<AdmissionAction, {from: readonly AdmissionStage[]; to?: Admi
   enrol: {from:['ready'],to:'enrolled'},
   wait: {from:['new','trial-attended','offered'],to:'waiting'},
   close: {from:open,to:'closed'},
+  withdraw: {from:open,to:'withdrawn'},
 };
 export function availableAdmissionActions(state: AdmissionState): AdmissionAction[] {
   return (Object.keys(rules) as AdmissionAction[]).filter(a => rules[a].from.includes(state.stage));
