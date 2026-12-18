@@ -222,7 +222,12 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await form.getByLabel('Available on weekdays').selectOption('no');
    await form.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true}).fill('01/12/2099');await button('Save details').click();
    await form.getByRole('alert').filter({hasText:'Enter a valid date of birth in the past.'}).waitFor();
-   await form.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true}).fill(details[0][1]);
+   const birthField=form.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true});
+   assert.equal(await birthField.getAttribute('aria-invalid'),'true');assert.equal(await focused(birthField),true);
+   assert.equal(await birthField.getAttribute('aria-describedby'),'ad-edit-error');
+   await page.getByText('Save or cancel your edits to use Next actions.',{exact:true}).waitFor();
+   assert.equal(await button('Preview Trial invitation').isDisabled(),true);
+   await birthField.fill(details[0][1]);assert.equal(await birthField.getAttribute('aria-invalid'),null);
    const siblingEditor=page.getByText('Edit sibling links',{exact:true});
    await siblingEditor.click();
    const candidates=form.getByRole('group',{name:'Sibling applications',exact:true});

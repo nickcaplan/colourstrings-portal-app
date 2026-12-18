@@ -128,7 +128,7 @@ function render(){
     const entries:[string,string|undefined][]=[['Date of birth',dob],['Parent or carer',[app.parentFirst,app.parentLast].filter(Boolean).join(' ')],['Email',app.email],['Phone',app.phone],['Second email',app.secondEmail],['Postcode',app.postcode],['Previous music experience',app.experience?(app.experience==='yes'?'Yes':'No'):''],['Available on weekdays',app.weekdays?(app.weekdays==='yes'?'Yes':'No'):'']];
     return entries.some(([,value])=>value)?`<details class="ad-profile-details"><summary class="notebtn sec">Applicant details</summary><dl>${entries.filter(([,value])=>value).map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value!)}</dd></div>`).join('')}</dl></details>`:'';
   }:()=>'';
-  const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${applicantDetails()}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
+  const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${applicantDetails()}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`${editing?'<p>Save or cancel your edits to use Next actions.</p>':''}<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}"${editing?' disabled':''}>${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
   const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Changes stay in this tab. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record action</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
   root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
 }
@@ -165,7 +165,7 @@ root.onclick=e=>{
   const action=target.dataset.action as AdmissionAction|undefined;
   if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();root.querySelector<HTMLElement>('#ad-edit input')?.focus();return;}
   if(target.hasAttribute('data-edit-cancel')){editing=false;render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();return;}
-  if(action&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('.ad-review')?.scrollIntoView({block:'start'});return;}
+  if(action&&!editing&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('.ad-review')?.scrollIntoView({block:'start'});return;}
   if(target.hasAttribute('data-cancel')){const previous=confirm;confirm=undefined;render();root.querySelector<HTMLElement>(`[data-action="${previous}"]`)?.focus();return;}
   if(target.hasAttribute('data-confirm')&&confirm&&availableAdmissionActions(app).includes(confirm)){
     roster=roster.map(a=>a.id===app.id?{...a,...applyAdmissionAction(a,confirm!)}:a);
@@ -189,6 +189,7 @@ document.addEventListener('click',e=>{
 root.oninput=e=>{
   if(!(e.target instanceof HTMLElement)||!e.target.closest('#ad-edit'))return;
   const error=root.querySelector<HTMLElement>('#ad-edit-error');if(error)error.hidden=true;
+  root.querySelectorAll<HTMLElement>('#ad-edit [aria-invalid=true]').forEach(field=>{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');});
 };
 root.onsubmit=e=>{
   const form=e.target;
@@ -197,13 +198,17 @@ root.onsubmit=e=>{
   const app=selected();if(!app||!editing)return;
   const f=new FormData(form);
   const get=(name:string)=>String(f.get(name)??'').trim();
-  const error=(message:string)=>{const node=form.querySelector<HTMLElement>('#ad-edit-error');if(node){node.hidden=false;node.textContent=message;}};
+  const error=(message:string,fieldName?:string)=>{
+    const node=form.querySelector<HTMLElement>('#ad-edit-error');if(node){node.hidden=false;node.textContent=message;}
+    const field=fieldName?form.elements.namedItem(fieldName):null;
+    if(field instanceof HTMLElement){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','ad-edit-error');field.focus();}
+  };
   const dobText=get('dob');
   const dobParts=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dobText);
-  if(dobText&&!dobParts){error('Enter the date of birth as DD/MM/YYYY.');return;}
+  if(dobText&&!dobParts){error('Enter the date of birth as DD/MM/YYYY.','dob');return;}
   const dob=dobParts?`${dobParts[3]}-${dobParts[2]}-${dobParts[1]}`:'';
   const edit:DetailEdit={child:get('child'),family:get('family'),ageBand:get('ageBand'),placement:get('placement'),...Object.fromEntries(profileKeys.map(k=>[k,get(k)])),dob};
-  const invalid=profileError(edit);if(invalid){error(invalid);return;}
+  const invalid=profileError(edit);if(invalid){error(invalid,dob&&!validDate(dob)?'dob':undefined);return;}
   if(!validDetails(edit)){error('Enter both names and choose an age and class group.');return;}
   const chosen=new Set(f.getAll('sibling'));
   const nextLinks=new Set(siblingLinks);
