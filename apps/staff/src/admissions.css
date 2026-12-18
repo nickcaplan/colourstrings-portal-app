@@ -215,6 +215,29 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-card-link:focus-visible::after { outline:2px solid var(--blue-ink); outline-offset:2px; }
 .ad-board .ad-card .ad-move { position:relative; z-index:1; display:flex; background:transparent; border-color:transparent; color:var(--blue-ink); padding-inline:.55rem; margin-left:auto; }
 .ad-board .ad-card .ad-move:hover { background:var(--blue-soft); }
+.ad-card-summary, .ad-card-meta { display:contents; }
+@media (max-width:38rem) {
+  .ad-board { gap:.4rem; }
+  .ad-board > .ad-lane { padding:.38rem; container-type:inline-size; }
+  .ad-board > .ad-lane > h2 { margin:0 0 .3rem; padding-inline:.18rem; }
+  .ad-grid { gap:.3rem; }
+  .ad-board .ad-card { display:grid; grid-template-columns:minmax(0,1fr); gap:.35rem; padding:.4rem .5rem; align-items:center; }
+  .ad-board .ad-card:has(.ad-move) { grid-template-columns:minmax(0,1fr) auto; }
+  .ad-board .ad-card-summary { display:grid; justify-items:start; gap:.15rem; min-width:0; }
+  .ad-board .ad-card-summary [data-repeats-lane] { display:none; }
+  .ad-board .ad-card-summary h3, .ad-board .ad-card-summary p { margin:0; }
+  .ad-board .ad-card-summary h3 { max-width:100%; line-height:1.2; overflow-wrap:anywhere; }
+  .ad-board .ad-card-summary .ad-stage { padding:.1em .4em; max-width:100%; overflow-wrap:anywhere; }
+  .ad-board .ad-card-meta { display:flex; flex-wrap:wrap; column-gap:.45em; row-gap:.12em; min-width:0; font-size:.875rem; line-height:1.25; }
+  .ad-board .ad-card-meta p { max-width:100%; overflow-wrap:anywhere; }
+  .ad-board .ad-card .ad-move { min-width:44px; min-height:44px; padding-inline:.4em; line-height:1.2; }
+  .ad-board .ad-card .ad-move:focus-visible { outline:2px solid var(--blue-ink); outline-offset:2px; }
+  @container (max-width:12em) {
+    .ad-board .ad-card:has(.ad-move) { grid-template-columns:minmax(0,1fr); }
+    .ad-board .ad-card .ad-move { justify-self:start; margin-left:0; }
+  }
+}
+
 .ad-card[data-stage-updated] { outline:2px solid var(--blue-ink); outline-offset:-2px; }
 .ad-card[data-dragging] { opacity:.6; }
 @media(hover:hover) and (pointer:fine) {

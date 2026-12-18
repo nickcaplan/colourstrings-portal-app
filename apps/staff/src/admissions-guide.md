@@ -6,7 +6,7 @@ Open the Admissions menu at the top right. Profile shows the Admissions role wit
 
 ## Find an application
 
-Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. Select a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
+Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. The heading gives the stage when it is the same for every card. Cards show a separate label when they have a more specific status. Select a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
 
 ## Edit details
 
