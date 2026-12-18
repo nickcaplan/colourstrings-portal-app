@@ -12,7 +12,7 @@ Each child has a card. Siblings link to one another but have separate stages and
 | Finance handoff / Ready to enrol | Record Finance clearance first, then confirm enrolment. |
 | Any open application | Close or withdraw with a reason. These are terminal and do not send an email. |
 
-Send email shows the recipient, subject, message and stage change before confirmation. A missing address must be added first. The audit log records the action, UK date and time, and role-only attribution. Email entries show Not sent and retain a snapshot of the recipient, subject and text. The actor is not a verified staff identity. Saved details, stages and audit entries survive refresh in the same browser tab. Use invented details only. The handoff is an indication on the board: it does not create an invoice, request a deposit, send a message or add a pupil.
+Send email shows the recipient, subject, message and stage change before confirmation. A missing address must be added first. The audit log records the action, UK date and time, and a snapshot of the example staff member shown at confirmation. Email entries show Not sent and retain a snapshot of the recipient, subject and text. Example staff are invented and do not represent signed-in users. Entries without an established actor say Actor not recorded. Saved details, stages and audit entries survive refresh in the same browser tab. Use invented details only. The handoff is an indication on the board: it does not create an invoice, request a deposit, send a message or add a pupil.
 
 ## Website handoff to decide after review
 

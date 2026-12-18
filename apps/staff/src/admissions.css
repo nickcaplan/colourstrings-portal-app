@@ -242,3 +242,7 @@ body:has(.ad-message[open]) { overflow:hidden; }
 @media(max-width:38rem) {
   .ad-shell:has(.ad-detail) .ad-heading h1 { font-size:1.5rem; line-height:1.2; }
 }
+
+.ad-actor-label { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .6rem; margin:0 0 .7rem; font-size:.85rem; font-weight:650; }
+.ad-actor-label small { color:var(--muted); font-weight:400; }
+.ad-actor-label .field { min-height:44px; min-width:0; max-width:100%; width:auto; padding:.35rem .5rem; font:inherit; }

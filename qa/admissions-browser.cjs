@@ -454,7 +454,9 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await audit.locator('time[datetime]').count(),9);
    await audit.getByText('Trial invitation',{exact:false}).click();
    assert.match(await audit.locator('.ad-audit-email:visible').innerText(),/marshlark.family@example.test[\s\S]+11:20am to midday/);
-   assert.ok(await audit.getByText('Admissions (role only)',{exact:true}).count()>=8);
+   assert.equal(await audit.getByText('Rowan Valefern · Example staff',{exact:true}).count(),8);
+   assert.equal(await audit.getByText('Indra Amberwick · Example staff',{exact:true}).count(),1);
+   assert.equal(await audit.getByText('Actor not recorded',{exact:true}).count(),1);
    await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();
    assert.equal(await audit.locator('time').count(),0,'Sibling email never enters this child’s log');
    await page.getByRole('link',{name:'Back to applications'}).click();
@@ -463,11 +465,14 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    const confirmWithdrawal=withdrawal.getByRole('button',{name:'Withdraw application'});
    await confirmWithdrawal.click();await withdrawal.getByRole('alert').filter({hasText:'Enter a reason'}).waitFor();
    assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1);
+   assert.equal(await withdrawal.getByLabel(/Acting as/).inputValue(),'rowan');
+   await withdrawal.getByLabel(/Acting as/).selectOption('indra');
    await withdrawal.getByLabel('Reason').fill('Family asked to withdraw.');await save('withdraw');await confirmWithdrawal.click();
    const closedCard=page.locator('[data-lane=closed] [data-card=ADM-101]');
    await closedCard.getByText('Withdrawn',{exact:true}).waitFor();await closedCard.getByRole('link').click();
    await audit.locator(':scope > summary').click();
    await audit.getByText('Application withdrawn',{exact:true}).waitFor();
+   await audit.getByText('Indra Amberwick · Example staff',{exact:true}).waitFor();
    await audit.getByText('Family asked to withdraw.',{exact:false}).waitFor();
    assert.equal(await audit.getByText('Not sent',{exact:true}).count(),0);
    if(width===390&&colorScheme==='dark'){
@@ -492,7 +497,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await page.getByLabel('Email',{exact:true}).fill('family.changed@example.test');await saveDetails().click();
      await page.getByRole('link',{name:'Back to applications'}).click();
      await button('Move Hollin').click();await page.getByRole('dialog').getByRole('button',{name:/Send trial invitation email/}).click();
-     await button('Send email').click();
+     assert.equal(await page.getByLabel(/Acting as/).inputValue(),'indra');
+     await page.getByLabel(/Acting as/).selectOption('rowan');await button('Send email').click();
      const trial=page.locator('[data-lane=trial] [data-card=ADM-102]');
      await trial.getByText('Trial invited',{exact:true}).waitFor();await trial.getByRole('link').click();
      await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
@@ -501,6 +507,9 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
      await audit.getByText('family.changed@example.test',{exact:false}).waitFor();
      assert.equal(await audit.getByText('later.changed@example.test',{exact:false}).count(),0);
+     await audit.getByText('Rowan Valefern · Example staff',{exact:true}).waitFor();
+     await page.goto(canonical+'/explore/admissions/?application=ADM-101');
+     await audit.locator(':scope > summary').click();await audit.getByText('Indra Amberwick · Example staff',{exact:true}).waitFor();
    }
    if(width===390&&!hosted){
     await page.goto((contractCandidate?'https://staging.colourstrings-portal.pages.dev':production)+'/explore/admissions/');await page.getByRole('alert').waitFor();

@@ -20,4 +20,4 @@ A trial invitation moves an application to Trials. Mark a trial attended, or ret
 
 ## Audit log
 
-Open Audit log on an application to see actions, dates and times, the Admissions role and any reason given. Open an email entry to see its recipient and message. The role is not a named staff account. Completed actions stay in the tab after a refresh. Nothing is sent, charged or added to school records.
+Open Audit log on an application to see actions, dates and times, who acted and any reason given. Review shows the active example staff member; changing the example name does not sign anyone in. Older entries without a known actor say Actor not recorded. Open an email entry to see its recipient and message. Completed actions stay in the tab after a refresh. Nothing is sent, charged or added to school records.
