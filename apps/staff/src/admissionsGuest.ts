@@ -4,16 +4,36 @@ import {applyTheme, esc, focusQuiet, headerHtml, installMenuFocus, toggleHeaderT
 import './admissions.css';
 import guideText from './admissions-guide.md?raw';
 
-type Applicant = AdmissionState & {id:string;household:string;family:string;child:string;ageBand:string;slot:string;received:string;placement:string};
+const profileKeys=['dob','parentFirst','parentLast','email','secondEmail','phone','postcode','experience','weekdays'] as const;
+type ProfileKey=typeof profileKeys[number];
+type ProfileDetails=Partial<Record<ProfileKey,string>>;
+type Applicant = AdmissionState & ProfileDetails & {id:string;household:string;family:string;child:string;ageBand:string;slot:string;received:string;placement:string};
 const seed: Applicant[] = [
-  {id:'ADM-101',household:'HH-1',family:'Marshlark',child:'Merrin',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'2 Dec 2026',placement:'Kindergarten group 2',stage:'new',events:[]},
+  {id:'ADM-101',dob:'2024-02-12',parentFirst:'Rowena',parentLast:'Marshlark',email:'rowena.marshlark@example.test',phone:'07700 900101',experience:'no',weekdays:'yes',household:'HH-1',family:'Marshlark',child:'Merrin',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'2 Dec 2026',placement:'Kindergarten group 2',stage:'new',events:[]},
   {id:'ADM-102',household:'HH-2',family:'Copperfern',child:'Hollin',ageBand:'3–4 years',slot:'10:10 to 10:50am',received:'29 Nov 2026',placement:'Kindergarten group 3',stage:'waiting',events:['wait']},
   {id:'ADM-103',household:'HH-3',family:'Glassbrook',child:'Tavi',ageBand:'4–5 years',slot:'11:20am to midday',received:'26 Nov 2026',placement:'Kindergarten group 4',stage:'trial-invited',events:['trial']},
   {id:'ADM-104',household:'HH-4',family:'Brackenmere',child:'Iona',ageBand:'2–3 years',slot:'9:00 to 9:40am',received:'21 Nov 2026',placement:'Kindergarten group 2',stage:'offered',events:['offer']},
   {id:'ADM-105',household:'HH-5',family:'Mossflight',child:'Finlo',ageBand:'1–2 years',slot:'8:15 to 8:55am',received:'18 Nov 2026',placement:'Kindergarten group 1',stage:'terms-received',events:['offer','receive-terms']},
   {id:'ADM-106',household:'HH-1',family:'Marshlark',child:'Lumi',ageBand:'4–5 years',slot:'11:20am to midday',received:'2 Dec 2026',placement:'Kindergarten group 4',stage:'waiting',events:['wait']},
 ];
-type DetailEdit = Pick<Applicant,'child'|'family'|'ageBand'|'placement'>;
+type DetailEdit = Pick<Applicant,'child'|'family'|'ageBand'|'placement'> & ProfileDetails;
+const maxLength: Record<ProfileKey,number>={dob:10,parentFirst:60,parentLast:60,email:120,secondEmail:120,phone:30,postcode:12,experience:3,weekdays:3};
+function validDate(s:string){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
+  const day=new Date(s+'T00:00:00Z');
+  return !isNaN(day.getTime())&&day.toISOString().slice(0,10)===s&&s<new Date().toISOString().slice(0,10);
+}
+const profileError=(d:ProfileDetails)=>{
+  if(profileKeys.some(k=>d[k]!==undefined&&(typeof d[k]!=='string'||d[k]!.length>maxLength[k])))return 'Check the details and try again.';
+  if(d.dob&&!validDate(d.dob))return 'Enter a valid date of birth in the past.';
+  if([d.email,d.secondEmail].some(v=>v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)))return 'Enter a valid email address.';
+  if(d.phone&&(!/^\+?[()0-9 .-]{7,30}$/.test(d.phone)||d.phone.replace(/\D/g,'').length<7))return 'Enter a phone number using digits, spaces or a country code.';
+  if([d.experience,d.weekdays].some(v=>v&&v!=='yes'&&v!=='no'))return 'Choose Yes, No or Not recorded.';
+  return '';
+};
+function cleanEdit(d:DetailEdit):DetailEdit {
+  return {child:d.child,family:d.family,ageBand:d.ageBand,placement:d.placement,...Object.fromEntries(profileKeys.filter(k=>d[k]!==undefined).map(k=>[k,d[k]]))};
+}
 const storeKey='colourstrings-admissions-example-details-v1';
 const ageBands=[...new Set(seed.map(a=>a.ageBand))].sort();
 const placements=[...new Set(seed.map(a=>a.placement))].sort();
@@ -24,12 +44,12 @@ function validDetails(value:unknown): value is DetailEdit {
   return typeof d.child==='string'&&d.child.trim().length>0&&d.child.length<=40&&
     typeof d.family==='string'&&d.family.trim().length>0&&d.family.length<=40&&
     typeof d.ageBand==='string'&&ageBands.includes(d.ageBand)&&
-    typeof d.placement==='string'&&placements.includes(d.placement);
+    typeof d.placement==='string'&&placements.includes(d.placement)&&!profileError(d);
 }
 function loadEdits(): Record<string,DetailEdit> {
   try {
     const raw:unknown=JSON.parse(sessionStorage.getItem(storeKey)??'{}');
-    return Object.fromEntries(Object.entries(raw as object).filter(([id,value])=>seed.some(app=>app.id===id)&&validDetails(value)));
+    return Object.fromEntries(Object.entries(raw as object).filter(([id,value])=>seed.some(app=>app.id===id)&&validDetails(value)).map(([id,edit])=>[id,cleanEdit(edit as DetailEdit)]));
   } catch { return {}; }
 }
 const savedEdits=loadEdits();
@@ -58,7 +78,7 @@ function updateTop(){
 }
 function closeMenu(){ menuOpen=false;menuView='main';updateTop();focusQuiet(root.querySelector<HTMLElement>('.hd-avatar')); }
 
-let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,child:edit.child,family:edit.family,ageBand:edit.ageBand,placement:edit.placement,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
+let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,...edit,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
 const selected=()=>roster.find(a=>a.id===new URL(location.href).searchParams.get('application'));
 const go=(app?:Applicant)=>{ const url=app?`${base}?application=${app.id}`:base; if (location.pathname+location.search!==url) history.pushState(null,'',url); status='';confirm=undefined;editing=false; render(); focusQuiet(root.querySelector<HTMLElement>('#ad-heading')); window.scrollTo(0,0); };
 const content=(kind:AdmissionMessage, app:Applicant)=> {
@@ -84,8 +104,20 @@ function render(){
   const selectedStage=labels.find(([key])=>key===filter)?.[1];
   const queue=`<div class="ad-filterbar"><section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${filterButtons}</div></section><details class="ad-stage-picker"><summary class="notebtn sec"><span>Stage: ${selectedStage}</span><span class="ad-chevron" aria-hidden="true"></span></summary><div role="group" aria-label="Filter by stage" class="ad-stage-options">${filterButtons}</div></details><p class="ad-count">${count}</p></div><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" aria-labelledby="ad-${key}"><h2 id="ad-${key}">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
   const opts=(values:readonly string[],current:string)=>values.map(value=>`<option${value===current?' selected':''}>${esc(value)}</option>`).join('');
-  const editor=app&&editing?`<form id="ad-edit"><h3>Edit applicant details</h3><p>Changes stay in this tab and are not added to school records.</p><label>First name<input class="field" name="child" value="${esc(app.child)}" maxlength="40" required autocomplete="off"></label><label>Family name<input class="field" name="family" value="${esc(app.family)}" maxlength="40" required autocomplete="off"></label><label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label><p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
-  const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
+  const field=(label:string,name:ProfileKey,type='text',inputmode='')=>`<label>${label}<input class="field" name="${name}" type="${type}"${inputmode?` inputmode="${inputmode}"`:''} value="${esc(app?.[name]??'')}" maxlength="${maxLength[name]}" autocomplete="off"></label>`;
+  const yesNo=(label:string,name:'experience'|'weekdays')=>`<label>${label}<select class="field" name="${name}">${[['','Not recorded'],['yes','Yes'],['no','No']].map(([v,t])=>`<option value="${v}"${(app?.[name]??'')===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  const group=(name:string,body:string)=>`<fieldset class="ad-edit-section"><legend>${name}</legend><div class="ad-edit-fields">${body}</div></fieldset>`;
+  const editor=app&&editing?`<form id="ad-edit" autocomplete="off"><h3>Edit applicant details</h3><p>Changes stay in this tab and are not added to school records.</p>
+    ${group('Child',`<label>First name<input class="field" name="child" value="${esc(app.child)}" maxlength="40" required></label><label>Family name<input class="field" name="family" value="${esc(app.family)}" maxlength="40" required></label><label>Date of birth (DD/MM/YYYY)<input class="field" name="dob" value="${esc((app.dob??'').split('-').reverse().join('/'))}" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY"></label>`)}
+    ${group('Parent or carer',`${field('Contact first name','parentFirst')}${field('Contact family name','parentLast')}${field('Email','email','email')}${field('Phone','phone','tel')}${field('Second email','secondEmail','email')}${field('Postcode','postcode')}`)}
+    ${group('Placement',`<label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label>${yesNo('Previous music experience','experience')}${yesNo('Available on weekdays','weekdays')}`)}
+    <p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
+  const applicantDetails=app&&!editing?()=>{
+    const dob=app.dob?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(app.dob+'T12:00:00Z')):'';
+    const entries:[string,string|undefined][]=[['Date of birth',dob],['Parent or carer',[app.parentFirst,app.parentLast].filter(Boolean).join(' ')],['Email',app.email],['Phone',app.phone],['Second email',app.secondEmail],['Postcode',app.postcode],['Previous music experience',app.experience?(app.experience==='yes'?'Yes':'No'):''],['Available on weekdays',app.weekdays?(app.weekdays==='yes'?'Yes':'No'):'']];
+    return entries.some(([,value])=>value)?`<details class="ad-profile-details"><summary class="notebtn sec">Applicant details</summary><dl>${entries.filter(([,value])=>value).map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value!)}</dd></div>`).join('')}</dl></details>`:'';
+  }:()=>'';
+  const details=app?`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${applicantDetails()}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
   const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Changes stay in this tab. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record action</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
   root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
 }
@@ -154,8 +186,13 @@ root.onsubmit=e=>{
   const app=selected();if(!app||!editing)return;
   const f=new FormData(form);
   const get=(name:string)=>String(f.get(name)??'').trim();
-  const edit={child:get('child'),family:get('family'),ageBand:get('ageBand'),placement:get('placement')};
   const error=(message:string)=>{const node=form.querySelector<HTMLElement>('#ad-edit-error');if(node){node.hidden=false;node.textContent=message;}};
+  const dobText=get('dob');
+  const dobParts=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dobText);
+  if(dobText&&!dobParts){error('Enter the date of birth as DD/MM/YYYY.');return;}
+  const dob=dobParts?`${dobParts[3]}-${dobParts[2]}-${dobParts[1]}`:'';
+  const edit:DetailEdit={child:get('child'),family:get('family'),ageBand:get('ageBand'),placement:get('placement'),...Object.fromEntries(profileKeys.map(k=>[k,get(k)])),dob};
+  const invalid=profileError(edit);if(invalid){error(invalid);return;}
   if(!validDetails(edit)){error('Enter both names and choose an age and class group.');return;}
   try { sessionStorage.setItem(storeKey,JSON.stringify({...savedEdits,[app.id]:edit})); }
   catch { error('Could not save these details in this tab.');return; }

@@ -10,7 +10,7 @@ Choose a stage to see one column, or choose All stages to see the board. On a ph
 
 ## Edit details
 
-Open a card under New enquiries and select Edit details. You can change the names, age group and class group. Select Save details. Edits stay in this tab after a refresh and are not added to school records.
+Open a card under New enquiries and select Edit details. Use Child for the name and date of birth, Parent or carer for contact details, and Placement for the group and availability. The received date and any sibling links are shown separately. To change the application stage, use Next actions. Select Save details. Edits stay in this tab after a refresh and are not added to school records.
 
 ## Move an application through the board
 
