@@ -105,3 +105,9 @@ body:has(.ad-message[open]) { overflow:hidden; }
 @container (max-width:15em) {
   .ad-message-meta div { grid-template-columns:minmax(0,1fr); gap:.15rem; }
 }
+.ad-rollout { max-width:42rem; margin:.85rem 0; }
+.ad-rollout summary { cursor:pointer; min-height:44px; width:fit-content; max-width:100%; padding:.7rem 0; box-sizing:border-box; color:var(--blue-ink); font-weight:650; }
+.ad-rollout summary:focus-visible { outline:2px solid var(--blue-ink); outline-offset:2px; border-radius:5px; }
+.ad-rollout-copy { border-inline-start:2px solid var(--line2); padding-inline-start:.75rem; }
+.ad-placement-check { margin-block:.4rem .65rem; }
+.ad-placement-check p { font-size:.9rem; }

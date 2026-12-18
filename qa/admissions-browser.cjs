@@ -203,6 +203,12 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.ok(palette.contrast>=4.5,`Selected filter text contrast must meet 4.5:1, got ${palette.contrast}`);
    await verifyLayout();await save('selected-filter');
    if(compact) await page.keyboard.press('Escape');
+   if(width===390||width===1440){
+     const assumptions=page.getByText('Rollout assumptions',{exact:true});await assumptions.click();
+     await page.getByText(/working assumptions, not school policy/).waitFor();
+     await page.getByText(/does not change access or permissions/).waitFor();await save('rollout-assumptions');
+     await assumptions.click();
+   }
    await page.getByRole('link',{name:'Open Merrin'}).click();
    const nextCard=heading('Next actions').locator('..');
    const actionGeometry=()=>nextCard.evaluate(el=>[el.getBoundingClientRect().left,el.offsetTop,...Array.from(el.querySelectorAll('[data-action]'),b=>{const r=b.getBoundingClientRect();return [r.left,r.top+scrollY,r.width,r.height];})]);
@@ -211,6 +217,16 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    if(width>=1280)assert.deepEqual(await actionGeometry(),beforeColumns,'Next actions controls stay in place when editing on desktop');
    assert.equal(await page.getByText('Do not enter real applicant details.',{exact:true}).count(),0);
    await page.getByText('Changes stay in this tab and are not added to school records.',{exact:true}).waitFor();
+   if(width===390||width===1440){
+     await page.getByText('Youngest-group check',{exact:true}).click();
+     const result=page.locator('#ad-placement-result'), dob=page.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true});
+     const age=page.locator('#ad-edit select[name=ageBand]'), placement=page.locator('#ad-edit select[name=placement]');
+     const original=[await age.inputValue(),await placement.inputValue()];
+     await dob.fill('31/08/2025');await result.getByText(/Fits the assumed youngest-group criteria/).waitFor();await result.scrollIntoViewIfNeeded();await save('youngest-group-check');
+     await dob.fill('01/09/2025');await result.getByText(/Does not fit these assumed/).waitFor();
+     assert.deepEqual([await age.inputValue(),await placement.inputValue()],original);
+     await dob.fill('12/02/2024');await page.getByText('Youngest-group check',{exact:true}).click();
+   }
    await page.getByLabel('First name',{exact:true}).fill('  ');await button('Save details').click();
    await page.getByRole('alert').filter({hasText:'Enter both names'}).waitFor();
    await page.getByLabel('First name',{exact:true}).fill('Merrinella');
