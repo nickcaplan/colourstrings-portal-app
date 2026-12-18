@@ -21,14 +21,14 @@ const labelOf = (sel: HTMLSelectElement): string => {
   return "Choose";
 };
 
-// Wrapping trigger for Finance selects: the native closed box ellipsises long options, so a
+// Wrapping trigger for Finance and opt-in selects: the native closed box ellipsises long options, so a
 // button with the same look shows the full value and opens the same styled list. The select stays
 // in the page (visually hidden) as the value holder; forms and change handlers are untouched.
 const triggerOf = new WeakMap<HTMLSelectElement, HTMLButtonElement>();
 const triggerLabel = new WeakMap<HTMLSelectElement, string>();
 
 function addTrigger(sel: HTMLSelectElement): void {
-  if (triggerOf.has(sel) || sel.multiple || !sel.closest(".pr-shell")) return;
+  if (triggerOf.has(sel) || sel.multiple || (!sel.closest(".pr-shell") && !sel.hasAttribute("data-wrapping-select"))) return;
   const b = document.createElement("button");
   b.type = "button";
   const sectionPicker = sel.matches(".pr-section-picker select");
@@ -243,7 +243,7 @@ export function installDropdowns(): void {
   scan(document);
   refreshFinanceTrigger();
   new MutationObserver((records) => {
-    for (const r of records) r.addedNodes.forEach((n) => { if (n instanceof HTMLElement && n.closest(".pr-shell")) scan(n); else if (n instanceof HTMLElement) n.querySelectorAll(".pr-shell select").forEach(sel => addTrigger(sel as HTMLSelectElement)); });
+    for (const r of records) r.addedNodes.forEach((n) => { if (n instanceof HTMLElement && (n.closest(".pr-shell") || n.matches("select[data-wrapping-select]"))) scan(n); else if (n instanceof HTMLElement) n.querySelectorAll(".pr-shell select, select[data-wrapping-select]").forEach(sel => addTrigger(sel as HTMLSelectElement)); });
     refreshFinanceTrigger();
   }).observe(document.documentElement, { subtree: true, childList: true });
 }
