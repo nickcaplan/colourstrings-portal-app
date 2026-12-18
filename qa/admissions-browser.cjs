@@ -204,7 +204,10 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await verifyLayout();await save('selected-filter');
    if(compact) await page.keyboard.press('Escape');
    await page.getByRole('link',{name:'Open Merrin'}).click();
+   const nextCard=heading('Next actions').locator('..');
+   const beforeColumns=await nextCard.evaluate(el=>[el.getBoundingClientRect().left,el.offsetTop]);
    await button('Edit details').click();
+   if(width>=1280)assert.deepEqual(await nextCard.evaluate(el=>[el.getBoundingClientRect().left,el.offsetTop]),beforeColumns,'Next actions stays in place when editing on desktop');
    assert.equal(await page.getByText('Do not enter real applicant details.',{exact:true}).count(),0);
    await page.getByText('Changes stay in this tab and are not added to school records.',{exact:true}).waitFor();
    await page.getByLabel('First name',{exact:true}).fill('  ');await button('Save details').click();

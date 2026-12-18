@@ -61,7 +61,7 @@
 .ad-profile-details { margin:.55rem 0; }
 .ad-profile-details dt { font-weight:700; }
 .ad-profile-details dd { margin:0 0 .4rem; overflow-wrap:anywhere; }
-.ad-detail:has(#ad-edit) { grid-template-columns:minmax(0,1fr); max-width:42rem; }
+.ad-edit-fields label:has(input[type=email]) { grid-column:1 / -1; }
 @media(max-width:38rem) { .ad-edit-fields { grid-template-columns:minmax(0,1fr); } }
 
 .ad-sibling-editor { margin:.9rem 0; }
