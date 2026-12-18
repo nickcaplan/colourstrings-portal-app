@@ -10,7 +10,7 @@ Choose a stage to see one column, or choose All stages to see the board. On a ph
 
 ## Edit details
 
-Open a card under New enquiries and select Edit details. You can change the names, age group and class group. Select Save details. Edits stay in this tab after a refresh and are not added to school records.
+Open a card under New enquiries and select Edit details. Use Child for the name and date of birth, Parent or carer for contact details, and Placement for the group and availability. The received date is shown separately. Open Edit sibling links to select or clear an existing applicant, then save. The link appears on both applications. Each application keeps its own stage. To change the application stage, use Next actions. Select Save details. If you go back within Admissions before saving, choose Resume editing on that application. Unsaved edits are lost if you leave or reload the page. Saved edits stay in this tab after a refresh and are not added to school records.
 
 ## Move an application through the board
 
