@@ -5,7 +5,7 @@ Write findings on the PR, marked serious or minor. Say what was not checked.
 1. Bugs and regressions: does it do what was asked? Check each requirement as present, missing or unchecked.
 2. Rules in `AGENTS.md`: register flow, edit window, cancel scope, email never sent, "individual" wording.
 3. Data and security: no real data, no secrets, nothing that widens who can see or edit a register.
-4. Layout: phone, tablet and desktop. Sideways scroll, wrapping, uneven spacing, whitespace, consistency of repeated elements.
+4. Layout: phone, tablet and desktop. Sideways scroll, wrapping, uneven spacing, whitespace, consistency of repeated elements. For a list change, compare the same populated view at the top at 320px and 390px and report complete records visible before and after. Do not trade legibility, necessary status or amounts, focus visibility or 44px touch targets for a higher count. Check both themes and 200% text.
 5. States: empty, partly filled, full, error, loading. Buttons do not change size.
 6. Accessibility: contrast, labels, keyboard use, tap targets.
 7. Tests: new behaviour is covered. No fixed waits.
