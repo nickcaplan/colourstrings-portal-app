@@ -230,6 +230,9 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await birthField.getAttribute('aria-describedby'),'ad-edit-error');
    await page.getByText('Save or cancel your edits to use Next actions.',{exact:true}).waitFor();
    assert.equal(await button('Preview Trial invitation').isDisabled(),true);
+   assert.equal(await button('Back to applications').isDisabled(),true);
+   assert.equal(await page.getByRole('link',{name:'Lumi Marshlark',exact:true}).count(),0);
+   await page.getByText('Save or cancel before leaving this application.',{exact:true}).waitFor();
    await birthField.fill(details[0][1]);assert.equal(await birthField.getAttribute('aria-invalid'),null);
    const siblingEditor=page.getByText('Edit sibling links',{exact:true});
    await siblingEditor.click();
