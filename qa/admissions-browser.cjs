@@ -210,11 +210,53 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await assumptions.click();
    }
    await page.getByRole('link',{name:'Open Merrin'}).click();
-   const nextCard=heading('Next actions').locator('..');
-   const actionGeometry=()=>nextCard.evaluate(el=>[el.getBoundingClientRect().left,el.offsetTop,...Array.from(el.querySelectorAll('[data-action]'),b=>{const r=b.getBoundingClientRect();return [r.left,r.top+scrollY,r.width,r.height];})]);
-   const beforeColumns=await actionGeometry();
    await button('Edit details').click();
-   if(width>=1280)assert.deepEqual(await actionGeometry(),beforeColumns,'Next actions controls stay in place when editing on desktop');
+   const saveDetails=()=>page.locator('#ad-edit button[type=submit]');
+   assert.equal(await page.locator('.ad-workflow').locator('[data-action]').count(),0);
+   assert.equal(await page.locator('#ad-edit').locator('.ad-workflow').count(),0);
+   assert.equal(await page.locator('.ad-editor-shell ul').count(),0,'Family picker uses no bullets');
+   if(width>=1280){
+     const firstView=await page.locator('#ad-edit').evaluate(form=>Array.from(form.querySelectorAll('.ad-edit-fields input,.ad-edit-fields .dd-trigger'), e=>e.getBoundingClientRect().bottom));
+     assert.equal(firstView.length,13);assert.ok(firstView.every(bottom=>bottom<=720),'All 13 fields visible at 720px high');
+     assert.ok((await saveDetails().boundingBox()).y+44<=800,'Save visible at 800px high');
+   }
+   await save('editor-landing');
+   if(width===390||width===1440){
+     const row=page.getByRole('region',{name:'Family applications'}), merrin=row.getByRole('button',{name:/Merrin Marshlark/}), lumi=row.getByRole('button',{name:/Lumi Marshlark/});
+     const contact=page.getByLabel('Contact first name',{exact:true});
+     const goLumi=async()=>{await lumi.focus();await lumi.press('Enter');await heading('Lumi Marshlark').waitFor();assert.equal(await focused(lumi),true);};
+     await contact.fill('Merrin draft');
+     await page.goBack();await heading('Admissions').waitFor();await page.getByRole('link',{name:'Open Merrin'}).click();await button('Resume editing').click();
+     assert.equal(await contact.inputValue(),'Merrin draft','Native Back preserves the draft');
+     await goLumi();
+     await merrin.getByText('Draft',{exact:true}).waitFor();
+     assert.equal(await contact.inputValue(),'');assert.match(await saveDetails().innerText(),/Save Lumi/);
+     await save('editor-sibling');
+     assert.equal(await page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Inactive sibling draft guards document exit');
+     const classTrigger=page.getByRole('button',{name:/^Class group: Kindergarten group 4$/});
+     await classTrigger.focus();await classTrigger.press('ArrowDown');
+     const dropdown=page.getByRole('dialog',{name:'Class group'});await dropdown.waitFor();
+     await dropdown.getByRole('option',{name:/Kindergarten group 4/}).waitFor();await save('editor-dropdown');
+     await page.keyboard.press('Escape');assert.equal(await focused(classTrigger),true);
+     if(width===390&&colorScheme==='dark'){
+       await page.setViewportSize({width:320,height:640});
+       await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Sibling edit reflows with 200% text');
+       await merrin.click();
+       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Original edit reflows with 200% text');
+       await saveDetails().scrollIntoViewIfNeeded();assert.ok(await saveDetails().isVisible());
+       await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});await goLumi();
+     }
+     await contact.fill('Lumi draft');await merrin.click();assert.equal(await contact.inputValue(),'Merrin draft');
+     await lumi.getByText('Draft',{exact:true}).waitFor();await goLumi();assert.equal(await contact.inputValue(),'Lumi draft');
+     await button('Cancel edit').click();await heading('Lumi Marshlark').waitFor();
+     await page.getByRole('link',{name:'Merrin Marshlark',exact:true}).click();await button('Resume editing').click();
+     assert.equal(await contact.inputValue(),'Merrin draft');
+     await goLumi();assert.equal(await contact.inputValue(),'');await saveDetails().click();
+     await page.getByRole('link',{name:'Merrin Marshlark',exact:true}).click();await button('Resume editing').click();
+     assert.equal(await contact.inputValue(),'Merrin draft','Saving Lumi does not clear Merrin’s draft');
+     await contact.fill('Rowena');
+   }
    assert.equal(await page.getByText('Do not enter real applicant details.',{exact:true}).count(),0);
    await page.getByText('Changes stay in this tab and are not added to school records.',{exact:true}).waitFor();
    if(width===390||width===1440){
@@ -227,29 +269,27 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      assert.deepEqual([await age.inputValue(),await placement.inputValue()],original);
      await dob.fill('12/02/2024');await page.getByText('Youngest-group check',{exact:true}).click();
    }
-   await page.getByLabel('First name',{exact:true}).fill('  ');await button('Save details').click();
+   await page.getByLabel('First name',{exact:true}).fill('  ');await saveDetails().click();
    await page.getByRole('alert').filter({hasText:'Enter both names'}).waitFor();
    await page.getByLabel('First name',{exact:true}).fill('Merrinella');
    await page.getByLabel('Family name',{exact:true}).fill('Cinderfern');
    const form=page.locator('#ad-edit');
-   const details=[['Date of birth (DD/MM/YYYY)','05/04/2024'],['Contact first name','Carys'],['Contact family name','Cinderfern'],['Email','carys.cinderfern@example.com'],['Phone','07700 900765'],['Second email','cinderfern@example.com'],['Postcode','KT1 1AA']];
+   const details=[['Date of birth (DD/MM/YYYY)','05/04/2024'],['Contact first name','Carys'],['Contact family name','Cinderfern'],['Email','carys.cinderfern@example.com'],['Phone','07700 900765'],['Second email (optional)','cinderfern@example.com'],['Postcode','KT1 1AA']];
    assert.equal(await form.getByRole('group',{name:'Child',exact:true}).count(),1);
    assert.equal(await form.getByRole('group',{name:'Parent or carer',exact:true}).count(),1);
    assert.equal(await form.getByRole('group',{name:'Placement',exact:true}).count(),1);
    assert.equal(await form.getByLabel(/Received|Status|Gender|Priority/).count(),0);
    for(const [label,value] of details)await form.getByLabel(label,{exact:true}).fill(value);
-   await form.getByLabel('Previous music experience').selectOption('yes');
-   await form.getByLabel('Available on weekdays').selectOption('no');
-   await form.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true}).fill('01/12/2099');await button('Save details').click();
+   await form.locator('select[name=experience]').selectOption('yes');
+   await form.locator('select[name=weekdays]').selectOption('no');
+   await form.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true}).fill('01/12/2099');await saveDetails().click();
    await form.getByRole('alert').filter({hasText:'Enter a valid date of birth in the past.'}).waitFor();
    const birthField=form.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true});
    assert.equal(await birthField.getAttribute('aria-invalid'),'true');assert.equal(await focused(birthField),true);
    assert.equal(await birthField.getAttribute('aria-describedby'),'ad-edit-error');
-   await page.getByText('Save or cancel your edits to use Next actions.',{exact:true}).waitFor();
-   assert.equal(await button('Preview Trial invitation').isDisabled(),true);
-   assert.equal(await button('Back to applications').isDisabled(),true);
+   await page.getByText('Save or cancel this edit to use next actions.',{exact:true}).waitFor();
+   assert.equal(await button('Preview Trial invitation').count(),0);
    assert.equal(await page.getByRole('link',{name:'Lumi Marshlark',exact:true}).count(),0);
-   await page.getByText('Save or cancel before leaving this application.',{exact:true}).waitFor();
    await birthField.fill(details[0][1]);assert.equal(await birthField.getAttribute('aria-invalid'),null);
    const siblingEditor=page.getByText('Edit sibling links',{exact:true});
    await siblingEditor.click();
@@ -270,7 +310,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
        assert.equal(promptType,'beforeunload','Chromium presents the native dirty-page warning');
        assert.equal(await form.getByLabel('Contact first name',{exact:true}).inputValue(),'Carys');
      }
-     await page.goBack();await heading('Admissions').waitFor();
+     await page.getByRole('link',{name:'Back to applications',exact:true}).click();await heading('Admissions').waitFor();
      await page.getByRole('link',{name:'Open Merrin'}).click();await button('Resume editing').click();
      assert.equal(await form.getByLabel('Contact first name',{exact:true}).inputValue(),'Carys');
      await siblingEditor.click();assert.equal(await hollin.isChecked(),true);
@@ -282,11 +322,11 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await form.getByRole('group',{name:'Parent or carer',exact:true}).scrollIntoViewIfNeeded();await save('profile-contact');
    await avatar.click();await item('Profile').click();await page.keyboard.press('Escape');
    assert.equal(await page.getByLabel('Family name',{exact:true}).inputValue(),'Cinderfern','Header must not clear dirty edits');
-   await page.getByLabel('Age group').selectOption('3–4 years');
-   await page.getByLabel('Class group').selectOption('Kindergarten group 3');
+   await page.locator('#ad-edit select[name=ageBand]').selectOption('3–4 years');
+   await page.locator('#ad-edit select[name=placement]').selectOption('Kindergarten group 3');
    assert.equal(await page.getByRole('alert').filter({hasText:'Enter both names'}).count(),0);
    await verifyLayout();await save('edit');
-   await button('Save details').click();await heading('Merrinella Cinderfern').waitFor();
+   await saveDetails().click();await heading('Merrinella Cinderfern').waitFor();
    await page.getByRole('status').filter({hasText:'Details saved in this tab only.'}).waitFor();
    assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Save clears the exit guard');
    await page.reload();await heading('Merrinella Cinderfern').waitFor();
@@ -297,7 +337,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await linked('Lumi Marshlark').count(),0,'No transitive family match');
    await button('Edit details').click();await siblingEditor.click();
    await page.getByRole('checkbox',{name:/Merrinella Cinderfern ADM-101/}).uncheck();
-   await button('Save details').click();
+   await saveDetails().click();
    await heading('Hollin Copperfern').waitFor();assert.equal(await linked('Merrinella Cinderfern').count(),0);
    await page.goto(canonical+'/explore/admissions/?application=ADM-101');await heading('Merrinella Cinderfern').waitFor();
    assert.equal(await linked('Hollin Copperfern').count(),0);await linked('Lumi Marshlark').waitFor();
@@ -305,8 +345,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    for(const text of ['5 Apr 2024','Carys Cinderfern','carys.cinderfern@example.com','07700 900765','cinderfern@example.com','KT1 1AA'])await page.getByText(text,{exact:true}).waitFor();
    await button('Edit details').click();
    for(const [label,value] of details)assert.equal(await page.locator('#ad-edit').getByLabel(label,{exact:true}).inputValue(),value);
-   assert.equal(await page.getByLabel('Previous music experience').inputValue(),'yes');
-   assert.equal(await page.getByLabel('Available on weekdays').inputValue(),'no');
+   assert.equal(await page.locator('#ad-edit select[name=experience]').inputValue(),'yes');
+   assert.equal(await page.locator('#ad-edit select[name=weekdays]').inputValue(),'no');
    await page.getByLabel('Contact first name').fill('Not saved');await siblingEditor.click();await lumi.uncheck();await button('Cancel edit').click();await linked('Lumi Marshlark').waitFor();
    await page.getByText('Applicant details',{exact:true}).click();await page.getByText('Carys Cinderfern',{exact:true}).waitFor();
    await page.getByText('3–4 years · Kindergarten group 3 · Kingston',{exact:true}).waitFor();
