@@ -193,7 +193,7 @@ const content=(kind:AdmissionMessage, app:Applicant)=> {
   switch(kind){
     case 'trial': return [greet,`We would like to invite ${app.child} to a free kindergarten trial at our Kingston centre.`,`${app.placement}, Saturday 16 January 2027, ${app.slot}.`,'Please reply to confirm if you can attend.'];
     case 'offer': return [greet,`We would like to offer ${app.child} a place in ${app.placement.toLowerCase()} at Kingston. The place starts on Saturday 23 January 2027, ${app.slot}. Please read and sign the terms to accept.`, 'An approved terms link would appear here.', 'Once we have the signed terms, Finance can follow up about the acceptance deposit and tuition invoice.'];
-    case 'terms': return [greet,'Please review and sign the school terms for the place offered. We will record the signed terms separately from your offer.','An approved terms link would appear here.'];
+    case 'terms': return [greet,`Please review and sign the school terms for ${app.child} ${app.family}’s place at Kingston.`,'An approved terms link would appear here.'];
   }
 };
 const seededTimes:Record<string,string[]>={
@@ -249,7 +249,7 @@ function render(){
   const workflow=app?`<aside class="${editing?'ad-workflow':'card ad-card'}" aria-label="Application workflow">${editing?`<h2>Application workflow</h2><dl><div><dt>Received</dt><dd>${app.received}</dd></div><div><dt>Centre</dt><dd>Kingston</dd></div></dl>`:''}<h${editing?'3':'2'}>Next actions</h${editing?'3':'2'}>${editing?'<p>Save or cancel this edit to use next actions.</p>':`${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${actionLabel(a)}</button>`).join('')}</div>`:'<p>No further actions.</p>'}`}</aside>`:'';
   const details=app?(editing?`${picker}<div class="ad-edit-layout">${editor}${workflow}</div>`:`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><div class="ad-linked-family">${siblings.map(s=>`<div><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> <span>${stageName[s.stage]}</span>${drafts.has(s.id)?'<span class="ad-draft">Draft</span>':''}</div>`).join('')}</div>`:''}${applicantDetails()}<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button></section><div class="ad-profile-side">${workflow}${audit}</div></div>`):'';
   const reviewApp=moveId?roster.find(a=>a.id===moveId):app;
-  const dialogFooter=(buttons:string,withActor:boolean)=>`<footer class="ad-message-footer">${withActor?`<label class="ad-actor-label"><span>Acting as <small>(example staff)</small></span><select class="field" id="ad-actor">${Object.entries(staffExamples).map(([key,name])=>`<option value="${key}"${activeActor===key?' selected':''}>${name}</option>`).join('')}</select></label>`:''}<p id="ad-message-local">${boardNotice}</p><p id="ad-review-error" role="alert" hidden></p><div class="ad-message-buttons">${buttons}</div></footer>`;
+  const dialogFooter=(buttons:string,withActor:boolean)=>`<footer class="ad-message-footer">${withActor?`<fieldset class="ad-actor-group"><legend>Acting as <small>(example staff)</small></legend><div class="ad-actor-options">${Object.entries(staffExamples).map(([key,name])=>`<label class="ad-actor-choice"><input type="radio" name="ad-actor" value="${key}"${activeActor===key?' checked':''}><span>${name}</span></label>`).join('')}</div></fieldset>`:''}<p id="ad-message-local">${boardNotice}</p><p id="ad-review-error" role="alert" hidden></p><div class="ad-message-buttons">${buttons}</div></footer>`;
   const cancelButton='<button class="notebtn sec" type="button" data-cancel>Cancel</button>';
   let preview='';
   if(reviewApp&&(moveId||confirm)){
@@ -291,7 +291,7 @@ function commitAction(app:Applicant,action:AdmissionAction){
     if(field){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','ad-reason-error');field.focus();}
     return;
   }
-  const proposedActor=root.querySelector<HTMLSelectElement>('#ad-actor')?.value;
+  const proposedActor=root.querySelector<HTMLInputElement>('input[name=ad-actor]:checked')?.value;
   if(!knownActor(proposedActor))return;
   const entry:AuditEntry={at:new Date().toISOString(),actor:proposedActor,action,...(reason?{reason}:{}),...(messages.has(action)?{recipient:app.email,subject:actionName[action],body:content(action as AdmissionMessage,app)}:{})};
   const state=applyAdmissionAction(app,action),entries=[...(activity.get(app.id)?.entries??[]),entry];

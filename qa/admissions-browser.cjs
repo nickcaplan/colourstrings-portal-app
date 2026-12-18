@@ -35,6 +35,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    const save=async label=>{if(shots){mkdirSync(shots,{recursive:true});await page.screenshot({path:resolve(shots,`admissions-${label}-${width}-${colorScheme}.png`)});}};
    const button=(name)=>page.getByRole('button',{name,exact:true});
    const heading=(name)=>page.getByRole('heading',{name,exact:true});
+   const actor=(name)=>page.getByRole('radio',{name,exact:true});
    const compact = width < 600;
    const picker=page.locator('.ad-stage-picker');
    const trigger=picker.locator('summary');
@@ -400,6 +401,18 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    else assert.ok(dialogRect.x>0&&dialogRect.y>0&&dialogRect.w<dialogRect.innerW&&dialogRect.h<dialogRect.innerH);
    assert.equal(await page.locator('#ad-review-title').evaluate(el=>el===document.activeElement),true);
    assert.match(await page.locator('.ad-review').innerText(),/11:20am to midday/);await verifyLayout();await save('trial');
+   const actorSizes=()=>page.locator('.ad-actor-choice').evaluateAll(choices=>choices.map(choice=>{
+     const rect=choice.getBoundingClientRect(),text=choice.querySelector('span'),label=text.getBoundingClientRect(),input=choice.querySelector('input').getBoundingClientRect();
+     return {width:rect.width,height:rect.height,readable:label.top>=rect.top&&label.bottom<=rect.bottom&&label.right<=rect.right&&label.left>=input.right&&text.scrollWidth<=text.clientWidth};
+   }));
+   const beforeActors=await actorSizes();assert.ok(beforeActors.every(a=>a.readable&&a.height>=44));
+   if(width>=1280){
+     await actor('Rowan Valefern').focus();await page.keyboard.press('ArrowRight');assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     assert.deepEqual(await actorSizes(),beforeActors);await save('actor-desktop');
+   }else{
+     await page.locator('.ad-actor-choice').last().tap();assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     assert.deepEqual(await actorSizes(),beforeActors);
+   }
    await button('Cancel').click();assert.equal(await button('Send trial invitation email').evaluate(el=>el===document.activeElement),true);
    await button('Send trial invitation email').click();await page.keyboard.press('Escape');
    assert.equal(await trialDialog.count(),0);assert.equal(await button('Send trial invitation email').evaluate(el=>el===document.activeElement),true);
@@ -418,12 +431,19 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      const first=await getLayout();assert.ok(first.height>0&&first.scrolls&&first.record<=0,'The whole message scrolls; Record starts after the body');
      await trialDialog.locator('dl').scrollIntoViewIfNeeded();
      await tail.scrollIntoViewIfNeeded();assert.ok((await getLayout()).tail>0,'The end of the message can be read by scrolling');
-     await trialDialog.getByRole('button',{name:'Send email',exact:true}).scrollIntoViewIfNeeded();assert.ok((await getLayout()).record>0,'Record remains reachable after the body');
+     await trialDialog.getByRole('button',{name:'Send email',exact:true}).scrollIntoViewIfNeeded();assert.ok((await getLayout()).record>0,'Send remains reachable after the body');
+     await page.setViewportSize({width:320,height:568});
+     const largeActors=await actorSizes();assert.ok(largeActors.every(a=>a.readable&&a.height>=44));
+     await actor('Rowan Valefern').focus();await page.keyboard.press('ArrowDown');assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     assert.deepEqual(await actorSizes(),largeActors);await page.locator('.ad-actor-group').scrollIntoViewIfNeeded();await save('actor-enlarged');
+     await page.locator('.ad-actor-choice').first().tap();assert.equal(await actor('Rowan Valefern').isChecked(),true);
+     assert.deepEqual(await actorSizes(),largeActors);await save('actor-enlarged-rowan');
      await page.keyboard.press('Escape');assert.equal(await trialDialog.count(),0);
      await action('Send trial invitation email');await action('Record trial attended');
      const checkLargeHeader=async (label,subject)=>{
        await button(label).click();const dialog=page.getByRole('dialog',{name:'Review email',exact:true});
        assert.deepEqual(await metaStacks(dialog),[true,true]);assert.equal(await dialog.locator('dd').last().innerText(),subject);
+       if(subject==='Terms and conditions')assert.match(await dialog.locator('.ad-message-body').innerText(),/Lumi Marshlark/);
        const recipient=dialog.locator('dd').first();
        assert.equal(await recipient.evaluate(value=>{
          value.textContent='LongRecipientWithoutAnyBreakOpportunity'.repeat(3);
@@ -438,7 +458,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    }
    if(!(width===390&&colorScheme==='dark')){
      await action('Send trial invitation email');await action('Record trial attended');await action('Send offer email');
-     await button('Send terms email').click();await heading('Review email').waitFor();await save('terms');await button('Send email').click();
+     await button('Send terms email').click();await heading('Review email').waitFor();assert.match(await page.locator('.ad-message-body').innerText(),/Lumi Marshlark/);await save('terms');await button('Send email').click();
    }
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
@@ -465,8 +485,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    const confirmWithdrawal=withdrawal.getByRole('button',{name:'Withdraw application'});
    await confirmWithdrawal.click();await withdrawal.getByRole('alert').filter({hasText:'Enter a reason'}).waitFor();
    assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1);
-   assert.equal(await withdrawal.getByLabel(/Acting as/).inputValue(),'rowan');
-   await withdrawal.getByLabel(/Acting as/).selectOption('indra');
+   assert.equal(await actor('Rowan Valefern').isChecked(),true);
+   await actor('Indra Amberwick').check();
    await withdrawal.getByLabel('Reason').fill('Family asked to withdraw.');await save('withdraw');await confirmWithdrawal.click();
    const closedCard=page.locator('[data-lane=closed] [data-card=ADM-101]');
    await closedCard.getByText('Withdrawn',{exact:true}).waitFor();await closedCard.getByRole('link').click();
@@ -497,8 +517,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await page.getByLabel('Email',{exact:true}).fill('family.changed@example.test');await saveDetails().click();
      await page.getByRole('link',{name:'Back to applications'}).click();
      await button('Move Hollin').click();await page.getByRole('dialog').getByRole('button',{name:/Send trial invitation email/}).click();
-     assert.equal(await page.getByLabel(/Acting as/).inputValue(),'indra');
-     await page.getByLabel(/Acting as/).selectOption('rowan');await button('Send email').click();
+     assert.equal(await actor('Indra Amberwick').isChecked(),true);
+     await actor('Rowan Valefern').check();await button('Send email').click();
      const trial=page.locator('[data-lane=trial] [data-card=ADM-102]');
      await trial.getByText('Trial invited',{exact:true}).waitFor();await trial.getByRole('link').click();
      await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
