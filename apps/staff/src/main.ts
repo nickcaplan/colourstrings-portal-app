@@ -121,7 +121,7 @@ function addPersonCard(): string {
     <p id="localPersonError" class="alertrow" role="alert" tabindex="-1" hidden></p>
     <div class="local-person-actions"><button class="bigbtn" type="submit">${addPerson === "pupil" ? "Save pupil" : "Save teacher"}</button><button class="notebtn sec" type="button" data-act="localpersoncancel">Cancel</button></div>
     </form>` : `<div class="local-person-actions"><button class="notebtn sec" type="button" data-act="localpersonopen" data-kind="pupil">Add pupil</button><button class="notebtn sec" type="button" data-act="localpersonopen" data-kind="teacher">Add teacher</button></div>`;
-  return `<section class="local-person-panel" aria-label="Add records"><p class="ghost">Use invented names only. Changes stay in this browser.</p>${personSaved ? `<p class="alertrow ok" id="localPersonSaved" role="status" tabindex="-1">${esc(personSaved)}</p>` : ""}${form}</section>`;
+  return `<section class="local-person-panel" aria-label="Add records"><p class="ghost">Changes stay in this browser and are not added to school records.</p>${personSaved ? `<p class="alertrow ok" id="localPersonSaved" role="status" tabindex="-1">${esc(personSaved)}</p>` : ""}${form}</section>`;
 }
 function peopleCard(): string {
   const row = (r: StaffRoleRow): string => {
