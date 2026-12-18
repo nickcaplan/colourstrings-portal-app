@@ -288,7 +288,7 @@ try {
   await f.getByRole('button',{name:'Prepare reminder'}).press('Enter');
   assert.equal(await f.evaluate(()=>document.activeElement.id),'pr-reminder');
   assert.match(await f.getByLabel('Message',{exact:true}).inputValue(),/£108.00.*EX-104/);
-  assert.equal(await f.getByRole('button',{name:'Simulate reminder'}).isDisabled(),true);
+  assert.equal(await f.getByRole('button',{name:'Record reminder in this browser'}).isDisabled(),true);
   const pdfPromise=f.waitForEvent('download');await f.getByRole('link',{name:'Invoice PDF'}).click();const invoice=await pdfPromise;
   assert.equal(invoice.suggestedFilename(),'EX-104-invoice.pdf');
   const invoiceText=execFileSync('pdftotext',['-layout',await invoice.path(),'-'],{encoding:'utf8'});
@@ -306,11 +306,11 @@ try {
   await f.reload(); await openFinanceSection(f,'Payment reminders');
   assert.equal(await f.getByLabel('Subject',{exact:true}).inputValue(),'Example private draft');
   assert.equal(await f.getByLabel('Attach invoice EX-104').isChecked(),false);
-  await f.getByRole('button',{name:'Simulate reminder'}).press('Enter');
+  await f.getByRole('button',{name:'Record reminder in this browser'}).press('Enter');
   assert.equal(await f.evaluate(()=>document.activeElement.id),'pr-confirm');
   assert.match(await f.locator('.pr-history').innerText(),/Example private draft[\s\S]*To: Casey[\s\S]*No attachment/);
-  assert.equal(await f.getByText('Simulation recorded. No email sent.').isVisible(),true);
-  assert.equal(await f.getByRole('button',{name:'Simulate reminder'}).count(),0);
+  assert.equal(await f.getByText('Reminder recorded in this browser. Nothing was sent.').isVisible(),true);
+  assert.equal(await f.getByRole('button',{name:'Record reminder in this browser'}).count(),0);
   await openFinanceSection(f,'Deposits');
   assert.equal(await f.locator('#pr-dep-rows .pr-card').count(),4);
   await f.getByRole('button',{name:'Refunds only',exact:true}).click();
@@ -420,7 +420,7 @@ try {
   await t.getByRole('menuitem',{name:'Take a tour',exact:true}).click();await t.locator('.tour-card').waitFor();
   // An input event can fire without a click; the reminder's own writer must still reject it.
   await t.locator('#pr-subject').evaluate(el=>{el.value='Must not persist';el.dispatchEvent(new Event('input',{bubbles:true}));});
-  await t.getByRole('button',{name:'Simulate reminder'}).press('Enter');
+  await t.getByRole('button',{name:'Record reminder in this browser'}).press('Enter');
   assert.equal(await t.locator('.pr-history').count(),0);
   assert.equal(await t.locator('.tour-note').isVisible(),true);
   await openFinanceSection(t,'Staff invoices');

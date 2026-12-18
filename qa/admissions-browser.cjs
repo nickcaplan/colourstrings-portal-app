@@ -118,7 +118,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
     assert.equal(await trigger.evaluate(el=>el===document.activeElement),true);
     await big.evaluate(el=>el.remove());
    };
-   const action=async name=>{await button(name).click();await button('Record in this example').click();};
+   const action=async name=>{await button(name).click();await button('Record action').click();};
    await page.goto(canonical+'/explore/');
    await page.getByRole('link',{name:'Admissions',exact:true}).click();await heading('Admissions').waitFor();
    assert.equal(await page.locator('.ad-lane').count(),6);
@@ -171,7 +171,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await avatar.click();await item('User guide').click();await heading('Admissions guide').waitFor();
    await heading('Profile, guide and switch view').waitFor();
    assert.equal(await avatar.isVisible(),true);await save('guide');
-   await page.getByText(/Edits stay in this browser tab after a refresh/).waitFor();
+   await page.getByText(/Edits stay in this tab after a refresh/).waitFor();
    await page.getByRole('link',{name:'Back to Admissions'}).click();await heading('Admissions').waitFor();
    const existingLocalKeys=await page.evaluate(()=>Object.keys(localStorage).sort());
    if(compact){
@@ -205,6 +205,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    if(compact) await page.keyboard.press('Escape');
    await page.getByRole('link',{name:'Open Merrin'}).click();
    await button('Edit details').click();
+   assert.equal(await page.getByText('Do not enter real applicant details.',{exact:true}).count(),0);
+   await page.getByText('Changes stay in this tab and are not added to school records.',{exact:true}).waitFor();
    await page.getByLabel('First name').fill('  ');await button('Save details').click();
    await page.getByRole('alert').filter({hasText:'Enter both names'}).waitFor();
    await page.getByLabel('First name').fill('Merrinella');
@@ -229,7 +231,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.match(await page.locator('.ad-review').innerText(),/11:20am to midday/);await verifyLayout();await save('trial');
    await button('Cancel').click();assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
    await action('Preview Trial invitation');await action('Record trial attended');await action('Preview Offer of a place');
-   await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record in this example').click();
+   await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record action').click();
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
    await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
