@@ -300,9 +300,17 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.evaluate(()=>Object.values(localStorage).some(value=>value.includes('Cinderfern'))),false);
    await page.getByRole('link',{name:'Lumi Marshlark'}).click();await heading('Lumi Marshlark').waitFor();
    await button('Preview Trial invitation').click();await heading('Message preview').waitFor();
+   const trialDialog=page.getByRole('dialog',{name:'Message preview',exact:true});
+   const dialogRect=await trialDialog.evaluate(d=>{const r=d.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,innerW:innerWidth,innerH:innerHeight};});
+   assert.match(await trialDialog.locator('dl').innerText(),/To:[\s\S]+Subject:[\s\S]+Trial invitation/);
+   assert.match(await trialDialog.locator('.ad-message-footer').innerText(),/Nothing is sent, charged or added to school records/);
+   if(width<=390)assert.deepEqual([dialogRect.x,dialogRect.y,dialogRect.w,dialogRect.h],[0,0,dialogRect.innerW,dialogRect.innerH]);
+   else assert.ok(dialogRect.x>0&&dialogRect.y>0&&dialogRect.w<dialogRect.innerW&&dialogRect.h<dialogRect.innerH);
    assert.equal(await page.locator('#ad-review-title').evaluate(el=>el===document.activeElement),true);
    assert.match(await page.locator('.ad-review').innerText(),/11:20am to midday/);await verifyLayout();await save('trial');
    await button('Cancel').click();assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
+   await button('Preview Trial invitation').click();await page.keyboard.press('Escape');
+   assert.equal(await trialDialog.count(),0);assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
    await action('Preview Trial invitation');await action('Record trial attended');await action('Preview Offer of a place');
    await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record action').click();
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');

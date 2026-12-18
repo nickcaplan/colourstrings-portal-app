@@ -159,8 +159,27 @@ function render(){
     return entries.some(([,value])=>value)?`<details class="ad-profile-details"><summary class="notebtn sec">Applicant details</summary><dl>${entries.filter(([,value])=>value).map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value!)}</dd></div>`).join('')}</dl></details>`:'';
   }:()=>'';
   const details=app?`${editing?'<button type="button" class="notebtn sec ad-paused-back" disabled>Back to applications</button>':`<a class="notebtn sec" href="${base}" data-back>Back to applications</a>`}<div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li>${editing?`<span>${esc(s.child)} ${esc(s.family)}</span>`:`<a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a>`} · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${applicantDetails()}${editor||`<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}"${editing?' disabled':''}>${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>${editing?'<p>Save or cancel your edits to use Next actions.</p>':''}`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
-  const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Changes stay in this tab. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record action</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
+  const localNotice='Changes stay in this tab. Nothing is sent, charged or added to school records.';
+  const reviewButtons=`<button class="notebtn sec" type="button" data-cancel>Cancel</button><button class="bigbtn" type="button" data-confirm>Record action</button>`;
+  const preview=app&&confirm?(messages.has(confirm)?`<dialog class="ad-review ad-message" aria-labelledby="ad-review-title">
+    <div class="ad-message-frame">
+      <header class="ad-message-header"><h2 id="ad-review-title" tabindex="-1">Message preview</h2></header>
+      <div class="ad-message-scroll">
+        <dl class="ad-message-meta"><div><dt>To:</dt><dd>${esc(app.family)} family</dd></div><div><dt>Subject:</dt><dd><strong>${actionName[confirm]}</strong></dd></div></dl>
+        <div class="ad-message-body">${content(confirm as AdmissionMessage,app).map((line,index)=>`<p${confirm==='trial'&&index===2?' class="ad-message-event"':''}>${esc(line)}</p>`).join('')}</div>
+      </div>
+      <footer class="ad-message-footer"><p id="ad-message-local">${localNotice}</p><div class="ad-message-buttons">${reviewButtons}</div></footer>
+    </div></dialog>`:`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${actionName[confirm]}</h2><p>${localNotice}</p><div class="ad-actions">${reviewButtons}</div></section>`):'';
   root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
+  const dialog=root.querySelector<HTMLDialogElement>('.ad-message');
+  if(dialog){
+    dialog.addEventListener('cancel',event=>{event.preventDefault();cancelReview();});
+    dialog.showModal();
+  }
+}
+function cancelReview(){
+  const previous=confirm;confirm=undefined;render();
+  focusQuiet(root.querySelector<HTMLElement>(`[data-action="${previous}"]`));
 }
 applyTheme();installMenuFocus();render();
 root.onclick=e=>{
@@ -195,8 +214,8 @@ root.onclick=e=>{
   const action=target.dataset.action as AdmissionAction|undefined;
   if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();startEdit(app.id);root.querySelector<HTMLElement>('#ad-edit input')?.focus();return;}
   if(target.hasAttribute('data-edit-cancel')){clearDraft(app.id);editing=false;render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();return;}
-  if(action&&!editing&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('.ad-review')?.scrollIntoView({block:'start'});return;}
-  if(target.hasAttribute('data-cancel')){const previous=confirm;confirm=undefined;render();root.querySelector<HTMLElement>(`[data-action="${previous}"]`)?.focus();return;}
+  if(action&&!editing&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('section.ad-review')?.scrollIntoView({block:'start'});return;}
+  if(target.hasAttribute('data-cancel')){cancelReview();return;}
   if(target.hasAttribute('data-confirm')&&confirm&&availableAdmissionActions(app).includes(confirm)){
     roster=roster.map(a=>a.id===app.id?{...a,...applyAdmissionAction(a,confirm!)}:a);
     confirm=undefined;status='Recorded in this tab. Nothing was sent.';render();root.querySelector<HTMLElement>('#ad-heading')?.focus();window.scrollTo(0,0);
