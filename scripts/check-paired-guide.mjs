@@ -1,0 +1,28 @@
+import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+import { rootReader, verifyGuideCoverage } from '../release/contract/guide-coverage.mjs';
+import { guideSourceDigest } from '../release/contract/guide-source-digest.mjs';
+const { probe } = createRequire(import.meta.url)('../qa/guide-surface-probe.cjs');
+const [candidate='deploy',mode='--published',directory,manifestPath]=process.argv.slice(2);
+assert.ok(!manifestPath||mode==='--local','Only the local checker accepts a proof override');
+const manifest=JSON.parse(await readFile(manifestPath||new URL('../release/guide.json',import.meta.url),'utf8'));
+assert.ok(['--pinned','--published','--local','--hosted'].includes(mode),'Unknown guide proof mode');
+assert.match(manifest.revision,/^[a-f0-9]{40}$/);
+assert.match(manifest.coverage,/^[a-f0-9]{64}$/,'Guide coverage proof is required');
+assert.ok(Object.hasOwn(manifest.files,'office-finance.html')&&Object.hasOwn(manifest.files,'getting-started.html'),'Guide proof omits required pages');
+const guideUrl=mode==='--pinned'?`https://raw.githubusercontent.com/nickcaplan/colourstrings-portal-guide/${manifest.revision}/`:'https://nickcaplan.github.io/colourstrings-portal-guide/';
+const reader=mode==='--local'?rootReader(directory):async file=>{
+  assert.match(file,/^(?:guide-coverage\.json|[a-z0-9-]+\.html|assets\/shots\/current\/[a-z0-9-]+\.webp)$/);
+  const res=await fetch(new URL(file,guideUrl),{redirect:'error',signal:AbortSignal.timeout(12000)});
+  assert.ok(res.ok,`Guide proof HTTP ${res.status}: ${file}`);
+  return Buffer.from(await res.arrayBuffer());
+};
+const bytes=await reader('guide-coverage.json');
+assert.equal(createHash('sha256').update(bytes).digest('hex'),manifest.coverage,'Published guide coverage contract differs from the checked pair');
+const coverage=JSON.parse(bytes);
+const evidence=await probe(path.resolve(candidate),mode==='--hosted');
+const counts=await verifyGuideCoverage({inventory:evidence.inventory,availability:evidence.availability,coverage,readGuide:reader,readInApp:name=>evidence.inApp[name],sourceDigest:guideSourceDigest(),proof:{files:manifest.files,surfaces:evidence.surfaces}});
+console.log(`Paired guide ${manifest.revision}: ${counts.features} screens and workflows, ${counts.exceptions} active exceptions, ${counts.screenshots} verified screenshot variants (${mode.slice(2)})`);
