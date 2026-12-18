@@ -3,6 +3,7 @@ import logo from '@cms/core/logo.jpg';
 import {applyTheme, esc, focusQuiet, headerHtml, installMenuFocus, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
 import './admissions.css';
 import guideText from './admissions-guide.md?raw';
+import assumptionText from './admissions-assumptions.md?raw';
 
 const profileKeys=['dob','parentFirst','parentLast','email','secondEmail','phone','postcode','experience','weekdays'] as const;
 type ProfileKey=typeof profileKeys[number];
@@ -22,6 +23,24 @@ function validDate(s:string){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;
   const day=new Date(s+'T00:00:00Z');
   return !isNaN(day.getTime())&&day.toISOString().slice(0,10)===s&&s<new Date().toISOString().slice(0,10);
+}
+const proposedStart='2027-01-23';
+const proposedStartLabel='Saturday 23 January 2027';
+function addMonths(date:string,months:number){
+  const [year,month,day]=date.split('-').map(Number);
+  const target=new Date(Date.UTC(year,month-1+months,1));
+  const lastDay=new Date(Date.UTC(target.getUTCFullYear(),target.getUTCMonth()+1,0)).getUTCDate();
+  target.setUTCDate(Math.min(day,lastDay));return target.toISOString().slice(0,10);
+}
+function refreshPlacementCheck(form:HTMLFormElement){
+  const raw=new FormData(form).get('dob');
+  const match=typeof raw==='string'?/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(raw.trim()):null;
+  const dob=match?`${match[3]}-${match[2]}-${match[1]}`:'';
+  const result=form.querySelector<HTMLElement>('#ad-placement-result');if(!result)return;
+  if(!validDate(dob)){result.textContent='Enter a valid date of birth to try the check.';return;}
+  const second=addMonths(dob,24),year=Number(proposedStart.slice(0,4))-(proposedStart.slice(5)<'09-01'?1:0);
+  const matches=addMonths(dob,13)<=proposedStart&&second>=`${year}-09-01`&&second<=`${year+1}-08-31`;
+  result.textContent=matches?'Fits the assumed youngest-group criteria. Choose the group and class manually.':'Does not fit these assumed youngest-group criteria. This does not affect eligibility or placement.';
 }
 const profileError=(d:ProfileDetails)=>{
   if(profileKeys.some(k=>d[k]!==undefined&&(typeof d[k]!=='string'||d[k]!.length>maxLength[k])))return 'Check the details and try again.';
@@ -111,12 +130,13 @@ function captureDraft(){
 function startEdit(id:string){
   const form=root.querySelector<HTMLFormElement>('#ad-edit');if(!form)return;
   activeEdit={id,baseline:snapshot(new FormData(form))};
-  const draft=drafts.get(id);if(!draft)return;
+  const draft=drafts.get(id);if(!draft){refreshPlacementCheck(form);return;}
   for(const control of Array.from(form.elements)){
     if(!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)||!control.name)continue;
     if(control instanceof HTMLInputElement&&control.type==='checkbox')control.checked=draft.getAll(control.name).includes(control.value);
     else if(draft.has(control.name))control.value=String(draft.get(control.name));
   }
+  refreshPlacementCheck(form);
 }
 function clearDraft(id:string){drafts.delete(id);activeEdit=undefined;updateDraftGuard();}
 
@@ -131,8 +151,9 @@ const content=(kind:AdmissionMessage, app:Applicant)=> {
 };
 function render(){
   countAnnouncement.textContent='';
+  const guideBlocks=(text:string)=>text.trim().split(/\n\n+/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?`<h1>${esc(block.slice(2))}</h1>`:`<p>${esc(block)}</p>`).join('');
   if(guidePage){
-    const guide=guideText.trim().split(/\n\n+/).map(block=>block.startsWith('## ')?`<h2>${esc(block.slice(3))}</h2>`:block.startsWith('# ')?`<h1>${esc(block.slice(2))}</h1>`:`<p>${esc(block)}</p>`).join('');
+    const guide=guideBlocks(guideText+'\n\n'+assumptionText);
     root.innerHTML=top()+`<main class="wrap"><div class="content"><article class="ad-shell ad-guide">${guide}<a href="${base}" class="notebtn sec">Back to Admissions</a></article></div></main>`;
     return;
   }
@@ -152,6 +173,7 @@ function render(){
     ${group('Parent or carer',`${field('Contact first name','parentFirst')}${field('Contact family name','parentLast')}${field('Email','email','email')}${field('Phone','phone','tel')}${field('Second email','secondEmail','email')}${field('Postcode','postcode')}`)}
     <details class="ad-sibling-editor"><summary class="notebtn sec">Edit sibling links</summary><fieldset class="ad-edit-section"><legend>Sibling applications</legend><p>Select existing applications to link. Their stages stay separate.</p><div class="ad-sibling-choices">${roster.filter(a=>a.id!==app.id).map(a=>`<label><input type="checkbox" name="sibling" value="${esc(a.id)}"${siblingLinks.has(siblingPair(app.id,a.id))?' checked':''}><span>${esc(a.child)} ${esc(a.family)} <small>${esc(a.id)}</small></span></label>`).join('')}</div></fieldset></details>
     ${group('Placement',`<label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label>${yesNo('Previous music experience','experience')}${yesNo('Available on weekdays','weekdays')}`)}
+    <details class="ad-rollout ad-placement-check"><summary>Youngest-group check</summary><p>Assumed rule for the ${proposedStartLabel} intake: at least 13 months at the start and turning two between 1 September and 31 August.</p><p id="ad-placement-result" role="status"></p></details>
     <p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
   const applicantDetails=app&&!editing?()=>{
     const dob=app.dob?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(app.dob+'T12:00:00Z')):'';
@@ -170,7 +192,7 @@ function render(){
       </div>
       <footer class="ad-message-footer"><p id="ad-message-local">${localNotice}</p><div class="ad-message-buttons">${reviewButtons}</div></footer>
     </div></dialog>`:`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${actionName[confirm]}</h2><p>${localNotice}</p><div class="ad-actions">${reviewButtons}</div></section>`):'';
-  root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
+  root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:`${queue}<details class="ad-rollout"><summary>Rollout assumptions</summary><div class="ad-rollout-copy">${guideBlocks(assumptionText.split('\n\n').slice(1).join('\n\n'))}</div></details>`}${preview}</div></div></main>`;
   const dialog=root.querySelector<HTMLDialogElement>('.ad-message');
   if(dialog){
     dialog.addEventListener('cancel',event=>{event.preventDefault();cancelReview();});
@@ -238,6 +260,8 @@ document.addEventListener('click',e=>{
 root.oninput=e=>{
   if(!(e.target instanceof HTMLElement)||!e.target.closest('#ad-edit'))return;
   captureDraft();
+  const form=e.target.closest<HTMLFormElement>('#ad-edit');
+  if(form&&e.target.getAttribute('name')==='dob')refreshPlacementCheck(form);
   const error=root.querySelector<HTMLElement>('#ad-edit-error');if(error)error.hidden=true;
   root.querySelectorAll<HTMLElement>('#ad-edit [aria-invalid=true]').forEach(field=>{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');});
 };
