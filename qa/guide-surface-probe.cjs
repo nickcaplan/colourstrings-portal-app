@@ -14,7 +14,7 @@ const entry={teacher:'/explore/staff/?role=teacher',office:'/explore/staff/?role
 const nav={teacher:{home:'home',day:'register',timetable:'timetable',notes:'notes'},office:{home:'home',registers:'registers',activity:'activity',people:'people',rooms:'rooms',notes:'notes'},parent:{home:'home',timetable:'timetable',register:'register',reports:'reports',invoices:'invoices'},finance:{balances:'balances',exceptions:'exceptions',reminders:'reminders',deposits:'deposits',extras:'extras',staff:'staff',bursary:'bursary'}};
 const navSelector={teacher:'.ptabs [data-tab]',office:'.ptabs [data-tab]',parent:'.ptabs [data-tab]',finance:'.pr-staging-sections [data-tab]'};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
-const keys=Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`));
+const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','finance/search'];
 function routeFile(root,request){
   const parsed=new URL(request); let p=parsed.pathname;
   let full=path.resolve(root,'.'+p+(p.endsWith('/')?'index.html':''));
@@ -60,6 +60,8 @@ async function probe(root,hosted=false){
             availability['school-login']=await page.locator('input[type=password]').count()>0;
           }
           if(area==='finance')assert.ok(new URL(page.url()).pathname.startsWith(`/explore/finance/${view==='balances'?'':view}`),id);
+          if(id==='office/people'){assert.ok(await page.getByRole('button',{name:'Add pupil',exact:true}).isVisible());assert.ok(await page.getByRole('button',{name:'Add teacher',exact:true}).isVisible());}
+          if(id==='finance/balances')assert.ok(await page.getByRole('button',{name:'Search',exact:true}).isVisible());
           if(area==='admissions')assert.ok(await page.locator({board:'.ad-board',application:'.ad-detail',guide:'.ad-guide'}[view]).isVisible(),id);
           await page.evaluate(()=>document.fonts.ready);
           if(id==='admissions/guide')inApp['/explore/admissions/guide/']=await page.locator('.ad-guide').first().evaluate(e=>e.outerHTML);
