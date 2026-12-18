@@ -51,7 +51,7 @@ assert.ok([stage,prod].includes(target));
       await row.getByRole('button',{name:'Start review',exact:true}).click(); await row.getByRole('button',{name:'Mark reviewed',exact:true}).click();
       await p.reload(); await useSection('Staff invoices','staff'); await row.getByText('Reviewed',{exact:true}).waitFor();
       await row.getByText('£85.00',{exact:true}).waitFor(); assert.deepEqual(Buffer.from((await link.getAttribute('href')).split(',')[1],'base64'),bytes); await p.locator('#pr-si-filter').selectOption('Autumn 2026, second half'); assert.equal(await row.count(),0);
-      await useSection('Family balances','balances'); await p.locator('#pr-ar-query').fill('EX-104'); await by('Open reminder').click();
+      await useSection('Family balances','balances'); await p.locator('#pr-ar-query').fill('EX-104'); const invoiceDetails=p.locator('.pr-compact-row summary:visible');if(await invoiceDetails.count())await invoiceDetails.click();await by('Open reminder').click();
       await p.getByText('Instalments and matched payments',{exact:true}).click();
       const ledger=p.locator('.pr-ledger'); assert.equal(await ledger.getByText(/Bank match/).count(),4); await ledger.getByText('£108.00 · Due now',{exact:true}).waitFor(); await ledger.getByText('£108.00 · Not yet due',{exact:true}).waitFor();
       if(shots) {fs.mkdirSync(shots,{recursive:true}); await p.screenshot({path:path.join(shots,`ledger-${width}-${scale}.png`)});}

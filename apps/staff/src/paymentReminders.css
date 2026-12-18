@@ -162,3 +162,25 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
 
 .finance-pdf-body.is-zoomed canvas:not([hidden]){width:595px;max-width:none;margin:0}
 .finance-pdf-dialog footer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.pr-row-trigger { display:none; }
+@media (max-width:43.6875rem) {
+  .pr-list:has(> .pr-compact-row) { grid-template-columns:minmax(0,1fr); gap:.34rem; }
+  .pr-shell .pr-card.pr-compact-row { padding:0; }
+  .pr-row-trigger { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.15em .6em; min-height:44px; padding:.43rem .58rem; list-style:none; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+  .pr-row-trigger::-webkit-details-marker { display:none; }
+  .pr-row-trigger::after { content:''; width:.5em; height:.5em; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:translateY(-.15em) rotate(45deg); grid-column:2; grid-row:1 / span 2; margin-inline-end:.12em; }
+  .pr-list-disclosure[open] > .pr-row-trigger::after { transform:translateY(.15em) rotate(225deg); }
+  .pr-row-trigger:focus-visible { outline:2px solid var(--blue-ink); outline-offset:-3px; border-radius:10px; }
+  @media (hover:hover) { .pr-row-trigger:hover { background:var(--surface3); border-radius:10px; } }
+  .pr-compact-title, .pr-compact-amounts { grid-column:1; display:flex; flex-wrap:wrap; align-items:baseline; gap:.15em .62em; min-width:0; }
+  .pr-compact-title > span, .pr-compact-note, .pr-compact-money > span { color:var(--muted); }
+  .pr-compact-amounts, .pr-compact-title > span { font-size:.875em; }
+  .pr-compact-money { font-variant-numeric:tabular-nums; }
+  .pr-compact-totals { margin-block:.35rem; border:1px solid var(--line2); border-radius:10px; }
+  .pr-compact-totals .pr-totals { padding-inline:.6rem; }
+  .pr-row-detail { padding:.45rem .58rem .65rem; border-top:1px solid var(--line); }
+  .pr-row-detail > h3, .pr-row-detail > .chip, #pr-dep-rows .pr-row-detail > p { display:none; }
+  .pr-balance-filters > label { gap:.16rem; }
+  .pr-balance-filters > label:not(:has(input)) { grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.55em; }
+}
