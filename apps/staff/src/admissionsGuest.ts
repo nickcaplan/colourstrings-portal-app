@@ -46,13 +46,23 @@ function validDetails(value:unknown): value is DetailEdit {
     typeof d.ageBand==='string'&&ageBands.includes(d.ageBand)&&
     typeof d.placement==='string'&&placements.includes(d.placement)&&!profileError(d);
 }
-function loadEdits(): Record<string,DetailEdit> {
+const siblingPair=(a:string,b:string)=>[a,b].sort().join(':');
+const knownPairs=new Set(seed.flatMap((a,i)=>seed.slice(i+1).map(b=>siblingPair(a.id,b.id))));
+const seededPairs=seed.flatMap((a,i)=>seed.slice(i+1).filter(b=>a.household===b.household).map(b=>siblingPair(a.id,b.id)));
+function loadTab(): {edits:Record<string,DetailEdit>;links:Set<string>} {
   try {
     const raw:unknown=JSON.parse(sessionStorage.getItem(storeKey)??'{}');
-    return Object.fromEntries(Object.entries(raw as object).filter(([id,value])=>seed.some(app=>app.id===id)&&validDetails(value)).map(([id,edit])=>[id,cleanEdit(edit as DetailEdit)]));
-  } catch { return {}; }
+    const data=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{};
+    // Read earlier tabs that held a flat record of edits. An empty links list is intentional.
+    const storedEdits=data.edits&&typeof data.edits==='object'?data.edits:data;
+    const edits=Object.fromEntries(Object.entries(storedEdits).filter(([id,value])=>seed.some(app=>app.id===id)&&validDetails(value)).map(([id,value])=>[id,cleanEdit(value as DetailEdit)]));
+    const links=new Set(Array.isArray(data.siblingLinks)?data.siblingLinks.filter((p):p is string=>typeof p==='string'&&knownPairs.has(p)):seededPairs);
+    return {edits,links};
+  } catch { return {edits:{},links:new Set(seededPairs)}; }
 }
-const savedEdits=loadEdits();
+const savedTab=loadTab();
+const savedEdits=savedTab.edits;
+let siblingLinks=savedTab.links;
 const stageName: Record<AdmissionStage,string> = {new:'New enquiry',waiting:'Waiting list','trial-invited':'Trial invited','trial-attended':'Trial attended',offered:'Offer made','terms-received':'Terms received','finance-handoff':'Finance handoff',ready:'Ready to enrol',enrolled:'Enrolled',closed:'Closed'};
 const actionName: Record<AdmissionAction,string> = {trial:'Trial invitation',offer:'Offer of a place',terms:'Terms and conditions',wait:'Move to waiting list',attended:'Record trial attended','did-not-attend':'Record trial missed','receive-terms':'Record signed terms',handoff:'Record Finance handoff',ready:'Record Finance clearance',enrol:'Record enrolment',close:'Close application'};
 const historyName: Partial<Record<AdmissionAction,string>> = {trial:'Trial invitation recorded',offer:'Offer recorded',terms:'Terms message recorded',wait:'Moved to waiting list',attended:'Trial attended','did-not-attend':'Trial missed, returned to waiting list','receive-terms':'Signed terms received',handoff:'Finance handoff recorded',ready:'Finance clearance recorded',enrol:'Enrolment recorded',close:'Application closed'};
@@ -97,7 +107,7 @@ function render(){
     return;
   }
   const app=selected(), visible=roster.filter(a=>filter==='all'||lane[a.stage]===filter);
-  const siblings=app?roster.filter(a=>a.household===app.household&&a.id!==app.id):[];
+  const siblings=app?roster.filter(a=>a.id!==app.id&&siblingLinks.has(siblingPair(app.id,a.id))):[];
   const card=(a:Applicant)=>`<li class="card ad-card"><span class="ad-stage">${stageName[a.stage]}</span><h3>${esc(a.child)} ${esc(a.family)}</h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p><a class="notebtn sec" href="${base}?application=${a.id}" data-open="${a.id}">Open ${esc(a.child)}</a></li>`;
   const count=`${visible.length} ${visible.length===1?'application':'applications'}`;
   const filterButtons=labels.map(([key,text])=>`<button type="button" class="notebtn sec" data-filter="${key}" aria-pressed="${key===filter}">${text}</button>`).join('');
@@ -110,6 +120,7 @@ function render(){
   const editor=app&&editing?`<form id="ad-edit" autocomplete="off"><h3>Edit applicant details</h3><p>Changes stay in this tab and are not added to school records.</p>
     ${group('Child',`<label>First name<input class="field" name="child" value="${esc(app.child)}" maxlength="40" required></label><label>Family name<input class="field" name="family" value="${esc(app.family)}" maxlength="40" required></label><label>Date of birth (DD/MM/YYYY)<input class="field" name="dob" value="${esc((app.dob??'').split('-').reverse().join('/'))}" maxlength="10" autocomplete="off" placeholder="DD/MM/YYYY"></label>`)}
     ${group('Parent or carer',`${field('Contact first name','parentFirst')}${field('Contact family name','parentLast')}${field('Email','email','email')}${field('Phone','phone','tel')}${field('Second email','secondEmail','email')}${field('Postcode','postcode')}`)}
+    <details class="ad-sibling-editor"><summary class="notebtn sec">Edit sibling links</summary><fieldset class="ad-edit-section"><legend>Sibling applications</legend><p>Select existing applications to link. Their stages stay separate.</p><div class="ad-sibling-choices">${roster.filter(a=>a.id!==app.id).map(a=>`<label><input type="checkbox" name="sibling" value="${esc(a.id)}"${siblingLinks.has(siblingPair(app.id,a.id))?' checked':''}><span>${esc(a.child)} ${esc(a.family)} <small>${esc(a.id)}</small></span></label>`).join('')}</div></fieldset></details>
     ${group('Placement',`<label>Age group<select class="field" name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" name="placement">${opts(placements,app.placement)}</select></label>${yesNo('Previous music experience','experience')}${yesNo('Available on weekdays','weekdays')}`)}
     <p id="ad-edit-error" role="alert" hidden></p><div class="ad-actions"><button class="bigbtn" type="submit">Save details</button><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button></div></form>`:'';
   const applicantDetails=app&&!editing?()=>{
@@ -194,9 +205,16 @@ root.onsubmit=e=>{
   const edit:DetailEdit={child:get('child'),family:get('family'),ageBand:get('ageBand'),placement:get('placement'),...Object.fromEntries(profileKeys.map(k=>[k,get(k)])),dob};
   const invalid=profileError(edit);if(invalid){error(invalid);return;}
   if(!validDetails(edit)){error('Enter both names and choose an age and class group.');return;}
-  try { sessionStorage.setItem(storeKey,JSON.stringify({...savedEdits,[app.id]:edit})); }
+  const chosen=new Set(f.getAll('sibling'));
+  const nextLinks=new Set(siblingLinks);
+  for(const other of roster){
+    if(other.id===app.id)continue;
+    const pair=siblingPair(app.id,other.id);
+    if(chosen.has(other.id))nextLinks.add(pair);else nextLinks.delete(pair);
+  }
+  try { sessionStorage.setItem(storeKey,JSON.stringify({edits:{...savedEdits,[app.id]:edit},siblingLinks:[...nextLinks].sort()})); }
   catch { error('Could not save these details in this tab.');return; }
-  savedEdits[app.id]=edit;
+  savedEdits[app.id]=edit;siblingLinks=nextLinks;
   roster=roster.map(a=>a.id===app.id?{...a,...edit,slot:slotFor(edit.placement)}:a);
   editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
 };
