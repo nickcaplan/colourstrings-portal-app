@@ -311,6 +311,24 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await button('Cancel').click();assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
    await button('Preview Trial invitation').click();await page.keyboard.press('Escape');
    assert.equal(await trialDialog.count(),0);assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
+   if(width===390&&colorScheme==='dark'){
+     await page.setViewportSize({width:321,height:430});
+     await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+     await button('Preview Trial invitation').click();await trialDialog.waitFor();
+     const body=trialDialog.locator('.ad-message-body');
+     const tail=body.getByText('Please reply to confirm if you can attend.',{exact:true});
+     const getLayout=()=>trialDialog.evaluate(d=>{
+       const body=d.querySelector('.ad-message-body'),last=body.lastElementChild,record=d.querySelector('[data-confirm]');
+       const visible=e=>{const r=e.getBoundingClientRect(),clip=d.getBoundingClientRect();return Math.min(r.bottom,clip.bottom)-Math.max(r.top,clip.top);};
+       return {height:body.getBoundingClientRect().height,tail:visible(last),record:visible(record),scrolls:d.scrollHeight>d.clientHeight};
+     });
+     const first=await getLayout();assert.ok(first.height>0&&first.scrolls&&first.record<=0,'The whole message scrolls; Record starts after the body');
+     await trialDialog.locator('dl').scrollIntoViewIfNeeded();
+     await tail.scrollIntoViewIfNeeded();assert.ok((await getLayout()).tail>0,'The end of the message can be read by scrolling');
+     await trialDialog.getByRole('button',{name:'Record action',exact:true}).scrollIntoViewIfNeeded();assert.ok((await getLayout()).record>0,'Record remains reachable after the body');
+     await page.keyboard.press('Escape');assert.equal(await trialDialog.count(),0);
+     await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});
+   }
    await action('Preview Trial invitation');await action('Record trial attended');await action('Preview Offer of a place');
    await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record action').click();
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
