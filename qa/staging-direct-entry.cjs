@@ -31,7 +31,23 @@ const live=process.argv.includes('--live');const dist=path.resolve(process.env.P
   if(!live){
     await p.getByRole('button',{name:'Notifications',exact:true}).click();await p.getByText('No notifications yet.',{exact:true}).waitFor();await p.keyboard.press('Escape');
     await p.getByRole('button',{name:'Messages',exact:true}).click();await p.getByText('No messages yet.',{exact:true}).waitFor();
-    await goto(stage,'/explore/');await p.getByRole('link',{name:'Parent',exact:true}).click();await p.locator('.hd-avatar').waitFor();await goto(stage,'/explore/parents/messages');await p.getByRole('button',{name:'New message',exact:true}).click();
+    await goto(stage,'/explore/');await p.getByRole('link',{name:'Parent',exact:true}).click();await p.locator('.hd-avatar').waitFor();
+    await p.locator('.hd-avatar').click();await p.getByRole('menuitem',{name:'Take a tour',exact:true}).click();
+    await p.locator('[data-tour=next]').click();await p.locator('[data-tour=next]').click();
+    await p.locator('.tour-card').getByText('Record an absence in this browser. Nothing is sent to the school.',{exact:true}).waitFor();
+    await p.locator('[data-tour=skip]').click();
+    await p.getByRole('button',{name:'Report an absence',exact:true}).click();
+    const absence=p.getByRole('dialog');
+    if(await absence.locator('[data-act=pickkid]').count())await absence.locator('[data-act=pickkid]').first().click();
+    await absence.locator('[data-act=pick]').first().click();
+    await absence.getByRole('button',{name:'Save absence locally',exact:true}).click();
+    await p.locator('.upc [data-act=edit]').first().click();
+    await p.getByRole("dialog").locator("[data-act=editdate][aria-checked=true]").click();
+    await p.getByRole('dialog').getByRole('button',{name:'Remove report',exact:true}).click();
+    await p.getByRole('dialog').getByText(/This removes it from this browser. Nothing is sent to the school/).waitFor();
+    a.ok(!(await p.getByRole('dialog').innerText()).includes('teacher and office will no longer see it'));
+    await p.getByRole('dialog').getByRole('button',{name:'Keep it',exact:true}).click();
+    await goto(stage,'/explore/parents/messages');await p.getByRole('button',{name:'New message',exact:true}).click();
     await p.locator('#pnTeacher').selectOption('finance');await p.locator('#pnSubj').fill('Fictional invoice question');await p.locator('#pnBody').fill('Could Finance confirm the invoice balance?');await p.getByRole('button',{name:'Save message locally',exact:true}).click();
     await goto(stage,'/explore/finance/');await p.getByRole('button',{name:'Notifications, unread',exact:true}).click();await save('finance-notifications');
     await p.getByRole('button',{name:/message from.*fictional invoice question/i}).click();await p.getByText('Could Finance confirm the invoice balance?',{exact:true}).waitFor();await fit();
