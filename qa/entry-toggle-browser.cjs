@@ -43,7 +43,7 @@ function resolveAsset(root, url) {
    if(off){
     for(const width of [320,390,1440])await run(site,width,null,async p=>{
      for(const route of ['/','/staff/','/parents/','/staff/messages','/parents/invoices/FAM-204','/staff/?join=fiction-only']){
-      await p.goto(site+route);await title(p,'Explore the Portal');assert.equal(new URL(p.url()).pathname,'/explore/');assert.equal(await p.locator('input[type=password]').count(),0);
+      await p.goto(site+route);await title(p,'Explore Colourstrings');assert.equal(new URL(p.url()).pathname,'/explore/');assert.equal(await p.locator('input[type=password]').count(),0);
      }
      if(shots&&width===390)await p.screenshot({path:path.join(shots,`${env}-chooser-phone.png`)});
      for(const role of ['Teacher','Office','Parent']){
@@ -54,7 +54,7 @@ function resolveAsset(root, url) {
       if(shots&&width===1440&&role==='Office')await p.screenshot({path:path.join(shots,`${env}-office-desktop.png`)});
      }
     });
-    await run(canonical,390,null,async p=>{await p.goto(canonical+'/explore/');await title(p,'Explore the Portal');});
+    await run(canonical,390,null,async p=>{await p.goto(canonical+'/explore/');await title(p,'Explore Colourstrings');});
     for(const failure of [null,{path:'/explore/guest-config.json',response:{status:404}},{path:'/explore/guest-config.json',response:{status:200,contentType:'application/json',body:JSON.stringify({format:1,environment:'wrong',data:'fictional',backend:false,entry:'guest-only',signIn:false})}},{path:'/portal-runtime.json',response:{status:200,contentType:'application/json',body:'{}'}},{path:'/portal-runtime.json',response:{status:200,contentType:'text/html',body:'ambiguous'}}]){
      await run(failure?site:other,390,failure,async p=>{
       await p.goto((failure?site:other)+'/explore/staff/?role=office');await p.getByRole('alert').getByText('This view is unavailable.').waitFor();assert.deepEqual(await p.evaluate(()=>Object.keys(localStorage)),[]);

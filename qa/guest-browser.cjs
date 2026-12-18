@@ -87,7 +87,7 @@ const server = createServer((q, r) => {
       p.setDefaultTimeout(5000);
       p.on("pageerror", (e) => faults.push(e.message));
       await p.goto(base + "/explore/");
-      await p.getByRole("heading", { name: "Explore the Portal" }).waitFor();
+      await p.getByRole("heading", { name: "Explore Colourstrings" }).waitFor();
       assert.doesNotMatch(await p.locator("body").innerText(), /fictional data|\bdemo\b|\btest account\b/i);
       assert.equal(await p.locator("input[type=password]").count(), 0);
       assert.equal(

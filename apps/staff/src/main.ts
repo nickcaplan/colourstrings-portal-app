@@ -899,7 +899,7 @@ function sheetView(): string {
 }
 
 async function renderCore() {
-  if (GUEST_CHOOSER) { root.innerHTML = header(true) + guestEntryHtml(); return; }
+  if (GUEST_CHOOSER) { root.innerHTML = header(true) + guestEntryHtml(true); return; }
   if (joinToken) {
     const info = await store.inviteInfo(joinToken);
     if (info.state === "pending") joinInfo = info;

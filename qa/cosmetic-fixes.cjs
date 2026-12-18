@@ -4,11 +4,11 @@ const stage='https://colourstrings-portal-staging.pages.dev';const live=process.
 // Logo goes home from Finance (signed-in role page)
 await p.goto(stage+'/explore/finance/');await p.locator('.hd-avatar').waitFor();
 const home=p.getByRole('button',{name:'Colourstrings Music School, go to home',exact:true});a.equal(await home.count(),1,'finance logo is a home button');
-await home.click();await p.getByRole('heading',{name:'Explore the Portal'}).waitFor();
+await home.click();await p.getByRole('heading',{name:'Explore Colourstrings'}).waitFor();
 // Logo goes home from chooser (signed out)
 const homeLink=p.getByRole('link',{name:'Colourstrings Music School, go to home',exact:true});a.equal(await homeLink.count(),1,'chooser logo is a home link');
 // Logo goes home from Teacher and Parent role pages
-for(const url of ['/explore/staff/?role=teacher','/explore/parents/?role=parent']){await p.goto(stage+url);await p.locator('.hd-avatar').waitFor();await p.getByRole('button',{name:'Colourstrings Music School, go to home',exact:true}).click();await p.getByRole('heading',{name:'Explore the Portal'}).waitFor();}
+for(const url of ['/explore/staff/?role=teacher','/explore/parents/?role=parent']){await p.goto(stage+url);await p.locator('.hd-avatar').waitFor();await p.getByRole('button',{name:'Colourstrings Music School, go to home',exact:true}).click();await p.getByRole('heading',{name:'Explore Colourstrings'}).waitFor();}
 // Family balances: search field and Show dropdown line up
 await p.goto(stage+'/explore/finance/');await p.locator('#pr-ar-query').waitFor();
 const qTop=await p.locator('#pr-ar-query').evaluate(x=>x.getBoundingClientRect().top);
