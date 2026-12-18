@@ -49,6 +49,8 @@ jobs:
       - run: npx --no-install playwright install --with-deps chromium
       - name: Check the shared release contract and build the fictional candidate
         run: sh scripts/check-shared-contract.sh
+      - name: Check the exact companion guide revision
+        run: node scripts/check-paired-guide.mjs deploy --pinned
 
   verify:
     if: >-
@@ -118,6 +120,9 @@ jobs:
         if: steps.gate.outputs.blocked != 'true'
       - run: VITE_PORTAL_STAGING_DIRECT_ENTRY=1 sh scripts/check-staging-release.sh
         if: steps.gate.outputs.blocked != 'true'
+      - name: Require the paired guide on its canonical site before upload
+        if: steps.gate.outputs.blocked != 'true'
+        run: node scripts/check-paired-guide.mjs deploy --published
       - name: Seal the checked artifact
         if: steps.gate.outputs.blocked != 'true'
         id: artifact
@@ -206,6 +211,7 @@ jobs:
           npx --no-install playwright install --with-deps chromium
           PORTAL_EXPECT_FINANCE=1 PORTAL_EXPECT_ADMISSIONS=1 PORTAL_SMOKE_ORIGIN=https://colourstrings-portal-staging.pages.dev node qa/stable-staging-explore.cjs --hosted
           PORTAL_ADMISSIONS_HOSTED=1 node qa/admissions-browser.cjs
+          node scripts/check-paired-guide.mjs checked/deploy --hosted
       - name: Check the receipt is still canonical before reporting success
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.PORTAL_STAGE_ACCOUNT_ID }}
