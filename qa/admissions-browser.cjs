@@ -300,11 +300,59 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.evaluate(()=>Object.values(localStorage).some(value=>value.includes('Cinderfern'))),false);
    await page.getByRole('link',{name:'Lumi Marshlark'}).click();await heading('Lumi Marshlark').waitFor();
    await button('Preview Trial invitation').click();await heading('Message preview').waitFor();
+   const trialDialog=page.getByRole('dialog',{name:'Message preview',exact:true});
+   const dialogRect=await trialDialog.evaluate(d=>{const r=d.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,innerW:innerWidth,innerH:innerHeight};});
+   assert.match(await trialDialog.locator('dl').innerText(),/To:[\s\S]+Subject:[\s\S]+Trial invitation/);
+   const metaStacks=dialog=>dialog.locator('dl').evaluate(list=>Array.from(list.children,row=>{
+     const label=row.firstElementChild.getBoundingClientRect(),value=row.lastElementChild.getBoundingClientRect();
+     return Math.abs(label.left-value.left)<1&&value.top>=label.bottom;
+   }));
+   assert.deepEqual(await metaStacks(trialDialog),[false,false],'Ordinary message headers keep aligned inline rows');
+   assert.match(await trialDialog.locator('.ad-message-footer').innerText(),/Nothing is sent, charged or added to school records/);
+   if(width<=390)assert.deepEqual([dialogRect.x,dialogRect.y,dialogRect.w,dialogRect.h],[0,0,dialogRect.innerW,dialogRect.innerH]);
+   else assert.ok(dialogRect.x>0&&dialogRect.y>0&&dialogRect.w<dialogRect.innerW&&dialogRect.h<dialogRect.innerH);
    assert.equal(await page.locator('#ad-review-title').evaluate(el=>el===document.activeElement),true);
    assert.match(await page.locator('.ad-review').innerText(),/11:20am to midday/);await verifyLayout();await save('trial');
    await button('Cancel').click();assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
-   await action('Preview Trial invitation');await action('Record trial attended');await action('Preview Offer of a place');
-   await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record action').click();
+   await button('Preview Trial invitation').click();await page.keyboard.press('Escape');
+   assert.equal(await trialDialog.count(),0);assert.equal(await button('Preview Trial invitation').evaluate(el=>el===document.activeElement),true);
+   if(width===390&&colorScheme==='dark'){
+     await page.setViewportSize({width:321,height:430});
+     await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+     await button('Preview Trial invitation').click();await trialDialog.waitFor();
+     assert.deepEqual(await metaStacks(trialDialog),[true,true],'Large text stacks both label/value rows');
+     const body=trialDialog.locator('.ad-message-body');
+     const tail=body.getByText('Please reply to confirm if you can attend.',{exact:true});
+     const getLayout=()=>trialDialog.evaluate(d=>{
+       const body=d.querySelector('.ad-message-body'),last=body.lastElementChild,record=d.querySelector('[data-confirm]');
+       const visible=e=>{const r=e.getBoundingClientRect(),clip=d.getBoundingClientRect();return Math.min(r.bottom,clip.bottom)-Math.max(r.top,clip.top);};
+       return {height:body.getBoundingClientRect().height,tail:visible(last),record:visible(record),scrolls:d.scrollHeight>d.clientHeight};
+     });
+     const first=await getLayout();assert.ok(first.height>0&&first.scrolls&&first.record<=0,'The whole message scrolls; Record starts after the body');
+     await trialDialog.locator('dl').scrollIntoViewIfNeeded();
+     await tail.scrollIntoViewIfNeeded();assert.ok((await getLayout()).tail>0,'The end of the message can be read by scrolling');
+     await trialDialog.getByRole('button',{name:'Record action',exact:true}).scrollIntoViewIfNeeded();assert.ok((await getLayout()).record>0,'Record remains reachable after the body');
+     await page.keyboard.press('Escape');assert.equal(await trialDialog.count(),0);
+     await action('Preview Trial invitation');await action('Record trial attended');
+     const checkLargeHeader=async (label,subject)=>{
+       await button(label).click();const dialog=page.getByRole('dialog',{name:'Message preview',exact:true});
+       assert.deepEqual(await metaStacks(dialog),[true,true]);assert.equal(await dialog.locator('dd').last().innerText(),subject);
+       const recipient=dialog.locator('dd').first();
+       assert.equal(await recipient.evaluate(value=>{
+         value.textContent='LongRecipientWithoutAnyBreakOpportunity'.repeat(3);
+         const r=value.getBoundingClientRect(),d=value.closest('dialog');
+         return value.scrollWidth<=value.clientWidth&&r.right<=d.getBoundingClientRect().right;
+       }),true,'Long unbroken recipients stay inside the dialog');
+       await dialog.getByRole('button',{name:'Record action',exact:true}).click();
+     };
+     await checkLargeHeader('Preview Offer of a place','Offer of a place');
+     await checkLargeHeader('Preview Terms and conditions','Terms and conditions');
+     await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});
+   }
+   if(!(width===390&&colorScheme==='dark')){
+     await action('Preview Trial invitation');await action('Record trial attended');await action('Preview Offer of a place');
+     await button('Preview Terms and conditions').click();await heading('Message preview').waitFor();await save('terms');await button('Record action').click();
+   }
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
    await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();

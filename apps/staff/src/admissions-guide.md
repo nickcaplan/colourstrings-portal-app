@@ -14,6 +14,6 @@ Open a card under New enquiries and select Edit details. Use Child for the name 
 
 ## Move an application through the board
 
-Preview a trial invitation, an offer of a place or a terms and conditions message. A trial isn't required before every offer. Record signed terms separately when they come back. Finance handoff, Finance clearance and enrolment are separate steps.
+Preview a trial invitation, an offer of a place or a terms and conditions message. Check the recipient, subject and message, then choose Record action or Cancel. Recording does not send the message. A trial isn't required before every offer. Record signed terms separately when they come back. Finance handoff, Finance clearance and enrolment are separate steps.
 
 Nothing is sent, charged or added to school records. Status changes reset when you refresh the page.
