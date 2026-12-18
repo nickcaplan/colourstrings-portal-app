@@ -126,7 +126,7 @@ function loadActivity(){
 }
 const activity=loadActivity();
 const dateText=(stamp:string)=>auditDate.format(new Date(stamp));
-const boardNotice='Nothing is sent, charged or added to school records. Activity stays in this tab.';
+const stagingNotice='<p class="ad-staging-note"><strong>Staging:</strong> No emails are sent. Staff accounts and school records are not connected.</p>';
 
 const root=document.querySelector<HTMLElement>('#app')!;
 const countAnnouncement=document.createElement('div');
@@ -147,7 +147,7 @@ function updateTop(){
 function closeMenu(){ menuOpen=false;menuView='main';updateTop();focusQuiet(root.querySelector<HTMLElement>('.hd-avatar')); }
 
 let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return {...app,...(edit?{...edit,slot:slotFor(edit.placement)}:{}),...activity.get(app.id)?.state};}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
-let moveId:string|undefined, dropLane:Lane|undefined, draggingId:string|undefined;
+let moveId:string|undefined, dropLane:Lane|undefined, draggingId:string|undefined, dragHover:HTMLElement|undefined;
 const clearReview=()=>{confirm=undefined;moveId=undefined;dropLane=undefined;};
 const selected=()=>roster.find(a=>a.id===new URL(location.href).searchParams.get('application'));
 // Unsaved input stays in memory, not in storage. Same-document Back cannot fire beforeunload.
@@ -217,11 +217,11 @@ function render(){
   }
   const app=selected(), visible=roster.filter(a=>filter==='all'||lane[a.stage]===filter);
   const siblings=app?roster.filter(a=>a.id!==app.id&&siblingLinks.has(siblingPair(app.id,a.id))):[];
-  const card=(a:Applicant)=>`<li class="card ad-card" data-card="${a.id}"${filter==='all'&&availableAdmissionActions(a).length?' draggable="true"':''}><span class="ad-stage">${stageName[a.stage]}</span><h3>${esc(a.child)} ${esc(a.family)}</h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p><div class="ad-card-actions"><a class="notebtn sec" href="${base}?application=${a.id}" data-open="${a.id}">Open ${esc(a.child)}</a>${availableAdmissionActions(a).length?`<button class="notebtn sec ad-move" type="button" data-move="${a.id}" aria-haspopup="dialog" aria-label="Move ${esc(a.child)}">Move</button>`:''}</div></li>`;
+  const card=(a:Applicant)=>`<li class="card ad-card" data-card="${a.id}"${filter==='all'&&availableAdmissionActions(a).length?' draggable="true"':''}><span class="ad-stage">${stageName[a.stage]}</span><h3><a class="ad-card-link" href="${base}?application=${a.id}" data-open="${a.id}" draggable="false">${esc(a.child)} ${esc(a.family)}</a></h3><p>${a.ageBand} · ${a.id}</p><p>Received ${a.received}</p>${availableAdmissionActions(a).length?`<button class="notebtn sec ad-move" type="button" data-move="${a.id}" aria-haspopup="dialog" aria-label="Move ${esc(a.child)}">Move</button>`:''}</li>`;
   const count=`${visible.length} ${visible.length===1?'application':'applications'}`;
   const filterButtons=labels.map(([key,text])=>`<button type="button" class="notebtn sec" data-filter="${key}" aria-pressed="${key===filter}">${text}</button>`).join('');
   const selectedStage=labels.find(([key])=>key===filter)?.[1];
-  const queue=`<div class="ad-filterbar"><section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${filterButtons}</div></section><details class="ad-stage-picker"><summary class="notebtn sec"><span>Stage: ${selectedStage}</span><span class="ad-chevron" aria-hidden="true"></span></summary><div role="group" aria-label="Filter by stage" class="ad-stage-options">${filterButtons}</div></details><p class="ad-count">${count}</p></div><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" data-lane="${key}" aria-labelledby="ad-${key}"><h2 id="ad-${key}" tabindex="-1">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
+  const queue=`<div class="ad-filterbar"><section class="ad-filter" aria-labelledby="ad-filter-heading"><h2 id="ad-filter-heading">Filter by stage</h2><div role="group" aria-labelledby="ad-filter-heading" class="ad-tabs">${filterButtons}</div></section><details class="ad-stage-picker"><summary class="notebtn sec"><span>Stage: ${selectedStage}</span><span class="ad-chevron" aria-hidden="true"></span></summary><div role="group" aria-label="Filter by stage" class="ad-stage-options">${filterButtons}</div></details><p class="ad-count">${count}</p></div><div class="ad-board" aria-label="Admissions board">${labels.filter(([key])=>key!=='all'&&(filter==='all'||filter===key)).map(([key,text])=>{const cards=visible.filter(a=>lane[a.stage]===key);return `<section class="ad-lane" data-lane="${key}"${dropLane===key?' data-drop-pending':''} aria-labelledby="ad-${key}"><h2 id="ad-${key}" tabindex="-1">${text} <span>${cards.length}</span></h2>${cards.length?`<ul class="ad-grid">${cards.map(card).join('')}</ul>`:''}</section>`}).join('')}</div>`;
   const opts=(values:readonly string[],current:string)=>values.map(value=>`<option${value===current?' selected':''}>${esc(value)}</option>`).join('');
   const field=(label:string,name:ProfileKey,type='text',inputmode='')=>`<label>${label}<input class="field" name="${name}" type="${type}"${inputmode?` inputmode="${inputmode}"`:''} value="${esc(app?.[name]??'')}" maxlength="${maxLength[name]}" autocomplete="off"></label>`;
   const yesNo=(label:string,name:'experience'|'weekdays')=>`<label>${label}<select class="field" data-wrapping-select name="${name}">${[['','Not recorded'],['yes','Yes'],['no','No']].map(([v,t])=>`<option value="${v}"${(app?.[name]??'')===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
@@ -233,7 +233,7 @@ function render(){
     <div class="ad-editor-placement"><button type="button" class="ad-minor ad-placement-toggle" data-toggle-panel="ad-check-panel" aria-controls="ad-check-panel" aria-expanded="false">Youngest-group check</button>
     ${group('Placement',`<label>Age group<select class="field" data-wrapping-select name="ageBand">${opts(ageBands,app.ageBand)}</select></label><label>Class group<select class="field" data-wrapping-select name="placement">${opts(placements,app.placement)}</select></label>${yesNo('Previous music experience','experience')}${yesNo('Available on weekdays','weekdays')}`)}
     <div class="ad-placement-check" id="ad-check-panel" hidden><p>Assumed rule for the ${proposedStartLabel} intake: at least 13 months at the start and turning two between 1 September 2026 and 31 August 2027.</p><p id="ad-placement-result" role="status"></p></div></div>
-    <p id="ad-edit-error" role="alert" hidden></p></div><div class="ad-editor-footer"><p>Changes stay in this tab and are not added to school records.</p><div class="ad-actions"><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button><button class="bigbtn" type="submit">Save ${esc(app.child)}’s details</button></div></div></form>`:'';
+    <p id="ad-edit-error" role="alert" hidden></p></div><div class="ad-editor-footer"><div class="ad-actions"><button class="notebtn sec" type="button" data-edit-cancel>Cancel edit</button><button class="bigbtn" type="submit">Save ${esc(app.child)}’s details</button></div></div></form>`:'';
   const applicantDetails=app&&!editing?()=>{
     const dob=app.dob?new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(app.dob+'T12:00:00Z')):'';
     const entries:[string,string|undefined][]=[['Date of birth',dob],['Parent or carer',[app.parentFirst,app.parentLast].filter(Boolean).join(' ')],['Email',app.email],['Phone',app.phone],['Second email',app.secondEmail],['Postcode',app.postcode],['Previous music experience',app.experience?(app.experience==='yes'?'Yes':'No'):''],['Available on weekdays',app.weekdays?(app.weekdays==='yes'?'Yes':'No'):'']];
@@ -244,12 +244,13 @@ function render(){
   const picker=app&&editing&&siblings.length?`<section class="ad-family" aria-label="Family applications"><h2>Family applications</h2><div class="ad-family-rows">${family.map(person=>{
     const current=person.id===app.id, draft=!current&&drafts.has(person.id);
     return `<button type="button" class="ad-family-item" data-family="${esc(person.id)}"${current?' aria-current="true"':''}><span><strong>${esc(person.child)} ${esc(person.family)}</strong><small>${draft?'':`<span class="ad-family-id">${esc(person.id)} · </span>`}${current?'Editing':stageName[person.stage]}</small></span><span class="ad-family-trailing">${draft?'<span class="ad-draft">Draft</span>':`<span class="ad-family-icon" aria-hidden="true">${current?'✓':'✎'}</span>`}</span></button>`;
-  }).join('')}</div><p>${siblingDrafts.length===1?`${esc(siblingDrafts[0].child)}’s draft is still in this tab. Select ${esc(siblingDrafts[0].child)} to resume.`:siblingDrafts.length?'Drafts stay in this tab. Select a sibling to resume.':'Select a sibling to edit their details.'}</p></section>`:'';
-  const audit=app?`<details class="card ad-card ad-audit"><summary id="ad-audit-title">Audit log</summary><ol>${[...baselineAudit(app.id),...(activity.get(app.id)?.entries??[])].reverse().map(entry=>`<li><time datetime="${esc(entry.at)}">${esc(dateText(entry.at))}</time><span class="ad-audit-actor">${entry.actor?`${staffExamples[entry.actor]} · Example staff`:'Actor not recorded'}</span>${entry.body?`<details><summary>${esc(entry.subject??'Email')} <span>Not sent</span></summary><div class="ad-audit-email"><p><strong>To:</strong> ${esc(entry.recipient??'')}</p>${entry.body.map(line=>`<p>${esc(line)}</p>`).join('')}</div></details>`:`<strong>${esc(historyName[entry.action])}</strong>${entry.reason?`<p class="ad-audit-reason"><strong>Reason:</strong> ${esc(entry.reason)}</p>`:''}`}</li>`).join('')}<li><span class="ad-audit-date">${esc(app.received)}</span><strong>Application received</strong><span class="ad-audit-actor">Actor not recorded</span></li></ol></details>`:'';
+  }).join('')}</div><p>${siblingDrafts.length===1?`${esc(siblingDrafts[0].child)}’s draft is ready to resume. Select ${esc(siblingDrafts[0].child)} to resume.`:siblingDrafts.length?'Select a sibling to resume.':'Select a sibling to edit their details.'}</p></section>`:'';
+  const audit=app?`<details class="card ad-card ad-audit"><summary id="ad-audit-title">Audit log</summary><ol>${[...baselineAudit(app.id),...(activity.get(app.id)?.entries??[])].reverse().map(entry=>`<li><time datetime="${esc(entry.at)}">${esc(dateText(entry.at))}</time><span class="ad-audit-actor">${entry.actor?esc(staffExamples[entry.actor]):'Actor not recorded'}</span>${entry.body?`<details><summary>${esc(entry.subject??'Email')} <span>Not sent</span></summary><div class="ad-audit-email"><p><strong>To:</strong> ${esc(entry.recipient??'')}</p>${entry.body.map(line=>`<p>${esc(line)}</p>`).join('')}</div></details>`:`<strong>${esc(historyName[entry.action])}</strong>${entry.reason?`<p class="ad-audit-reason"><strong>Reason:</strong> ${esc(entry.reason)}</p>`:''}`}</li>`).join('')}<li><span class="ad-audit-date">${esc(app.received)}</span><strong>Application received</strong><span class="ad-audit-actor">Actor not recorded</span></li></ol></details>`:'';
   const workflow=app?`<aside class="${editing?'ad-workflow':'card ad-card'}" aria-label="Application workflow">${editing?`<h2>Application workflow</h2><dl><div><dt>Received</dt><dd>${app.received}</dd></div><div><dt>Centre</dt><dd>Kingston</dd></div></dl>`:''}<h${editing?'3':'2'}>Next actions</h${editing?'3':'2'}>${editing?'<p>Save or cancel this edit to use next actions.</p>':`${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}">${actionLabel(a)}</button>`).join('')}</div>`:'<p>No further actions.</p>'}`}</aside>`:'';
-  const details=app?(editing?`${picker}<div class="ad-edit-layout">${editor}${workflow}</div>`:`<a class="notebtn sec" href="${base}" data-back>Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><div class="ad-linked-family">${siblings.map(s=>`<div><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> <span>${stageName[s.stage]}</span>${drafts.has(s.id)?'<span class="ad-draft">Draft</span>':''}</div>`).join('')}</div>`:''}${applicantDetails()}<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button></section><div class="ad-profile-side">${workflow}${audit}</div></div>`):'';
+  const details=app?(editing?`${picker}<div class="ad-edit-layout">${editor}${workflow}</div>`:`<a class="notebtn sec ad-back" href="${base}" data-back><span aria-hidden="true">←</span> Back to applications</a><div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><div class="ad-linked-family">${siblings.map(s=>`<div><a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a> <span class="ad-stage">${stageName[s.stage]}</span>${drafts.has(s.id)?'<span class="ad-draft">Draft</span>':''}</div>`).join('')}</div>`:''}${applicantDetails()}<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button></section><div class="ad-profile-side">${workflow}${audit}</div></div>`):'';
   const reviewApp=moveId?roster.find(a=>a.id===moveId):app;
-  const dialogFooter=(buttons:string,withActor:boolean)=>`<footer class="ad-message-footer">${withActor?`<fieldset class="ad-actor-group"><legend>Acting as <small>(example staff)</small></legend><div class="ad-actor-options">${Object.entries(staffExamples).map(([key,name])=>`<label class="ad-actor-choice"><input type="radio" name="ad-actor" value="${key}"${activeActor===key?' checked':''}><span>${name}</span></label>`).join('')}</div></fieldset>`:''}<p id="ad-message-local">${boardNotice}</p><p id="ad-review-error" role="alert" hidden></p><div class="ad-message-buttons">${buttons}</div></footer>`;
+  const reviewingEmail=!!confirm&&messages.has(confirm);
+  const dialogFooter=(buttons:string,withActor:boolean)=>`<footer class="ad-message-footer">${withActor?`<fieldset class="ad-actor-group"><legend>Acting as</legend><div class="ad-actor-options">${Object.entries(staffExamples).map(([key,name])=>`<label class="ad-actor-choice"><input type="radio" name="ad-actor" value="${key}"${activeActor===key?' checked':''}><span>${name}</span></label>`).join('')}</div></fieldset>`:''}${reviewingEmail?stagingNotice:''}<p id="ad-review-error" role="alert" hidden></p><div class="ad-message-buttons">${buttons}</div></footer>`;
   const cancelButton='<button class="notebtn sec" type="button" data-cancel>Cancel</button>';
   let preview='';
   if(reviewApp&&(moveId||confirm)){
@@ -260,11 +261,11 @@ function render(){
     const email=!!action&&messages.has(action);
     const title=action?(email?'Review email':actionName[action]):`Move ${reviewApp.child}`;
     const choices=availableAdmissionActions(reviewApp).filter(a=>!dropLane||destination(reviewApp,a)===dropLane);
-    const body=!action?`<div class="ad-move-body ad-move-options"><p class="ad-move-current">${esc(reviewApp.child)} ${esc(reviewApp.family)} · ${esc(current)}</p><div class="ad-move-list">${choices.map(a=>`<button class="notebtn sec" type="button" data-action="${a}"><strong>${esc(actionLabel(a))}</strong><span>${destination(reviewApp,a)===lane[reviewApp.stage]?esc(stageName[applyAdmissionAction(reviewApp,a).stage]):esc(laneName(destination(reviewApp,a)))}</span></button>`).join('')}</div></div>`:email?`<div class="ad-message-scroll"><dl class="ad-message-meta"><div><dt>To:</dt><dd>${esc(reviewApp.email||'No email address on file')}</dd></div><div><dt>Subject:</dt><dd><strong>${actionName[action]}</strong></dd></div></dl><div class="ad-message-body">${content(action as AdmissionMessage,reviewApp).map((line,index)=>`<p${action==='trial'&&index===2?' class="ad-message-event"':''}>${esc(line)}</p>`).join('')}</div></div>`:`<div class="ad-move-body"><p>${esc(reviewApp.child)} ${esc(reviewApp.family)} · ${esc(reviewApp.id)}</p><p>No email for this action.</p>${needsReason(action)?`<label class="ad-reason">Reason <textarea class="field" id="ad-reason" rows="3" maxlength="300" required></textarea></label><p id="ad-reason-error" role="alert" hidden></p>`:''}</div>`;
+    const body=!action?`<div class="ad-move-body ad-move-options"><p class="ad-move-current">${esc(reviewApp.child)} ${esc(reviewApp.family)} · ${esc(current)}</p><div class="ad-move-list">${choices.map(a=>`<button class="notebtn sec" type="button" data-action="${a}"><strong>${esc(actionLabel(a))}</strong><span>${destination(reviewApp,a)===lane[reviewApp.stage]?esc(stageName[applyAdmissionAction(reviewApp,a).stage]):esc(laneName(destination(reviewApp,a)))}</span></button>`).join('')}</div></div>`:email?`<div class="ad-message-scroll"><dl class="ad-message-meta"><div><dt>To:</dt><dd>${esc(reviewApp.email||'No email address on file')}</dd></div><div><dt>Subject:</dt><dd><strong>${actionName[action]}</strong></dd></div></dl><div class="ad-message-body">${content(action as AdmissionMessage,reviewApp).map((line,index)=>`<p${action==='trial'&&index===2?' class="ad-message-event"':''}>${esc(line)}</p>`).join('')}</div></div>`:`<div class="ad-move-body"><p>${esc(reviewApp.child)} ${esc(reviewApp.family)} · ${esc(reviewApp.id)}</p>${needsReason(action)?`<label class="ad-reason">Reason <textarea class="field" id="ad-reason" rows="3" maxlength="300" required></textarea></label><p id="ad-reason-error" role="alert" hidden></p>`:''}</div>`;
     const buttons=action?`${cancelButton}${email&&!reviewApp.email?`<button class="bigbtn" type="button" data-contact="${reviewApp.id}">Add email address</button>`:`<button class="bigbtn" type="button" data-confirm>${confirmLabel(action)}</button>`}`:cancelButton;
     preview=`<dialog class="ad-review ad-message" aria-labelledby="ad-review-title"><div class="ad-message-frame"><header class="ad-message-header"><h2 id="ad-review-title" tabindex="-1">${esc(title)}</h2>${transition}</header>${body}${dialogFooter(buttons,!!action)}</div></dialog>`;
   }
-  root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?(editing?' ad-editor-shell':''):' ad-queue'}">${app&&editing?`<a class="ad-editor-back" href="${base}" data-back><span aria-hidden="true">←</span> Back to applications</a>`:''}<div class="ad-heading${app&&editing?' ad-editor-heading':''}">${app&&editing?`<div><p>${esc(app.id)}</p>`:''}<h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app&&editing?`</div><span class="ad-stage">${stageName[app.stage]}</span>`:''}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:`${queue}<details class="ad-rollout"><summary>Rollout assumptions</summary><div class="ad-rollout-copy">${guideBlocks(assumptionText.split('\n\n').slice(1).join('\n\n'))}</div></details>`}${preview}</div></div></main>`;
+  root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?(editing?' ad-editor-shell':''):' ad-queue'}">${app&&editing?`<a class="ad-editor-back" href="${base}" data-back><span aria-hidden="true">←</span> Back to applications</a>`:''}<div class="ad-heading${app&&editing?' ad-editor-heading':''}">${app&&editing?`<div><p>${esc(app.id)}</p>`:''}<h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1>${app&&editing?`</div><span class="ad-stage">${stageName[app.stage]}</span>`:''}</div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:`${queue}<details class="ad-rollout"><summary>Rollout assumptions</summary><div class="ad-rollout-copy">${guideBlocks(assumptionText.split('\n\n').slice(1).join('\n\n'))}</div></details>`}${reviewingEmail?'':stagingNotice}${preview}</div></div></main>`;
   const dialog=root.querySelector<HTMLDialogElement>('.ad-message');
   if(dialog){
     dialog.addEventListener('cancel',event=>{event.preventDefault();cancelReview();});
@@ -272,8 +273,8 @@ function render(){
   }
 }
 function cancelReview(){
-  const previous=confirm,id=moveId;clearReview();render();
-  focusQuiet(root.querySelector<HTMLElement>(id?`[data-move="${id}"]`:`[data-action="${previous}"]`));
+  const previous=confirm,id=moveId,fromDrag=!!dropLane;clearReview();render();
+  focusQuiet(root.querySelector<HTMLElement>(id?`[data-${fromDrag?'open':'move'}="${id}"]`:`[data-action="${previous}"]`));
 }
 function openMove(id:string,to?:Lane){
   const app=roster.find(a=>a.id===id);if(!app)return;
@@ -299,27 +300,36 @@ function commitAction(app:Applicant,action:AdmissionAction){
   try{sessionStorage.setItem(auditKey,JSON.stringify(allEntries));}
   catch{const error=root.querySelector<HTMLElement>('#ad-review-error');if(error){error.textContent='Activity could not be saved in this tab. No change was made.';error.hidden=false;}return;}
   activeActor=proposedActor;activity.set(app.id,{state,entries});roster=roster.map(a=>a.id===app.id?{...a,...state}:a);
-  const board=!!moveId;clearReview();
-  const message=messages.has(action)?`${app.child}: ${actionName[action]} saved to the audit log. Nothing was sent.`:`${app.child}: ${historyName[action]}.`;
-  status=message;render();
+  const board=!!moveId,fromDrag=!!dropLane;clearReview();
+  const message=messages.has(action)?`${app.child}: ${actionName[action]} added to the audit log.`:`${app.child}: ${historyName[action]}.`;
+  status=board?'':message;render();
   if(board){
-    focusQuiet(root.querySelector<HTMLElement>(`[data-move="${app.id}"]`)??root.querySelector<HTMLElement>(`[data-open="${app.id}"]`)??root.querySelector<HTMLElement>('#ad-heading'));
+    countAnnouncement.textContent=message;
+    const moved=root.querySelector<HTMLElement>(`[data-card="${app.id}"]`);
+    if(moved){
+      moved.setAttribute('data-stage-updated','');
+      focusQuiet(moved.querySelector<HTMLElement>(fromDrag?'[data-open]':'[data-move]')??moved.querySelector<HTMLElement>('[data-open]'));
+      moved.scrollIntoView({block:'nearest',inline:'nearest'});
+    }else focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));
   }else{focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));window.scrollTo(0,0);}
 }
 function eligibleDrop(column:HTMLElement){
   const app=roster.find(a=>a.id===draggingId),to=column.dataset.lane as Lane;
   return !!app&&to!==lane[app.stage]&&availableAdmissionActions(app).some(action=>destination(app,action)===to);
 }
-function clearDrag(){draggingId=undefined;root.querySelectorAll('[data-drop-ready]').forEach(el=>el.removeAttribute('data-drop-ready'));}
+function clearDrag(){draggingId=undefined;dragHover=undefined;root.querySelectorAll('[data-drop-ready],[data-drop-hover],[data-dragging]').forEach(el=>{el.removeAttribute('data-drop-ready');el.removeAttribute('data-drop-hover');el.removeAttribute('data-dragging');});}
 root.ondragstart=e=>{
   if(!(e.target instanceof Element)||!e.dataTransfer)return;
-  const card=e.target.closest<HTMLElement>('[data-card][draggable=true]');if(!card||e.target.closest('a,button'))return;
-  draggingId=card.dataset.card;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Admissions card');
+  const card=e.target.closest<HTMLElement>('[data-card][draggable=true]');if(!card||e.target.closest('button'))return;
+  draggingId=card.dataset.card;card.setAttribute('data-dragging','');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Admissions card');
   root.querySelectorAll<HTMLElement>('[data-lane]').forEach(column=>{if(eligibleDrop(column))column.setAttribute('data-drop-ready','');});
 };
 root.ondragover=e=>{
   const column=e.target instanceof Element?e.target.closest<HTMLElement>('[data-lane]'):null;
-  if(column&&eligibleDrop(column)){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';}
+  if(!draggingId)return;
+  const ready=column&&eligibleDrop(column)?column:undefined;
+  if(ready!==dragHover){dragHover?.removeAttribute('data-drop-hover');ready?.setAttribute('data-drop-hover','');dragHover=ready;}
+  if(ready){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';}
 };
 root.ondragend=clearDrag;
 root.ondrop=e=>{
@@ -443,6 +453,6 @@ root.onsubmit=e=>{
   catch { error('Could not save these details in this tab.');return; }
   savedEdits[app.id]=edit;siblingLinks=nextLinks;
   roster=roster.map(a=>a.id===app.id?{...a,...edit,slot:slotFor(edit.placement)}:a);
-  clearDraft(app.id);editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
+  clearDraft(app.id);editing=false;status='Details saved.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
 };
 window.addEventListener('popstate',()=>{captureDraft();activeEdit=undefined;menuOpen=false;menuView='main';status='';clearReview();editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});

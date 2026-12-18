@@ -45,7 +45,7 @@ try{
   await scale();assert.ok(await fit());await shot('due');
   if(width<850){await q('summary').click();assert.equal(await q('details').evaluate(e=>e.open),true);await q('summary').click();}
   const ask=f.getByRole('button',{name:'Ask Finance',exact:true});assert.ok((await ask.boundingBox()).height>=44);await ask.click();
-  assert.equal(await p.evaluate(()=>document.activeElement.id),'invoice-question-title');if(guest)assert.equal(await f.getByRole('button',{name:'Save message locally',exact:true}).count(),1);assert.equal(await q('#pnSubj').inputValue(),'Question about invoice FAM-204');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'invoice-question-title');if(guest)assert.equal(await f.getByRole('button',{name:'Save message',exact:true}).count(),1);assert.equal(await q('#pnSubj').inputValue(),'Question about invoice FAM-204');
   await q('#pnBody').fill('Please could you help?');await scale();assert.ok(await fit());await shot('compose');
   await f.getByRole('button',{name:'Close',exact:true}).click();assert.equal(await p.evaluate(()=>document.activeElement.textContent),'Resume draft');
   await f.getByRole('button',{name:'Resume draft',exact:true}).click();assert.equal(await q('#pnBody').inputValue(),'Please could you help?');

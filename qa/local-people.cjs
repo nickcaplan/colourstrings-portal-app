@@ -57,7 +57,7 @@ assert.ok([stage,prod].includes(target));
       await checkLayout(); await by('Save teacher').click(); await p.getByRole('alert').getByText('Enter a name using letters.').waitFor();
       await p.getByLabel('Full name').fill('Selene Thornmere-Bramblewood'); await p.getByLabel('Department').selectOption('Violin/Viola'); await p.getByLabel('Usual room (optional)').fill('Juniper Room'); assert.equal(await p.locator('#localPersonError').isVisible(),false);
       if(shots) {fs.mkdirSync(shots,{recursive:true});await p.screenshot({path:path.join(shots,`teacher-${width}-${scale}-${scheme}.png`)});}
-      await by('Save teacher').click(); await p.getByText('Selene Thornmere-Bramblewood added. Saved in this browser.',{exact:true}).waitFor(); await p.waitForFunction(()=>document.activeElement?.id==='localPersonSaved');
+      await by('Save teacher').click(); await p.getByText('Selene Thornmere-Bramblewood added.',{exact:true}).waitFor(); await p.waitForFunction(()=>document.activeElement?.id==='localPersonSaved');
       await openByKeyboard('Add pupil'); await p.getByLabel('Full name').fill('Iona Brackenmere'); await p.getByLabel('Teacher',{exact:true}).selectOption({label:'Selene Thornmere-Bramblewood'}); await checkLayout();
       if (scale===200) {
         const select = p.locator('#localPersonTeacher');
@@ -66,7 +66,7 @@ assert.ok([stage,prod].includes(target));
         assert.ok(await p.locator('#localPersonTeacherSelected').evaluate(e=>e.scrollWidth<=e.clientWidth));
       }
       if(shots) await p.screenshot({path:path.join(shots,`pupil-${width}-${scale}-${scheme}.png`)});
-      await by('Save pupil').click(); await p.getByText('Iona Brackenmere added. Saved in this browser.',{exact:true}).waitFor(); await p.waitForFunction(()=>document.activeElement?.id==='localPersonSaved');
+      await by('Save pupil').click(); await p.getByText('Iona Brackenmere added.',{exact:true}).waitFor(); await p.waitForFunction(()=>document.activeElement?.id==='localPersonSaved');
       await by('Iona Brackenmere').click(); await p.getByRole('heading',{name:'Iona Brackenmere',exact:true}).waitFor();
       assert.equal(await by('Email parent or carer').count(),0);
       await p.goto(target+'/explore/staff/people'); await by('Iona Brackenmere').waitFor();

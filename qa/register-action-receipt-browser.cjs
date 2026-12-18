@@ -73,7 +73,7 @@ const server = createServer((q, r) => {
     const name=await action.innerText();
     await action.press('Enter');await receipt.waitFor({state:'hidden'});await p.locator('#emailSubj').fill(`Fictional ${key} verification ${i}`);await p.locator('#emailBody').fill('Fictional verification note.');
     await p.evaluate(()=>{window.liveObserver?.disconnect();window.liveMutations=[];const live=document.querySelector('.sr-only[role=status]');const observer=new MutationObserver(()=>window.liveMutations.push(live.textContent));observer.observe(live,{childList:true});window.liveObserver=observer;});
-    await btn('Save message locally').press('Enter');await receipt.waitFor();
+    await btn('Save message').press('Enter');await receipt.waitFor();
     await p.waitForFunction(()=>window.liveMutations.includes('Message saved locally. No email sent.'));
     assert.deepEqual(await positions(),before); assert.equal(await p.evaluate(()=>scrollY),y);assert.equal(await action.innerText(),name);
     assert.ok(await action.evaluate(el=>el===document.activeElement));

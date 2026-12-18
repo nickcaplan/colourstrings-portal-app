@@ -125,6 +125,17 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.locator('.ad-lane').count(),6);
    assert.equal(await page.locator('.ad-lane').evaluateAll(x=>new Set(x.map(e=>e.getBoundingClientRect().top)).size),width>=1280?1:6);
    await verifyLayout();await save('board');
+   assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('#ad-top .hd-logo').getBoundingClientRect().x-document.querySelector('.ad-queue').getBoundingClientRect().x)<=4),'Admissions logo and board share the left rail');
+   const cardLink=page.locator('[data-card=ADM-101] [data-open]');
+   if(compact){const tag=await page.locator('[data-card=ADM-101] .ad-stage').boundingBox();await page.touchscreen.tap(tag.x+tag.width/2,tag.y+tag.height/2);}else{await cardLink.focus();await page.keyboard.press('Enter');}
+   await heading('Merrin Marshlark').waitFor();
+   const siblingRow=page.locator('.ad-linked-family > div').filter({has:page.getByRole('link',{name:'Lumi Marshlark',exact:true})});
+   assert.equal(await siblingRow.locator('.ad-stage').innerText(),'Waiting list');
+   await save('sibling-status');
+   const backArrow=page.getByRole('link',{name:'Back to applications',exact:true});
+   assert.equal(await backArrow.locator('[aria-hidden=true]').innerText(),'←');
+   assert.equal(await backArrow.getAttribute('href'),'/explore/admissions/');
+   await backArrow.click();await heading('Admissions').waitFor();
    await checkCompact();
    const moveMerrin=button('Move Merrin');
    await moveMerrin.focus();await page.keyboard.press('Enter');
@@ -135,15 +146,38 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await heading('Review email').waitFor();
    assert.match(await page.locator('.ad-message-meta').innerText(),/rowena.marshlark@example.test/);
    await page.keyboard.press('Escape');assert.equal(await moveMerrin.evaluate(el=>el===document.activeElement),true);
+   await moveMerrin.click();await moveDialog.getByRole('button',{name:/Move to waiting list/}).click();
+   const waitDialog=page.getByRole('dialog',{name:'Move to waiting list'});
+   await waitDialog.waitFor();assert.match(await waitDialog.innerText(),/New enquiry[\s\S]+Waiting list[\s\S]+Acting as/);
+   assert.doesNotMatch(await waitDialog.innerText(),/example staff|No email for this action|Staging|Activity stays in this tab/i);
+   assert.equal(await page.locator('.ad-staging-note').count(),1);
+   await verifyLayout();await save('waitlist-review');await waitDialog.getByRole('button',{name:'Cancel',exact:true}).click();
    assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1);
    if(width>=1280){
      const card=page.locator('[data-card=ADM-101]');
+     const boardTop=()=>page.locator('.ad-board').evaluate(e=>e.getBoundingClientRect().top+scrollY);
+     const y=await boardTop();
      await card.dragTo(page.locator('[data-lane=handoff]'));
      assert.equal(await page.getByRole('dialog').count(),0,'Dragging to a forbidden lane cannot bypass stages');
      await card.dragTo(page.locator('[data-lane=trial]'));
      await heading('Review email').waitFor();
      assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1,'Drag invites review, never commits');
      await page.getByRole('button',{name:'Cancel',exact:true}).click();
+     assert.ok(await card.locator('[data-open]').evaluate(el=>el===document.activeElement));
+     const untouched=page.locator('[data-card=ADM-103]');
+     const untouchedX=await untouched.evaluate(e=>e.getBoundingClientRect().x);
+     await card.dragTo(page.locator('[data-lane=waiting]'));
+     await page.getByRole('dialog',{name:'Move to waiting list'}).getByRole('button',{name:'Cancel',exact:true}).click();
+     assert.equal(await boardTop(),y);
+     assert.equal(await untouched.evaluate(e=>e.getBoundingClientRect().x),untouchedX);
+     await card.dragTo(page.locator('[data-lane=waiting]'));
+     const move=page.getByRole('dialog',{name:'Move to waiting list'});
+     await move.getByRole('button',{name:'Move to waiting list',exact:true}).click();
+     await page.locator('[data-lane=waiting] [data-card=ADM-101][data-stage-updated]').waitFor();
+     assert.equal(await boardTop(),y,'Confirming moves the card but does not shift the board down');
+     assert.match(await page.locator('#app + [role=status]').innerText(),/Moved to waiting list/);
+     await page.evaluate(()=>sessionStorage.removeItem('colourstrings-admissions-tab-activity-v1'));
+     await page.reload();await heading('Admissions').waitFor();
    }
 
    const avatar=button('Profile menu for Admissions'), menu=page.getByRole('menu',{name:'Portal view menu'});
@@ -230,7 +264,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await page.getByText(/does not change access or permissions/).waitFor();await save('rollout-assumptions');
      await assumptions.click();
    }
-   await page.getByRole('link',{name:'Open Merrin'}).click();
+   await page.locator('[data-card=ADM-101] [data-open]').click();
    await button('Edit details').click();
    const saveDetails=()=>page.locator('#ad-edit button[type=submit]');
    assert.equal(await page.locator('.ad-workflow').locator('[data-action]').count(),0);
@@ -249,7 +283,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      const familyRects=()=>row.getByRole('button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.x,r.y+scrollY,r.width,r.height];}));
      const originalRows=await familyRects();
      await contact.fill('Merrin draft');
-     await page.goBack();await heading('Admissions').waitFor();await page.getByRole('link',{name:'Open Merrin'}).click();await button('Resume editing').click();
+     await page.goBack();await heading('Admissions').waitFor();await page.locator('[data-card=ADM-101] [data-open]').click();await button('Resume editing').click();
      assert.equal(await contact.inputValue(),'Merrin draft','Native Back preserves the draft');
      await goLumi();
      await merrin.getByText('Draft',{exact:true}).waitFor();
@@ -290,7 +324,8 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await contact.fill('Rowena');
    }
    assert.equal(await page.getByText('Do not enter real applicant details.',{exact:true}).count(),0);
-   await page.getByText('Changes stay in this tab and are not added to school records.',{exact:true}).waitFor();
+   assert.equal(await page.locator('.ad-staging-note').count(),1);
+   assert.equal(await page.locator('.ad-editor-footer .ad-staging-note').count(),0);
    if(width===390||width===1440){
      await page.getByText('Youngest-group check',{exact:true}).click();
      const result=page.locator('#ad-placement-result'), dob=page.getByLabel('Date of birth (DD/MM/YYYY)',{exact:true});
@@ -343,7 +378,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
        assert.equal(await form.getByLabel('Contact first name',{exact:true}).inputValue(),'Carys');
      }
      await page.getByRole('link',{name:'Back to applications',exact:true}).click();await heading('Admissions').waitFor();
-     await page.getByRole('link',{name:'Open Merrin'}).click();await button('Resume editing').click();
+     await page.locator('[data-card=ADM-101] [data-open]').click();await button('Resume editing').click();
      assert.equal(await form.getByLabel('Contact first name',{exact:true}).inputValue(),'Carys');
      await siblingEditor.click();assert.equal(await hollin.isChecked(),true);
    }
@@ -359,7 +394,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.getByRole('alert').filter({hasText:'Enter both names'}).count(),0);
    await verifyLayout();await save('edit');
    await saveDetails().click();await heading('Merrinella Cinderfern').waitFor();
-   await page.getByRole('status').filter({hasText:'Details saved in this tab only.'}).waitFor();
+   await page.getByRole('status').filter({hasText:'Details saved.'}).waitFor();
    assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Save clears the exit guard');
    await page.reload();await heading('Merrinella Cinderfern').waitFor();
    const linked=name=>page.getByRole('link',{name,exact:true});
@@ -396,7 +431,9 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      return Math.abs(label.left-value.left)<1&&value.top>=label.bottom;
    }));
    assert.deepEqual(await metaStacks(trialDialog),[false,false],'Ordinary message headers keep aligned inline rows');
-   assert.match(await trialDialog.locator('.ad-message-footer').innerText(),/Nothing is sent, charged or added to school records/);
+   assert.match(await trialDialog.locator('.ad-staging-note').innerText(),/Staging: No emails are sent/);
+   assert.equal(await page.locator('.ad-staging-note').count(),1);
+   assert.doesNotMatch(await trialDialog.innerText(),/example staff|Activity stays in this tab/i);
    if(width<=390)assert.deepEqual([dialogRect.x,dialogRect.y,dialogRect.w,dialogRect.h],[0,0,dialogRect.innerW,dialogRect.innerH]);
    else assert.ok(dialogRect.x>0&&dialogRect.y>0&&dialogRect.w<dialogRect.innerW&&dialogRect.h<dialogRect.innerH);
    assert.equal(await page.locator('#ad-review-title').evaluate(el=>el===document.activeElement),true);
@@ -474,14 +511,15 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await audit.locator('time[datetime]').count(),9);
    await audit.getByText('Trial invitation',{exact:false}).click();
    assert.match(await audit.locator('.ad-audit-email:visible').innerText(),/marshlark.family@example.test[\s\S]+11:20am to midday/);
-   assert.equal(await audit.getByText('Rowan Valefern · Example staff',{exact:true}).count(),8);
-   assert.equal(await audit.getByText('Indra Amberwick · Example staff',{exact:true}).count(),1);
+   assert.equal(await audit.getByText('Rowan Valefern',{exact:true}).count(),8);
+   assert.equal(await audit.getByText('Indra Amberwick',{exact:true}).count(),1);
    assert.equal(await audit.getByText('Actor not recorded',{exact:true}).count(),1);
    await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();
    assert.equal(await audit.locator('time').count(),0,'Sibling email never enters this child’s log');
    await page.getByRole('link',{name:'Back to applications'}).click();
    await button('Move Merrinella').click();await page.getByRole('dialog').getByRole('button',{name:/Withdraw application/}).click();
    const withdrawal=page.getByRole('dialog',{name:'Withdraw application'});await withdrawal.waitFor();
+   assert.doesNotMatch(await withdrawal.innerText(),/example staff|No email for this action|Staging|Activity stays in this tab/i);
    const confirmWithdrawal=withdrawal.getByRole('button',{name:'Withdraw application'});
    await confirmWithdrawal.click();await withdrawal.getByRole('alert').filter({hasText:'Enter a reason'}).waitFor();
    assert.equal(await page.locator('[data-lane=new] [data-card=ADM-101]').count(),1);
@@ -492,12 +530,14 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await closedCard.getByText('Withdrawn',{exact:true}).waitFor();await closedCard.getByRole('link').click();
    await audit.locator(':scope > summary').click();
    await audit.getByText('Application withdrawn',{exact:true}).waitFor();
-   await audit.getByText('Indra Amberwick · Example staff',{exact:true}).waitFor();
+   await audit.getByText('Indra Amberwick',{exact:true}).waitFor();
    await audit.getByText('Family asked to withdraw.',{exact:false}).waitFor();
    assert.equal(await audit.getByText('Not sent',{exact:true}).count(),0);
    if(width===390&&colorScheme==='dark'){
      await page.setViewportSize({width:320,height:568});
      await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+     const back=page.getByRole('link',{name:'Back to applications',exact:true});
+     await back.scrollIntoViewIfNeeded();assert.equal(await back.locator('[aria-hidden=true]').innerText(),'←');await save('back-enlarged');
      await audit.getByText('Family asked to withdraw.',{exact:false}).scrollIntoViewIfNeeded();
      await verifyLayout();await save('withdrawal-audit-enlarged');
      await page.evaluate(()=>{document.documentElement.style.fontSize='';});await page.setViewportSize({width,height});
@@ -527,9 +567,9 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
      await audit.getByText('family.changed@example.test',{exact:false}).waitFor();
      assert.equal(await audit.getByText('later.changed@example.test',{exact:false}).count(),0);
-     await audit.getByText('Rowan Valefern · Example staff',{exact:true}).waitFor();
+     await audit.getByText('Rowan Valefern',{exact:true}).waitFor();
      await page.goto(canonical+'/explore/admissions/?application=ADM-101');
-     await audit.locator(':scope > summary').click();await audit.getByText('Indra Amberwick · Example staff',{exact:true}).waitFor();
+     await audit.locator(':scope > summary').click();await audit.getByText('Indra Amberwick',{exact:true}).waitFor();
    }
    if(width===390&&!hosted){
     await page.goto((contractCandidate?'https://staging.colourstrings-portal.pages.dev':production)+'/explore/admissions/');await page.getByRole('alert').waitFor();

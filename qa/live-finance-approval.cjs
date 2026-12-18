@@ -32,11 +32,11 @@ const live=process.argv.includes('--live');const dist=path.resolve(process.env.P
     await p.getByRole('button',{name:'Notifications',exact:true}).click();await p.getByText('No notifications yet.',{exact:true}).waitFor();await p.keyboard.press('Escape');
     await p.getByRole('button',{name:'Messages',exact:true}).click();await p.getByText('No messages yet.',{exact:true}).waitFor();
     await goto(stage,'/explore/');await p.getByRole('link',{name:'Parent',exact:true}).click();await p.locator('.hd-avatar').waitFor();await goto(stage,'/explore/parents/messages');await p.getByRole('button',{name:'New message',exact:true}).click();
-    await p.locator('#pnTeacher').selectOption('finance');await p.locator('#pnSubj').fill('Fictional invoice question');await p.locator('#pnBody').fill('Could Finance confirm the invoice balance?');await p.getByRole('button',{name:'Save message locally',exact:true}).click();
+    await p.locator('#pnTeacher').selectOption('finance');await p.locator('#pnSubj').fill('Fictional invoice question');await p.locator('#pnBody').fill('Could Finance confirm the invoice balance?');await p.getByRole('button',{name:'Save message',exact:true}).click();
     await goto(stage,'/explore/finance/');await p.getByRole('button',{name:'Notifications, unread',exact:true}).click();await save('finance-notifications');
     await p.getByRole('button',{name:/message from.*fictional invoice question/i}).click();await p.getByText('Could Finance confirm the invoice balance?',{exact:true}).waitFor();await fit();
     await p.getByRole('button',{name:'Reply',exact:true}).click();await p.getByRole('textbox',{name:/Reply to/}).fill('Fictional reply: the balance is shown in the example invoice.');await save('finance-messages');
-    await p.getByRole('button',{name:'Save reply locally',exact:true}).click();await p.getByText('Reply saved on this device. Nothing was sent.',{exact:true}).waitFor();
+    await p.getByRole('button',{name:'Save reply',exact:true}).click();await p.getByText('Reply saved. Not sent.',{exact:true}).waitFor();
     await goto(stage,'/explore/parents/messages');await p.getByText('Fictional reply: the balance is shown in the example invoice.',{exact:true}).waitFor();
   }
   if(!live){for(const host of [old,prod]){await goto(host,fresh);await reset();await goto(host,'/explore/finance/');await p.getByRole('heading',{name:'Choose the Finance view',exact:true}).waitFor();a.equal(await p.getByRole('button',{name:'Search',exact:true}).count(),0);}}

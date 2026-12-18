@@ -17,11 +17,11 @@ export class FinanceMessages {
       const topics = this.threads;
       const current = topics.find(t => t.id === this.selected);
       const saved = current && this.drafts.read(owner, `reply:${current.id}`).body;
-      target.innerHTML = `<section aria-labelledby="finance-messages-title"><h2 id="finance-messages-title" tabindex="-1">Messages</h2><p>Messages are saved on this device. Nothing is sent.</p>
+      target.innerHTML = `<section aria-labelledby="finance-messages-title"><h2 id="finance-messages-title" tabindex="-1">Messages</h2>
         ${this.receipt ? `<p class="invoice-local-note" role="status">${esc(this.receipt)}</p>` : ''}
         ${current ? `<div class="msg-card"><button class="notebtn sec" type="button" data-fin-msg="back">Back to messages</button><h3 id="finance-thread-title" tabindex="-1">${esc(current.subject)}</h3><p class="msg-to">${esc(current.family)}${current.invoice ? ` · Invoice ${esc(current.invoice)}` : ''}</p>
           ${current.messages.map(m => `<div class="msg-b ${m.from}"><div class="msg-w">${m.from === 'teacher' ? 'Finance' : esc(current.family)} · ${esc(m.at)}</div><div class="msg-t finance-msg-text">${esc(m.text)}</div></div>`).join('')}
-          ${this.composing ? `<label class="addlbl" for="finance-reply">Reply to ${esc(current.family)}</label><textarea class="field" id="finance-reply" rows="4" maxlength="2000">${esc(saved ?? '')}</textarea>${draftStatusHtml('finance-draft-status', saved ? true : null)}<p id="finance-reply-error" role="alert" hidden></p><div class="pbtns"><button class="bigbtn" type="button" data-fin-msg="save">Save reply locally</button><button class="notebtn sec" type="button" data-fin-msg="cancel">Close</button></div>` : `<button class="notebtn sec" type="button" data-fin-msg="reply">${saved ? 'Resume reply' : 'Reply'}</button>`}</div>` : topics.length ? `<ul class="pr-list finance-thread-list">${topics.map(t => `<li><button class="notebtn sec" type="button" data-fin-msg="open" data-id="${esc(t.id)}"><strong>${esc(t.subject)}</strong><span>${esc(t.family)}${t.invoice ? ` · Invoice ${esc(t.invoice)}` : ''}${t.unread ? ' · New' : ''}</span></button></li>`).join('')}</ul>` : '<p>No messages yet.</p>'}</section>`;
+          ${this.composing ? `<label class="addlbl" for="finance-reply">Reply to ${esc(current.family)}</label><textarea class="field" id="finance-reply" rows="4" maxlength="2000">${esc(saved ?? '')}</textarea>${draftStatusHtml('finance-draft-status', saved ? true : null)}<p id="finance-reply-error" role="alert" hidden></p><p class="note-meta">Saving does not send the reply.</p><div class="pbtns"><button class="bigbtn" type="button" data-fin-msg="save">Save reply</button><button class="notebtn sec" type="button" data-fin-msg="cancel">Close</button></div>` : `<button class="notebtn sec" type="button" data-fin-msg="reply">${saved ? 'Resume reply' : 'Reply'}</button>`}</div>` : topics.length ? `<ul class="pr-list finance-thread-list">${topics.map(t => `<li><button class="notebtn sec" type="button" data-fin-msg="open" data-id="${esc(t.id)}"><strong>${esc(t.subject)}</strong><span>${esc(t.family)}${t.invoice ? ` · Invoice ${esc(t.invoice)}` : ''}${t.unread ? ' · New' : ''}</span></button></li>`).join('')}</ul>` : '<p>No messages yet.</p>'}</section>`;
     };
     target.oninput = e => {
       if (!(e.target instanceof HTMLTextAreaElement) || e.target.id !== 'finance-reply') return;
@@ -41,7 +41,7 @@ export class FinanceMessages {
         try {
           this.store.financeReply(this.selected, target.querySelector<HTMLTextAreaElement>('#finance-reply')!.value);
           this.drafts.write(owner, `reply:${this.selected}`, emptyDraft());
-          this.composing = false; this.receipt = 'Reply saved on this device. Nothing was sent.'; paint(); onChange(); focusQuiet(target.querySelector<HTMLElement>('#finance-thread-title'));
+          this.composing = false; this.receipt = 'Reply saved. Not sent.'; paint(); onChange(); focusQuiet(target.querySelector<HTMLElement>('#finance-thread-title'));
         } catch (e) { const err = target.querySelector<HTMLElement>('#finance-reply-error')!; err.textContent = (e as Error).message; err.hidden = false; }
       }
     };

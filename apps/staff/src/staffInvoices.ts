@@ -23,12 +23,12 @@ function addSampleInvoice(staff: string, period: string): StaffInvoice {
 const pdf = (row:StaffInvoice) => sampleInvoicePdf({id:row.id,issued:row.at,recipient:'Colourstrings Finance',staffPayPeriod:row.period,lines:[{student:row.staff,item:'Instrumental teaching',pence:row.pence ?? 8500}]});
 export function teacherInvoiceCard(): string {
   if (!stageQueue) return '';
-  return `<section class="card local-staff-invoice" aria-labelledby="teacherInvoiceTitle"><div class="sect-title" id="teacherInvoiceTitle">Staff invoice</div><form id="teacher-sample-invoice" class="local-person-form"><p class="ghost">No file leaves this browser.</p><label for="teacherInvoicePeriod">Pay period</label><select id="teacherInvoicePeriod" class="field" name="period" aria-describedby="teacherInvoicePeriodFull">${payPeriods.map(p=>`<option value="${esc(p.label)}">${esc(p.short)}</option>`).join('')}</select><p class="teacher-period-full" id="teacherInvoicePeriodFull">${esc(payPeriods[0].label)}</p><button class="bigbtn" type="submit">Submit invoice</button><p id="teacherInvoiceStatus" class="ghost" role="status" hidden></p></form></section>`;
+  return `<section class="card local-staff-invoice" aria-labelledby="teacherInvoiceTitle"><div class="sect-title" id="teacherInvoiceTitle">Staff invoice</div><form id="teacher-sample-invoice" class="local-person-form"><p class="ghost">No file is uploaded.</p><label for="teacherInvoicePeriod">Pay period</label><select id="teacherInvoicePeriod" class="field" name="period" aria-describedby="teacherInvoicePeriodFull">${payPeriods.map(p=>`<option value="${esc(p.label)}">${esc(p.short)}</option>`).join('')}</select><p class="teacher-period-full" id="teacherInvoicePeriodFull">${esc(payPeriods[0].label)}</p><button class="bigbtn" type="submit">Submit invoice</button><p id="teacherInvoiceStatus" class="ghost" role="status" hidden></p></form></section>`;
 }
 export function submitTeacherSampleInvoice(staff: string, period: string): string {
   if (!stageQueue || tourReadOnly() || !payPeriods.some(p=>p.label === period)) throw new Error('Choose a pay period first.');
   const row = addSampleInvoice(staff,period);
-  return `${row.id} submitted for review in this browser. Nothing was sent.`;
+  return `${row.id} added to the review queue. Not sent.`;
 }
 
 /** Browser-only staff-invoice review. User files are not uploaded or stored. */

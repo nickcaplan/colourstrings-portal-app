@@ -17,6 +17,7 @@ node qa/staging-direct-entry.cjs
 for host in colourstrings-portal-staging.pages.dev colourstrings-portal.pages.dev; do
   PORTAL_TEST_CONTRACT_CANDIDATE=1 PORTAL_ADMISSIONS_HOSTED=0 PORTAL_TEST_CONTRACT_ORIGIN="https://$host" node qa/admissions-browser.cjs
 done
+node qa/staging-visible-copy.cjs
 node qa/finance-routes.cjs
 node qa/cosmetic-fixes.cjs
 CSP_MODE=staging node qa/desktop-header-search.cjs
