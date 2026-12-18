@@ -55,7 +55,7 @@ assert.ok([stage,prod].includes(target));
       await p.getByText('Instalments and matched payments',{exact:true}).click();
       const ledger=p.locator('.pr-ledger'); assert.equal(await ledger.getByText(/Bank match/).count(),4); await ledger.getByText('£108.00 · Due now',{exact:true}).waitFor(); await ledger.getByText('£108.00 · Not yet due',{exact:true}).waitFor();
       if(shots) {fs.mkdirSync(shots,{recursive:true}); await p.screenshot({path:path.join(shots,`ledger-${width}-${scale}.png`)});}
-      await by('Prepare reminder').click(); await p.locator('[name=pr-contact]').first().check(); await p.locator('#pr-message').fill('Could you check the missed December instalment please?'); await p.locator('#pr-attach').check(); await by('Record reminder in this browser').click(); await p.getByText('Reminder recorded in this browser. Nothing was sent.',{exact:true}).waitFor();
+      await by('Prepare reminder').click(); await p.locator('[name=pr-contact]').first().check(); await p.locator('#pr-message').fill('Could you check the missed December instalment please?'); await p.locator('#pr-attach').check(); await by('Save reminder').click(); await p.getByText('Reminder saved. Not sent.',{exact:true}).waitFor();
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);assert.deepEqual(blocked,[]);console.log(`PASS linked fictional staff invoice and ledger ${width}px`);await c.close();
     }
   } finally {await b.close();}

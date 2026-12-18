@@ -85,8 +85,8 @@ const server = createServer((q, r) => {
     if(width<600) assert.ok(await visible());await p.screenshot({path:`${folder}/picker-${width}.png`,fullPage:true});
     await p.locator('#tcSubj').fill('Cover on Saturday');await p.locator('#tcBody').fill('Could you cover my lesson?');
     await p.getByRole('button',{name:'Close',exact:true}).click();await p.getByRole('button',{name:'Resume draft',exact:true}).click();assert.equal(await p.locator('#tcSubj').inputValue(),'Cover on Saturday');
-    await p.getByRole('button',{name:'Save message',exact:true}).click();await p.locator('.msg-card').filter({hasText:'Cover on Saturday'}).getByText('To Idris Bellmere · Saved on this device, not delivered',{exact:true}).waitFor();
-    await as('Idris Bellmere');await p.getByRole('button',{name:'Messages, 1 unread'}).waitFor();await messages();const received=p.locator('.msg-card').filter({hasText:'Cover on Saturday'});await received.getByText('From Nell Wrenford · Saved on this device, not delivered',{exact:true}).waitFor();await received.getByRole('button',{name:'Reply',exact:true}).click();
+    await p.getByRole('button',{name:'Save message',exact:true}).click();await p.locator('.msg-card').filter({hasText:'Cover on Saturday'}).getByText('To Idris Bellmere · Not delivered',{exact:true}).waitFor();
+    await as('Idris Bellmere');await p.getByRole('button',{name:'Messages, 1 unread'}).waitFor();await messages();const received=p.locator('.msg-card').filter({hasText:'Cover on Saturday'});await received.getByText('From Nell Wrenford · Not delivered',{exact:true}).waitFor();await received.getByRole('button',{name:'Reply',exact:true}).click();
     await p.locator('#tmText').fill('Yes, I can.');await p.getByRole('button',{name:'Save message',exact:true}).click();await p.getByText('Yes, I can.',{exact:true}).waitFor();
     assert.ok(await visible());await p.screenshot({path:`${folder}/reply-${width}.png`,fullPage:true});
     await as('Cleo Fernwick');await messages();assert.equal(await p.getByText('Cover on Saturday',{exact:true}).count(),0);

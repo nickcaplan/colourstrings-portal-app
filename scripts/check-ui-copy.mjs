@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import assert from 'node:assert/strict';
 
-const banned = /\b(?:fictional|demo|test)\b/i;
+const banned = /\b(?:fictional|demo|test|prototype|simulated|example staff|sample data|example data|save locally)\b/i;
 const failures = [];
 function check(text, file, line, knownUI = false) {
   const copy = text.replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/gi,' ').trim();
