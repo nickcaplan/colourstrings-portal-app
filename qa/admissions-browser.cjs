@@ -171,7 +171,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await avatar.click();await item('User guide').click();await heading('Admissions guide').waitFor();
    await heading('Profile, guide and switch view').waitFor();
    assert.equal(await avatar.isVisible(),true);await save('guide');
-   await page.getByText(/Edits stay in this tab after a refresh/).waitFor();
+   await page.getByText(/Saved edits stay in this tab after a refresh/).waitFor();
    await page.getByRole('link',{name:'Back to Admissions'}).click();await heading('Admissions').waitFor();
    const existingLocalKeys=await page.evaluate(()=>Object.keys(localStorage).sort());
    if(compact){
@@ -244,6 +244,21 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    const lumi=candidates.getByRole('checkbox',{name:/Lumi Marshlark ADM-106/});
    assert.equal(await lumi.isChecked(),true);
    await hollin.check();
+   if(width===390||width===1440){
+     const blocksUnload=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+     assert.equal(await blocksUnload(),true,'Dirty editor guards document exit');
+     if(width===390&&colorScheme==='light'){
+       let promptType='';
+       page.once('dialog',async dialog=>{promptType=dialog.type();await dialog.dismiss();});
+       await page.reload({timeout:3500}).catch(()=>{});
+       assert.equal(promptType,'beforeunload','Chromium presents the native dirty-page warning');
+       assert.equal(await form.getByLabel('Contact first name',{exact:true}).inputValue(),'Carys');
+     }
+     await page.goBack();await heading('Admissions').waitFor();
+     await page.getByRole('link',{name:'Open Merrin'}).click();await button('Resume editing').click();
+     assert.equal(await form.getByLabel('Contact first name',{exact:true}).inputValue(),'Carys');
+     await siblingEditor.click();assert.equal(await hollin.isChecked(),true);
+   }
    if(shots){await candidates.scrollIntoViewIfNeeded();await save('sibling-links');}
    await siblingEditor.click();
    await verifyLayout();await page.evaluate(()=>window.scrollTo(0,0));await save('profile-edit');
@@ -257,6 +272,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await verifyLayout();await save('edit');
    await button('Save details').click();await heading('Merrinella Cinderfern').waitFor();
    await page.getByRole('status').filter({hasText:'Details saved in this tab only.'}).waitFor();
+   assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Save clears the exit guard');
    await page.reload();await heading('Merrinella Cinderfern').waitFor();
    const linked=name=>page.getByRole('link',{name,exact:true});
    await linked('Hollin Copperfern').click();await heading('Hollin Copperfern').waitFor();

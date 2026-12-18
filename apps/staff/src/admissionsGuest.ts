@@ -90,6 +90,36 @@ function closeMenu(){ menuOpen=false;menuView='main';updateTop();focusQuiet(root
 
 let roster=structuredClone(seed).map(app=>{const edit=savedEdits[app.id];return edit?{...app,...edit,slot:slotFor(edit.placement)}:app;}), filter:Lane='all', status='', confirm:AdmissionAction|undefined, editing=false;
 const selected=()=>roster.find(a=>a.id===new URL(location.href).searchParams.get('application'));
+// Unsaved input stays in memory, not in storage. Same-document Back cannot fire beforeunload.
+const drafts=new Map<string,FormData>();
+let activeEdit:{id:string;baseline:string}|undefined;
+let guarding=false;
+const draftGuard=(event:BeforeUnloadEvent)=>{event.preventDefault();event.returnValue='';};
+function updateDraftGuard(){
+  const needed=drafts.size>0;if(needed===guarding)return;
+  guarding=needed;
+  if(needed)window.addEventListener('beforeunload',draftGuard);
+  else window.removeEventListener('beforeunload',draftGuard);
+}
+const snapshot=(data:FormData)=>{const values:[string,FormDataEntryValue][]=[];data.forEach((value,key)=>values.push([key,value]));return JSON.stringify(values);};
+function captureDraft(){
+  const form=root.querySelector<HTMLFormElement>('#ad-edit');if(!activeEdit||!form)return;
+  const data=new FormData(form);
+  if(snapshot(data)===activeEdit.baseline)drafts.delete(activeEdit.id);else drafts.set(activeEdit.id,data);
+  updateDraftGuard();
+}
+function startEdit(id:string){
+  const form=root.querySelector<HTMLFormElement>('#ad-edit');if(!form)return;
+  activeEdit={id,baseline:snapshot(new FormData(form))};
+  const draft=drafts.get(id);if(!draft)return;
+  for(const control of Array.from(form.elements)){
+    if(!(control instanceof HTMLInputElement || control instanceof HTMLSelectElement)||!control.name)continue;
+    if(control instanceof HTMLInputElement&&control.type==='checkbox')control.checked=draft.getAll(control.name).includes(control.value);
+    else if(draft.has(control.name))control.value=String(draft.get(control.name));
+  }
+}
+function clearDraft(id:string){drafts.delete(id);activeEdit=undefined;updateDraftGuard();}
+
 const go=(app?:Applicant)=>{ const url=app?`${base}?application=${app.id}`:base; if (location.pathname+location.search!==url) history.pushState(null,'',url); status='';confirm=undefined;editing=false; render(); focusQuiet(root.querySelector<HTMLElement>('#ad-heading')); window.scrollTo(0,0); };
 const content=(kind:AdmissionMessage, app:Applicant)=> {
   const greet=`Hello ${app.family} family,`;
@@ -128,7 +158,7 @@ function render(){
     const entries:[string,string|undefined][]=[['Date of birth',dob],['Parent or carer',[app.parentFirst,app.parentLast].filter(Boolean).join(' ')],['Email',app.email],['Phone',app.phone],['Second email',app.secondEmail],['Postcode',app.postcode],['Previous music experience',app.experience?(app.experience==='yes'?'Yes':'No'):''],['Available on weekdays',app.weekdays?(app.weekdays==='yes'?'Yes':'No'):'']];
     return entries.some(([,value])=>value)?`<details class="ad-profile-details"><summary class="notebtn sec">Applicant details</summary><dl>${entries.filter(([,value])=>value).map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value!)}</dd></div>`).join('')}</dl></details>`:'';
   }:()=>'';
-  const details=app?`${editing?'<button type="button" class="notebtn sec ad-paused-back" disabled>Back to applications</button>':`<a class="notebtn sec" href="${base}" data-back>Back to applications</a>`}<div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li>${editing?`<span>${esc(s.child)} ${esc(s.family)}</span>`:`<a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a>`} · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${applicantDetails()}${editor||`<button type="button" class="notebtn sec" data-edit-open>Edit details</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}"${editing?' disabled':''}>${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>${editing?'<p>Save or cancel your edits to use Next actions.</p>':''}`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
+  const details=app?`${editing?'<button type="button" class="notebtn sec ad-paused-back" disabled>Back to applications</button>':`<a class="notebtn sec" href="${base}" data-back>Back to applications</a>`}<div class="ad-detail"><section class="card ad-card"><span class="ad-stage">${stageName[app.stage]}</span><h2>Application ${app.id}</h2><p>Received ${app.received}</p><p>${app.ageBand} · ${esc(app.placement)} · Kingston</p>${siblings.length?`<h3>Siblings</h3><ul>${siblings.map(s=>`<li>${editing?`<span>${esc(s.child)} ${esc(s.family)}</span>`:`<a href="${base}?application=${s.id}" data-open="${s.id}">${esc(s.child)} ${esc(s.family)}</a>`} · ${stageName[s.stage]}</li>`).join('')}</ul>`:''}${applicantDetails()}${editor||`<button type="button" class="notebtn sec" data-edit-open>${drafts.has(app.id)?'Resume editing':'Edit details'}</button>`}</section><section class="card ad-card"><h2>Next actions</h2>${availableAdmissionActions(app).length?`<div class="ad-actions">${availableAdmissionActions(app).map(a=>`<button type="button" class="notebtn sec" data-action="${a}"${editing?' disabled':''}>${messages.has(a)?'Preview ':''}${actionName[a]}</button>`).join('')}</div>${editing?'<p>Save or cancel your edits to use Next actions.</p>':''}`:'<p>No further actions.</p>'}${app.events.length?`<h3>History</h3><ol>${app.events.map(x=>`<li>${esc(historyName[x]??actionName[x])}</li>`).join('')}</ol>`:''}</section></div>`:'';
   const preview=app&&confirm?`<section class="card ad-card ad-review" aria-labelledby="ad-review-title"><h2 id="ad-review-title" tabindex="-1">${messages.has(confirm)?'Message preview':actionName[confirm]}</h2>${messages.has(confirm)?`<p><strong>To:</strong> ${esc(app.family)} family<br><strong>Subject:</strong> ${actionName[confirm]}</p>${content(confirm as AdmissionMessage,app).map(line=>`<p>${esc(line)}</p>`).join('')}`:''}<p>Changes stay in this tab. Nothing is sent, charged or added to school records.</p><div class="ad-actions"><button class="bigbtn" type="button" data-confirm>Record action</button><button class="notebtn sec" type="button" data-cancel>Cancel</button></div></section>`:'';
   root.innerHTML=top()+`<main class="wrap ad-wrap"><div class="content"><div class="wide ad-shell${app?'':' ad-queue'}"><div class="ad-heading"><h1 id="ad-heading" tabindex="-1">${app?`${esc(app.child)} ${esc(app.family)}`:'Admissions'}</h1></div>${status?`<p role="status">${esc(status)}</p>`:''}${app?details:queue}${preview}</div></div></main>`;
 }
@@ -163,8 +193,8 @@ root.onclick=e=>{
   }
   const app=selected();if(!app)return;
   const action=target.dataset.action as AdmissionAction|undefined;
-  if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();root.querySelector<HTMLElement>('#ad-edit input')?.focus();return;}
-  if(target.hasAttribute('data-edit-cancel')){editing=false;render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();return;}
+  if(target.hasAttribute('data-edit-open')){editing=true;confirm=undefined;status='';render();startEdit(app.id);root.querySelector<HTMLElement>('#ad-edit input')?.focus();return;}
+  if(target.hasAttribute('data-edit-cancel')){clearDraft(app.id);editing=false;render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();return;}
   if(action&&!editing&&availableAdmissionActions(app).includes(action)){editing=false;confirm=action;status='';render();focusQuiet(root.querySelector<HTMLElement>('#ad-review-title'));root.querySelector('.ad-review')?.scrollIntoView({block:'start'});return;}
   if(target.hasAttribute('data-cancel')){const previous=confirm;confirm=undefined;render();root.querySelector<HTMLElement>(`[data-action="${previous}"]`)?.focus();return;}
   if(target.hasAttribute('data-confirm')&&confirm&&availableAdmissionActions(app).includes(confirm)){
@@ -188,9 +218,11 @@ document.addEventListener('click',e=>{
 });
 root.oninput=e=>{
   if(!(e.target instanceof HTMLElement)||!e.target.closest('#ad-edit'))return;
+  captureDraft();
   const error=root.querySelector<HTMLElement>('#ad-edit-error');if(error)error.hidden=true;
   root.querySelectorAll<HTMLElement>('#ad-edit [aria-invalid=true]').forEach(field=>{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');});
 };
+root.onchange=e=>{if(e.target instanceof HTMLElement&&e.target.closest('#ad-edit'))captureDraft();};
 root.onsubmit=e=>{
   const form=e.target;
   if(!(form instanceof HTMLFormElement)||form.id!=='ad-edit')return;
@@ -221,6 +253,6 @@ root.onsubmit=e=>{
   catch { error('Could not save these details in this tab.');return; }
   savedEdits[app.id]=edit;siblingLinks=nextLinks;
   roster=roster.map(a=>a.id===app.id?{...a,...edit,slot:slotFor(edit.placement)}:a);
-  editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
+  clearDraft(app.id);editing=false;status='Details saved in this tab only.';render();root.querySelector<HTMLElement>('[data-edit-open]')?.focus();
 };
-window.addEventListener('popstate',()=>{menuOpen=false;menuView='main';status='';confirm=undefined;editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});
+window.addEventListener('popstate',()=>{captureDraft();activeEdit=undefined;menuOpen=false;menuView='main';status='';confirm=undefined;editing=false;render();focusQuiet(root.querySelector<HTMLElement>('#ad-heading'));});
