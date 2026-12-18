@@ -127,7 +127,23 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await verifyLayout();await save('board');
    assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('#ad-top .hd-logo').getBoundingClientRect().x-document.querySelector('.ad-queue').getBoundingClientRect().x)<=4),'Admissions logo and board share the left rail');
    const cardLink=page.locator('[data-card=ADM-101] [data-open]');
-   if(compact){const tag=await page.locator('[data-card=ADM-101] .ad-stage').boundingBox();await page.touchscreen.tap(tag.x+tag.width/2,tag.y+tag.height/2);}else{await cardLink.focus();await page.keyboard.press('Enter');}
+   if(compact){
+    const firstCard=page.locator('[data-card=ADM-101]');
+    const density=await page.evaluate(()=>{
+     const cards=[...document.querySelectorAll('[data-card]')];
+     return {
+      complete:cards.filter(c=>{const {top,bottom}=c.getBoundingClientRect();return top>=0&&bottom<=innerHeight;}).length,
+      stages:cards.flatMap(c=>{const stage=c.querySelector('.ad-stage');return stage.checkVisibility()?[stage.textContent]:[];}),
+      summaries:cards.every(c=>c.querySelector('.ad-card-meta').innerText.includes('Received ')),
+      controls:cards.every(c=>{const a=c.querySelector('.ad-card-summary').getBoundingClientRect();const b=c.querySelector('.ad-move').getBoundingClientRect();return b.x>=a.right&&b.width>=44&&b.height>=44;}),
+     };
+    });
+    assert.ok(density.complete>=(width===320?3:4),`${density.complete} full application cards visible at ${width}×${height}`);
+    assert.deepEqual(density.stages,['Trial invited','Offer made','Terms received']);
+    assert.ok(density.summaries&&density.controls,'Keep the received date and a 44px Move control beside every card summary');
+    const meta=await firstCard.locator('.ad-card-meta').boundingBox();
+    await page.touchscreen.tap(meta.x+meta.width/2,meta.y+meta.height/2);
+   }else{await cardLink.focus();await page.keyboard.press('Enter');}
    await heading('Merrin Marshlark').waitFor();
    const siblingRow=page.locator('.ad-linked-family > div').filter({has:page.getByRole('link',{name:'Lumi Marshlark',exact:true})});
    assert.equal(await siblingRow.locator('.ad-stage').innerText(),'Waiting list');
@@ -138,7 +154,10 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await backArrow.click();await heading('Admissions').waitFor();
    await checkCompact();
    const moveMerrin=button('Move Merrin');
-   await moveMerrin.focus();await page.keyboard.press('Enter');
+   await cardLink.focus();await page.keyboard.press('Tab');
+   assert.ok(await moveMerrin.evaluate(e=>e===document.activeElement && e.matches(':focus-visible')));
+   if(compact) assert.notEqual(await moveMerrin.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
+   await page.keyboard.press('Enter');
    const moveDialog=page.getByRole('dialog',{name:'Move Merrin'});await moveDialog.waitFor();
    assert.equal(await moveDialog.getByRole('button',{name:/Finance|Enrol/}).count(),0);
    await verifyLayout();await save('board-move');
