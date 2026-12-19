@@ -85,6 +85,9 @@ const verify=async(p,w,scale,theme,kind="")=>{
   await p.goto(local());
   assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w);
+  assert.equal(await p.locator('main h2').first().textContent(),'Pick who you are');
+  assert.equal(await p.locator('.status').count(),0);
+  await snap(p,`welcome-top-${w}-${theme}-${scale}${kind}`);
   const cards=p.locator('.cards .card');assert.ok(await cards.count()>1);
   await cards.first().scrollIntoViewIfNeeded();
   await snap(p,`welcome-${w}-${theme}-${scale}${kind}`);

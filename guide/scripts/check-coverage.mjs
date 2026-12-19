@@ -5,6 +5,7 @@
  * 2. Every guide page named in SCREEN-MAP.md exists in the repo root.
  * 3. Every internal href in generated pages resolves to a real file.
  * 4. Every image referenced by generated pages exists in assets/.
+ * 5. The dated verification block stays out of the reader-facing pages.
  * Exits non-zero and prints what is missing when any check fails.
  */
 import fs from "node:fs";
@@ -29,10 +30,12 @@ for (const p of pageRefs) {
   if (!fs.existsSync(path.join(root, p))) fail.push(`page in SCREEN-MAP.md missing: ${p}`);
 }
 
-// 3 + 4. links and images in generated pages
+// 3–5. links, images, and reader-facing copy in generated pages
 const pages = fs.readdirSync(root).filter(f => f.endsWith(".html"));
 for (const p of pages) {
   const html = fs.readFileSync(path.join(root, p), "utf8");
+  if (/checked on \d{1,2} [a-z]+ \d{4}|other screenshots may show an earlier version|<aside class="status">/i.test(html))
+    fail.push(`${p}: dated verification block should not be visible in the guide`);
   for (const m of html.matchAll(/href="([^"#]+)"/g)) {
     const href = m[1].split("?")[0];
     if (href === "/explore/" || href === "/explore/admissions/guide/") continue;

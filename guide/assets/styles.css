@@ -10,7 +10,6 @@
   --accent-soft: #eef2ff;
   --line: #e7e2d8;
   --warn-bg: #fffaf0;
-  --status-bg: #f3fbf7;
   --mark-bg: #fff1a8;
   --radius: 14px;
 }
@@ -25,7 +24,6 @@
   --accent-soft: #2a3454;
   --line: #353b46;
   --warn-bg: #2e2718;
-  --status-bg: #14261c;
   --mark-bg: #6b5d16;
   color-scheme: dark;
 }
@@ -144,13 +142,12 @@ figure img {
   border-radius: var(--radius); box-shadow: 0 8px 24px rgba(35, 40, 48, .08);
   background: #fff;
 }
-.tip, .warn, .status {
+.tip, .warn {
   margin: 22px 0; padding: 14px 18px; border-radius: var(--radius);
   border: 1px solid var(--line); background: var(--panel);
 }
 .tip { border-left: 4px solid var(--accent); }
 .warn { border-left: 4px solid #d97706; background: var(--warn-bg); }
-.status { border-left: 4px solid #0e9f6e; background: var(--status-bg); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(155px, 9em)), 1fr)); gap: 14px; margin: 18px 0; }
 .card {
   border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
