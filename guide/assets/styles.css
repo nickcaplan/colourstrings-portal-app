@@ -173,6 +173,14 @@ mark { background: var(--mark-bg); border-radius: 3px; padding: 0 1px; }
   .topbar.search-wrap #nav-search { flex: 1 0 100%; width: 100%; margin-left: 0; }
   #search-suggestions .suggestion { flex-wrap: wrap; row-gap: 3px; }
   #search-suggestions .suggestion .sug-section { text-align: left; }
+  /* Use more of the visible viewport when the screen or keyboard limits height. */
+  #search-suggestions.short {
+    left: 4px; right: 4px;
+    max-height: max(0px, calc(var(--guide-visible-height, 100dvh) - var(--guide-header-height, 65px) - 2px));
+  }
+  #search-suggestions.short .suggestion { display: block; padding: 6px 10px; line-height: 1.22; }
+  #search-suggestions.short .suggestion > span { display: block; }
+
   .brand span { display: none; }
   .topbar { gap: 10px; padding: 10px 12px; }
   #sidebar {

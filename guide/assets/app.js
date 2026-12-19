@@ -48,7 +48,9 @@
       lastHeight = height;
       if (followAnchor) showAnchor();
     }
-    root.style.setProperty('--guide-visible-height', Math.floor(window.visualViewport ? window.visualViewport.height : innerHeight) + 'px');
+    var visibleHeight = Math.floor(window.visualViewport ? window.visualViewport.height : innerHeight);
+    root.style.setProperty('--guide-visible-height', visibleHeight + 'px');
+    suggestions.classList.toggle('short', visibleHeight - height < 220);
   }
   syncHeader();
   if (header && window.ResizeObserver) {
@@ -180,7 +182,7 @@
         search.setAttribute('aria-activedescendant', opts[active].id);
         var row = opts[active].getBoundingClientRect(), box = sugBox.getBoundingClientRect();
         // At extreme heights an entire label may not fit; keep its first line visible.
-        if (row.height >= sugBox.clientHeight) sugBox.scrollTop += row.top - box.top - sugBox.clientTop;
+        if (row.height > sugBox.clientHeight + 1) sugBox.scrollTop += row.top - box.top - sugBox.clientTop;
         else if (row.bottom > box.bottom - sugBox.clientTop) sugBox.scrollTop += row.bottom - box.bottom + sugBox.clientTop;
         else if (row.top < box.top + sugBox.clientTop) sugBox.scrollTop -= box.top - row.top + sugBox.clientTop;
       } else search.removeAttribute('aria-activedescendant');

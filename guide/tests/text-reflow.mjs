@@ -129,8 +129,39 @@ try{
   const selected=options.last();
   assert.equal(await selected.getAttribute('aria-selected'),'true');
   assert.equal(await query.getAttribute('aria-activedescendant'),await selected.getAttribute('id'));
-  assert.ok(await selected.evaluate(el=>{const row=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect();return row.top>=box.top-1 && (row.height>=el.parentElement.clientHeight || row.bottom<=box.bottom+1);}));
+  const fullyVisible=el=>{
+    const popup=el.parentElement, box=popup.getBoundingClientRect();
+    const top=box.top+popup.clientTop, bottom=top+popup.clientHeight;
+    return [el,...el.children].every(node=>{const r=node.getBoundingClientRect();return r.top>=top-1&&r.bottom<=bottom+1;});
+  };
+  assert.ok(await selected.evaluate(fullyVisible));
   await snap(p,'open-popup-320-200');
+  const results=await p.evaluate(()=>window.GUIDE_INDEX.map(({title})=>title));
+  const seen=new Map();
+  for(const term of ['in','office','re','parents','staff','report',...results]){
+    await query.fill(term);
+    const count=await options.count();
+    assert.ok(count,`No short popup results for ${term}`);
+    for(let index=0;index<count;index++){
+      await query.press('ArrowDown');
+      const option=options.nth(index), title=await option.locator('.sug-title').textContent();
+      const data=await option.evaluate(el=>[el.offsetHeight,el.parentElement.clientHeight]);
+      assert.equal(await option.getAttribute('aria-selected'),'true');
+      assert.deepEqual(await option.evaluate(el=>[...el.children].map(span=>parseFloat(getComputedStyle(span).fontSize))),[32,26.24]);
+      assert.ok(await option.evaluate(fullyVisible),`Clipped selected row for ${term}, ${title}: ${data}`);
+      seen.set(title,data);
+      if(term==='in'&&index===2){
+        assert.equal(title,'Home and reporting an absence');
+        assert.equal(await option.locator('.sug-section').textContent(),'For parents');
+        await snap(p,'open-popup-in-third-320-200');
+      }
+    }
+    await query.press('ArrowUp');
+    if(count>1)assert.ok(await options.nth(count-2).evaluate(fullyVisible));
+  }
+  assert.ok(results.every(title=>seen.has(title)));
+  console.log(`Short 320×280 at 200%: all ${seen.size} indexed results fully visible when selected, including title and category; tallest ${Math.max(...Array.from(seen.values(),row=>row[0]))}px.`);
+
   await query.press('Escape');assert.equal(await popup.isVisible(),false);
   assert.equal(await query.evaluate(el=>el===document.activeElement),true);
   await query.fill('');await menu.tap();
