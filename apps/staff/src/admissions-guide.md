@@ -6,7 +6,7 @@ Open the Admissions menu at the top right. Profile shows the Admissions role wit
 
 ## Find an application
 
-Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. The heading gives the stage when it is the same for every card. Cards show a separate label when they have a more specific status. Select a card to see the child's exact status and history. Siblings link to one another but can move through the board separately.
+Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. The heading gives the stage when it is the same for every card. Cards show a separate label when they have a more specific status. On a phone, the card shows the child's age group and a short received date. The year appears for dates outside this calendar year. Open an application for its reference, full received date, exact status and history. If two children in the same stage have the same name and age group, both cards show their references. Siblings link to one another but can move through the board separately.
 
 ## Edit details
 

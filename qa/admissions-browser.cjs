@@ -102,6 +102,12 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
     await verifyLayout();await save('board-large-text');
     await checkAllStages();
     assert.ok(await page.locator('.ad-board .ad-card').first().evaluate(el=>el.getBoundingClientRect().top<innerHeight),'First application card must start within the short enlarged-text viewport');
+    assert.ok(await page.locator('.ad-board [data-card]').evaluateAll(cards=>cards.every(card=>{
+     const summary=card.querySelector('.ad-card-summary').getBoundingClientRect();
+     const date=card.querySelector('.ad-received-phone');
+     const move=card.querySelector('.ad-move').getBoundingClientRect();
+     return date.checkVisibility()&&date.getBoundingClientRect().width<=summary.width&&move.height>=44&&(innerWidth>320||move.top>=summary.bottom);
+    })), 'The enlarged date must fit and Move must reflow below the summary at 320px');
     await trigger.focus();await page.keyboard.press('Enter');
     assert.equal(await picker.evaluate(e=>e.open),true);
     assert.equal(await picker.getByRole('button').count(),7);
@@ -134,17 +140,49 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      return {
       complete:cards.filter(c=>{const {top,bottom}=c.getBoundingClientRect();return top>=0&&bottom<=innerHeight;}).length,
       stages:cards.flatMap(c=>{const stage=c.querySelector('.ad-stage');return stage.checkVisibility()?[stage.textContent]:[];}),
-      summaries:cards.every(c=>c.querySelector('.ad-card-meta').innerText.includes('Received ')),
+      summaries:cards.every(c=>{
+       const date=c.querySelector('time');
+       return !c.querySelector('.ad-card-ref').checkVisibility()&&date.querySelector('.ad-received-phone').checkVisibility()&&/^\d{1,2}(st|nd|rd|th) [A-Za-z]+(?: \d{4})?$/.test(date.querySelector('.ad-received-phone').textContent)&&date.querySelector('.sr-only').textContent.startsWith('Received ');
+      }),
       controls:cards.every(c=>{const a=c.querySelector('.ad-card-summary').getBoundingClientRect();const b=c.querySelector('.ad-move').getBoundingClientRect();return b.x>=a.right&&b.width>=44&&b.height>=44;}),
      };
     });
-    assert.ok(density.complete>=(width===320?3:4),`${density.complete} full application cards visible at ${width}×${height}`);
+    assert.ok(density.complete>=4,`${density.complete} full application cards visible at ${width}×${height}`);
     assert.deepEqual(density.stages,['Trial invited','Offer made','Terms received']);
     assert.ok(density.summaries&&density.controls,'Keep the received date and a 44px Move control beside every card summary');
+    if(width===390&&colorScheme==='light'){
+     const originalTime=await page.evaluate(()=>Date.now());
+     for(const [instant,visibleDate] of [['2026-12-31T23:59:59Z','2nd Dec'],['2027-01-01T00:00:00Z','2nd Dec 2026']]){
+      await page.clock.setFixedTime(new Date(instant));await page.reload();
+      await firstCard.locator('.ad-received-phone').waitFor();
+      assert.equal(await firstCard.locator('.ad-received-phone').innerText(),visibleDate);
+      assert.match(await firstCard.ariaSnapshot(),/Received 2nd December 2026/);
+      assert.equal(await firstCard.locator('time').getAttribute('datetime'),'2026-12-02');
+     }
+     await page.clock.setFixedTime(new Date(originalTime));await page.reload();
+     await page.locator('[data-card=ADM-102] [data-open]').click();await button('Edit details').click();
+     await page.getByLabel('First name',{exact:true}).fill('Lumi');
+     await page.getByLabel('Family name',{exact:true}).fill('Marshlark');
+     await page.locator('#ad-edit select[name=ageBand]').selectOption('4–5 years');
+     await page.locator('#ad-edit button[type=submit]').click();
+     await page.getByRole('link',{name:'Back to applications',exact:true}).click();
+     for(const id of ['ADM-102','ADM-106']){
+      const card=page.locator(`[data-lane=waiting] [data-card=${id}]`);
+      assert.ok(await card.locator('.ad-card-ref').isVisible());
+      assert.match(await card.locator('.ad-card-ref').innerText(),new RegExp(id));
+      assert.ok(await card.getByRole('link',{name:`Lumi Marshlark, ${id}`,exact:true}).isVisible());
+     }
+     assert.equal(await firstCard.locator('.ad-card-ref').isVisible(),false);
+     await save('board-duplicate-references');
+     await page.evaluate(()=>sessionStorage.removeItem('colourstrings-admissions-example-details-v1'));
+     await page.reload();await firstCard.waitFor();
+    }
     const meta=await firstCard.locator('.ad-card-meta').boundingBox();
     await page.touchscreen.tap(meta.x+meta.width/2,meta.y+meta.height/2);
    }else{await cardLink.focus();await page.keyboard.press('Enter');}
    await heading('Merrin Marshlark').waitFor();
+   await page.getByText('Received 2nd December 2026',{exact:true}).waitFor();
+   await heading('Application ADM-101').waitFor();
    const siblingRow=page.locator('.ad-linked-family > div').filter({has:page.getByRole('link',{name:'Lumi Marshlark',exact:true})});
    assert.equal(await siblingRow.locator('.ad-stage').innerText(),'Waiting list');
    await save('sibling-status');

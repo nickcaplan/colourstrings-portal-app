@@ -1,8 +1,8 @@
 {
-  "revision": "af1babdd36ea68b1b8f3e9f1bd45eb8c2f2e87d7",
-  "coverage": "cc6ddf473f07e692859117cab2009a9520a2b7b2633f57fb0f9da7be746b713d",
+  "revision": "44690b3c0fe3f15120cccec8e6265eb8ca871488",
+  "coverage": "474d6f5991cedae969384efac2ccd3dddd621212967cff4ba63244b6fc9007f8",
   "files": {
-    "getting-started.html": "42484a7449e8491b204779ea020ef9b2ae7a583349635e2844f7d3d319303062",
+    "getting-started.html": "e754c2494d315a877293ccc9a38539aec1c930bea87f86e493ef61f173d3e644",
     "index.html": "c311c8376c1ec02468069e4ad4ff4edfb16e9eff93e21d578b387582aec58bfb",
     "not-yet-live.html": "79e42b952b5c0f13565047a64a8f87307b933c685a8089ac874c9f37dd1d3b2f",
     "office-activity.html": "1d9e4ac15f6e6caa54e230c5ed4e52e3a3292a7039391a4fa8921b8f2bd78c74",
