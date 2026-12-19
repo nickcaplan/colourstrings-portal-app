@@ -37,5 +37,6 @@ jobs:
           cd guide
           npm test
           npm run test:browser
+          npm run test:reflow
       - name: Build and test the exact mock artifact
         run: sh scripts/run-ci-checks.sh

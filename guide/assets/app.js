@@ -5,12 +5,71 @@
   var search = document.getElementById('nav-search');
 
   var header = document.querySelector('.topbar');
+  var themeBtn = document.getElementById('theme-toggle');
+  var suggestions = document.getElementById('search-suggestions');
+  var root = document.documentElement;
+  var compact = window.matchMedia('(max-width: 860px)');
+  var lastHeight = 0;
+  // Keep a directly opened chapter aligned as the font/header settles, until the reader scrolls.
+  var followAnchor = Boolean(location.hash);
+  var unit = document.createElement('span');
+  unit.className = 'guide-search-probe';
+  unit.setAttribute('aria-hidden','true');
+  if (header) header.appendChild(unit);
+
+  function currentAnchor() {
+    if (!location.hash) return null;
+    try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); }
+    catch (e) { return null; }
+  }
+  function showAnchor() {
+    var target = currentAnchor();
+    if (target) target.scrollIntoView({block:'start', behavior:'instant'});
+  }
   function syncHeader() {
-    if (header) document.documentElement.style.setProperty('--guide-header-height', Math.ceil(header.getBoundingClientRect().height) + 'px');
+    if (!header) return;
+    var style = getComputedStyle(header);
+    var inner = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    var searchFloor = unit.getBoundingClientRect().width;
+    var occupied = [toggle, header.querySelector('.brand'), themeBtn]
+      .reduce(function (sum, el) { return sum + el.getBoundingClientRect().width; }, 0);
+    var wrap = compact.matches && inner < occupied + 3 * parseFloat(style.columnGap) + searchFloor;
+    if (header.classList.contains('search-wrap') !== wrap) {
+      header.classList.toggle('search-wrap', wrap);
+      // Move only the theme control. The search node, selection and focus never move.
+      var themeWasFocused = document.activeElement === themeBtn;
+      if (wrap) header.insertBefore(themeBtn, search);
+      else header.insertBefore(themeBtn, suggestions.nextSibling);
+      if (themeWasFocused) themeBtn.focus({preventScroll:true});
+    }
+    var height = Math.ceil(header.getBoundingClientRect().height);
+    if (height !== lastHeight) {
+      root.style.setProperty('--guide-header-height', height + 'px');
+      lastHeight = height;
+      if (followAnchor) showAnchor();
+    }
+    root.style.setProperty('--guide-visible-height', Math.floor(window.visualViewport ? window.visualViewport.height : innerHeight) + 'px');
   }
   syncHeader();
-  if (header && window.ResizeObserver) new ResizeObserver(syncHeader).observe(header, { box: "border-box" });
+  if (header && window.ResizeObserver) {
+    var watcher = new ResizeObserver(syncHeader);
+    watcher.observe(header, {box:'border-box'});
+    watcher.observe(unit);
+  }
   window.addEventListener('resize', syncHeader);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncHeader);
+  window.addEventListener('load', function () { syncHeader(); if (followAnchor) showAnchor(); }, {once:true});
+  window.addEventListener('hashchange', function () {
+    followAnchor = Boolean(location.hash);
+    requestAnimationFrame(showAnchor);
+  });
+  function stopFollowingAnchor() { followAnchor = false; }
+  window.addEventListener('wheel', stopFollowingAnchor, {passive:true});
+  window.addEventListener('touchmove', stopFollowingAnchor, {passive:true});
+  document.addEventListener('keydown', function (e) {
+    if (!e.defaultPrevented && !e.target.closest?.('input,textarea,select,button,[contenteditable]') &&
+        ['PageDown','PageUp','Home','End','ArrowDown','ArrowUp',' '].includes(e.key)) stopFollowingAnchor();
+  });
 
   if (toggle && sidebar) {
     function setMenu(open) {
@@ -54,7 +113,6 @@
     });
   });
 
-  var themeBtn = document.getElementById('theme-toggle');
   if (themeBtn) {
     var applyTheme = function (t) {
       document.documentElement.setAttribute('data-theme', t);
@@ -102,10 +160,10 @@
         opt.innerHTML = '<span class="sug-title"></span><span class="sug-section"></span>';
         opt.querySelector('.sug-title').textContent = p.title;
         opt.querySelector('.sug-section').textContent = p.section;
-        opt.addEventListener('pointerdown', function (e) {
-          e.preventDefault();
-          location.href = p.url;
-        });
+        opt.setAttribute('aria-selected', 'false');
+        // A click selects. Touch swipes can scroll the popup without navigating.
+        opt.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        opt.addEventListener('click', function () { location.href = p.url; });
         sugBox.appendChild(opt);
       });
       active = -1;
@@ -114,9 +172,18 @@
     };
     var highlight = function () {
       var opts = sugBox.querySelectorAll('.suggestion');
-      opts.forEach(function (o, i) { o.classList.toggle('active', i === active); });
-      if (active >= 0 && opts[active]) search.setAttribute('aria-activedescendant', opts[active].id);
-      else search.removeAttribute('aria-activedescendant');
+      opts.forEach(function (o, i) {
+        o.classList.toggle('active', i === active);
+        o.setAttribute('aria-selected', i === active ? 'true' : 'false');
+      });
+      if (active >= 0 && opts[active]) {
+        search.setAttribute('aria-activedescendant', opts[active].id);
+        var row = opts[active].getBoundingClientRect(), box = sugBox.getBoundingClientRect();
+        // At extreme heights an entire label may not fit; keep its first line visible.
+        if (row.height >= sugBox.clientHeight) sugBox.scrollTop += row.top - box.top - sugBox.clientTop;
+        else if (row.bottom > box.bottom - sugBox.clientTop) sugBox.scrollTop += row.bottom - box.bottom + sugBox.clientTop;
+        else if (row.top < box.top + sugBox.clientTop) sugBox.scrollTop -= box.top - row.top + sugBox.clientTop;
+      } else search.removeAttribute('aria-activedescendant');
     };
     search.addEventListener('input', renderSug);
     search.addEventListener('keydown', function (e) {
@@ -138,7 +205,9 @@
         closeSug();
       }
     });
-    search.addEventListener('blur', function () { setTimeout(closeSug, 150); });
+    search.addEventListener('blur', function () {
+      setTimeout(function () { if (document.activeElement !== search) closeSug(); }, 150);
+    });
     document.addEventListener('click', function (e) {
       if (e.target !== search && !sugBox.contains(e.target)) closeSug();
     });

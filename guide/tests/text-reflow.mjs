@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import http from 'node:http';
+import {chromium} from 'playwright';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const out=process.env.GUIDE_REFLOW_SHOTS;
+const mime={'.html':'text/html','.css':'text/css','.js':'application/javascript','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'};
+const server=http.createServer(async(req,res)=>{
+  try {
+    const url=new URL(req.url,'http://localhost');
+    if(!url.pathname.startsWith('/guide/'))throw new Error('Unknown fixture route');
+    let name=url.pathname.slice(7)||'index.html';
+    if(/^[a-z0-9-]+$/.test(name))name+='.html';
+    if(!/^(?:[a-z0-9-]+\.html|assets\/(?:shots\/(?:current\/)?)?[a-z0-9-]+\.(?:css|js|jpg|png|webp))$/.test(name))throw new Error('Unknown fixture file');
+    const bytes=await fs.readFile(path.join(root,name));
+    res.writeHead(200,{'Content-Type':mime[path.extname(name)],'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-src 'none'; form-action 'none'"}).end(bytes);
+  } catch { res.writeHead(404).end(); }
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const base=`http://127.0.0.1:${server.address().port}/guide/`;
+const local=(file='')=>new URL(file,base).href;
+const boxes=page=>page.evaluate(()=>{
+  const search=document.querySelector('#nav-search'), style=getComputedStyle(search);
+  const canvas=document.createElement('canvas').getContext('2d');
+  canvas.font=`${style.fontSize} ${style.fontFamily}`;
+  const rect=q=>{
+    const {top,right,bottom,left,width,height}=document.querySelector(q).getBoundingClientRect();
+    return {top,right,bottom,left,width,height};
+  };
+  const size=q=>parseFloat(getComputedStyle(document.querySelector(q)).fontSize);
+  return {body:size('body'), prose:size('#family-balances + p'), step:size('.steps li'), footer:size('.page-footer'),
+    width:document.documentElement.scrollWidth, viewport:innerWidth,
+    placeholder:canvas.measureText(search.placeholder).width,
+    textWidth:search.getBoundingClientRect().width-parseFloat(style.paddingInlineStart)-parseFloat(style.paddingInlineEnd)-parseFloat(style.borderInlineStartWidth)-parseFloat(style.borderInlineEndWidth),
+    clearAllowance:parseFloat(style.fontSize)*.7,
+    inputs: ['#nav-toggle','#theme-toggle','#nav-search'].map(rect),
+    header:rect('.topbar'), search:rect('#nav-search'), theme:rect('#theme-toggle'), chapter:rect('#family-balances'),
+    wrapped:document.querySelector('.topbar').classList.contains('search-wrap')};
+});
+const snap=async(p,name)=>{if(out){await fs.mkdir(out,{recursive:true});await p.screenshot({path:path.join(out,name+'.png')});}};
+const initScale=async(context,scale)=>{if(scale===200)await context.addInitScript(()=>{
+  const resize=()=>{if(!document.documentElement)return false;document.documentElement.style.fontSize='200%';return true;};
+  if(!resize()){const mo=new MutationObserver(()=>{if(resize())mo.disconnect();});mo.observe(document,{childList:true});}
+});};
+const verify=async(p,w,scale,theme,kind="")=>{
+  await p.goto(local('office-finance#family-balances'));
+  await p.locator('#family-balances').waitFor();
+  await p.waitForFunction(()=>document.querySelector('#family-balances').getBoundingClientRect().top >= document.querySelector('.topbar').getBoundingClientRect().bottom+10);
+  const b=await boxes(p);
+  assert.equal(b.width,w);assert.equal(b.viewport,w);assert.equal(b.body,16*scale/100);
+  assert.equal(b.prose,b.body);assert.equal(b.step,b.body);assert.ok(Math.abs(b.footer-13.6*scale/100)<.02);
+  assert.ok(b.textWidth>=b.placeholder+b.clearAllowance,`Placeholder or native clear affordance does not fit: ${w} ${scale} ${JSON.stringify(b)}`);
+  assert.ok(b.inputs.filter(x=>x.width>0).every(x=>x.width>=44&&x.height>=44));
+  assert.ok(b.chapter.top>=b.header.bottom+10&&b.chapter.top<b.header.bottom+30,`Unexpected chapter offset ${w}/${scale}: ${b.chapter.top}/${b.header.bottom}`);
+  if(w<=390){assert.ok(b.wrapped);assert.ok(b.search.top>b.theme.bottom && b.search.width>=w-25);}
+  else{assert.ok(!b.wrapped);assert.ok(b.theme.left>b.search.right);}
+  assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+  await snap(p,`finance-${w}-${theme}-${scale}${kind}`);
+  const figure=p.locator('.guide-shot').first(), toggles=figure.locator('[data-shot-view]');
+  for(const v of ['mobile','desktop']){
+    const btn=toggles.filter({hasText:v==='mobile'?'Mobile':'Desktop'});
+    const rect=await btn.boundingBox();assert.ok(rect.width>=44&&rect.height>=44);
+    await btn.click();assert.equal(await btn.getAttribute('aria-pressed'),'true');
+    const active=figure.locator(`.shot-${v} img:visible`);assert.equal(await active.count(),1);
+    await active.evaluate(i=>i.decode());
+    assert.match(await active.getAttribute('src'),new RegExp(`${v}-${theme}\\.webp$`));
+  }
+  if(out&&w===390&&scale===200){
+    await p.locator('main h2').first().evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+    await snap(p,`finance-steps-${theme}`);
+    await p.locator('.page-footer').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+    await snap(p,`finance-footer-${theme}`);
+  }
+  await p.locator('#theme-toggle').click();
+  const switched=await boxes(p);
+  assert.deepEqual(switched.search,b.search,'Theme changes must not move the search');
+  assert.deepEqual(switched.theme,b.theme,'Theme changes must not resize or move the theme control');
+  await p.reload();
+  assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
+  await p.locator('#theme-toggle').click();
+  await p.goto(local());
+  assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w);
+  const cards=p.locator('.cards .card');assert.ok(await cards.count()>1);
+  await cards.first().scrollIntoViewIfNeeded();
+  await snap(p,`welcome-${w}-${theme}-${scale}${kind}`);
+  console.log(`Text reflow ${w}/${scale}/${theme}: prose ${b.prose}, step ${b.step}, footer ${b.footer}, field ${Math.round(b.textWidth)}px, header ${Math.round(b.header.height)}px.`);
+};
+let browser;
+let profile;
+try{
+  browser=await chromium.launch();
+  for(const w of [320,390,1280,1440])for(const scale of [100,200])for(const theme of ['light','dark']){
+    const c=await browser.newContext({viewport:{width:w,height:w===320?568:w===390?744:900},colorScheme:theme,hasTouch:w<700,serviceWorkers:'block'});
+    await initScale(c,scale);await verify(await c.newPage(),w,scale,theme);await c.close();
+  }
+  const c=await browser.newContext({viewport:{width:820,height:320},isMobile:true,hasTouch:true});
+  const p=await c.newPage();
+  const query=p.getByRole('combobox',{name:'Search the guide'}), theme=p.locator('#theme-toggle'), menu=p.locator('#nav-toggle');
+  await p.goto(local());
+  await theme.focus();await p.keyboard.press('Shift+Tab');assert.ok(await query.evaluate(el=>el===document.activeElement));
+  await query.fill('register');await query.press('ArrowDown');
+  await p.evaluate(()=>window.originalField=document.querySelector('#nav-search'));
+  await p.setViewportSize({width:320,height:280});
+  await p.waitForFunction(()=>document.querySelector('.topbar').classList.contains('search-wrap'));
+  assert.ok(await query.evaluate(el=>el===window.originalField&&el===document.activeElement&&el.value==='register'));
+  await query.press('Shift+Tab');assert.ok(await theme.evaluate(el=>el===document.activeElement));
+  await theme.press('Tab');assert.ok(await query.evaluate(el=>el===document.activeElement));
+  await p.addStyleTag({content:'html {font-size:200%!important}'});
+  await query.fill('office');
+  const options=p.getByRole('option'), popup=p.getByRole('listbox',{name:'Matching pages'});
+  await popup.waitFor();
+  const geometry=await popup.evaluate(el=>({box:el.getBoundingClientRect().toJSON(),header:document.querySelector('.topbar').getBoundingClientRect().bottom,scroll:el.scrollHeight>el.clientHeight}));
+  assert.ok(geometry.scroll&&geometry.box.top>=geometry.header-1&&geometry.box.bottom<=280);
+  const pointer=await c.newCDPSession(p), x=Math.floor(geometry.box.left+30), y=Math.floor(geometry.box.bottom-12);
+  await pointer.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  for(let delta=5;delta<100;delta+=15){
+    await pointer.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-delta}]});
+    await p.waitForTimeout(18);
+  }
+  await pointer.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await p.waitForFunction(()=>document.querySelector('#search-suggestions').scrollTop>0,{},{timeout:4000});
+  assert.equal(p.url(),local());
+  for(let i=0;i<await options.count();i++)await query.press('ArrowDown');
+  const selected=options.last();
+  assert.equal(await selected.getAttribute('aria-selected'),'true');
+  assert.equal(await query.getAttribute('aria-activedescendant'),await selected.getAttribute('id'));
+  assert.ok(await selected.evaluate(el=>{const row=el.getBoundingClientRect(),box=el.parentElement.getBoundingClientRect();return row.top>=box.top-1 && (row.height>=el.parentElement.clientHeight || row.bottom<=box.bottom+1);}));
+  await snap(p,'open-popup-320-200');
+  await query.press('Escape');assert.equal(await popup.isVisible(),false);
+  assert.equal(await query.evaluate(el=>el===document.activeElement),true);
+  await query.fill('');await menu.tap();
+  const side=p.getByRole('navigation',{name:'Guide sections'});assert.ok(await side.isVisible());
+  assert.ok(await side.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.topbar').getBoundingClientRect().bottom-1&&el.scrollHeight>el.clientHeight));
+  await snap(p,'open-menu-320-200');
+  await side.locator('a').first().focus();await p.keyboard.press('Escape');assert.ok(await menu.evaluate(el=>el===document.activeElement));
+  const anchorPage=await c.newPage();
+  await anchorPage.setViewportSize({width:390,height:744});
+  await anchorPage.goto(local('office-finance#family-balances'));
+  await anchorPage.addStyleTag({content:'html {font-size:200%!important}'});
+  await anchorPage.waitForFunction(()=>{
+    const h=document.querySelector('.topbar').getBoundingClientRect();
+    const a=document.querySelector('#family-balances').getBoundingClientRect();
+    return h.height>=125 && a.top>=h.bottom+10 && a.top<h.bottom+30;
+  },{},{timeout:4000});
+  await c.close();
+  profile=await fs.mkdtemp(path.join(os.tmpdir(),'guide-font-'));
+  const native=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,viewport:{width:320,height:568},colorScheme:'light'});
+  try{
+    const page=native.pages()[0];
+    await page.goto('chrome://settings/fonts');
+    const slider=page.getByRole('slider',{name:'Font size',exact:true});
+    await slider.waitFor();
+    for(let i=0;i<25 && Number(await slider.getAttribute('aria-valuenow'))<32;i++)await slider.press('ArrowRight');
+    assert.equal(await slider.getAttribute('aria-valuenow'),'32');
+    await verify(page,320,200,'light','-native');
+    assert.equal(await page.evaluate(()=>document.documentElement.style.fontSize),'');
+    console.log('Chromium native Default font size 32px passed without injected root CSS.');
+  } finally{await native.close();}
+} finally {await browser?.close();await new Promise(r=>server.close(r));if(profile)await fs.rm(profile,{force:true,recursive:true});}
