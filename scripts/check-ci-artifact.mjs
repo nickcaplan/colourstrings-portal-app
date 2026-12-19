@@ -270,7 +270,15 @@ try {
   const noOverflow=async()=>{const sizes=await f.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(sizes[0]<=sizes[1],`${width}px: ${sizes.join(' > ')}`);};
   await noOverflow();await snap('finance-balances');
   await f.locator('#pr-ar-filter').selectOption('due');
-  assert.deepEqual(await f.locator('#pr-ar-results .pr-list h3').allInnerTexts(),['Alder family']);
+  const dueRow=f.locator('#pr-ar-results > .pr-list > .pr-compact-row');
+  assert.equal(await dueRow.count(),1);
+  const dueSummary=dueRow.locator('summary');
+  const compact=width<700;
+  if(compact){
+   assert.ok(await dueSummary.isVisible());
+   assert.match(await dueSummary.innerText(),/Alder family\s+EX-104[\s\S]*Due now £108\.00[\s\S]*Outstanding in total £216\.00/);
+   assert.equal(await dueRow.locator('details').evaluate(el=>el.open),false);
+  }else assert.deepEqual(await dueRow.getByRole('heading').allInnerTexts(),['Alder family']);
   await f.getByRole('button',{name:'Preview CSV'}).press('Enter');
   assert.equal(await f.evaluate(()=>document.activeElement.id),'pr-csv-heading');
   const csvPromise=f.waitForEvent('download');await f.getByRole('link',{name:'Download CSV'}).click();const csv=await csvPromise;
@@ -280,8 +288,13 @@ try {
   await f.getByLabel('Find family or invoice').fill('EX-128');assert.equal(await f.getByRole('link',{name:'Download CSV'}).count(),0);
   await f.getByLabel('Find family or invoice').fill('');
   await openFinanceSection(f,'Payment exceptions');await f.getByRole('button',{name:'Possible duplicate',exact:true}).press('Enter');assert.equal(await f.getByRole('button',{name:'Possible duplicate',exact:true}).getAttribute('aria-pressed'),'true');
-  assert.equal(await f.locator('#pr-ex-results h3').innerText(),'BANK-EX-02');await noOverflow();await snap('finance-exceptions');
+  const exception=f.locator('#pr-ex-results .pr-compact-row');
+  assert.equal(await exception.count(),1);
+  if(compact)assert.match(await exception.locator('summary:visible').innerText(),/Possible duplicate\s+BANK-EX-02/);
+  else assert.equal(await exception.getByRole('heading').innerText(),'BANK-EX-02');
+  await noOverflow();await snap('finance-exceptions');
   await openFinanceSection(f,'Family balances');
+  if(compact)await f.locator('#pr-ar-results .pr-compact-row summary').filter({hasText:'EX-104'}).press('Enter');
   await f.getByRole('button',{name:'Open reminder',exact:true}).press('Enter');
   assert.equal(await f.evaluate(()=>document.activeElement.id),'pr-reminder');
   if(width<700)await f.locator('.pr-invoice-context').getByText('EX-104 · £108.00 due now').waitFor();
@@ -320,6 +333,7 @@ try {
   await noOverflow();await snap('finance-deposits');
   await openFinanceSection(f,'Extras invoices');
   assert.equal(await f.locator('.pr-list .pr-card').count(),3);
+  if(compact)await f.locator('.pr-compact-row summary').filter({hasText:'X-211'}).press('Enter');
   const xpdfPromise=f.waitForEvent('download');await f.getByRole('link',{name:'Invoice PDF X-211',exact:true}).click();const xpdf=await xpdfPromise;
   assert.equal(xpdf.suggestedFilename(),'X-211-extras.pdf');
   const extrasText=execFileSync('pdftotext',['-layout',await xpdf.path(),'-'],{encoding:'utf8'});

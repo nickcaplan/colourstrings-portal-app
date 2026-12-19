@@ -1,3 +1,4 @@
+import { financeListRow } from './financeListDisclosure';
 import { esc } from '@cms/core';
 import { amount, depositOutstanding, depositTransactions, deposits } from './financeFixtures';
 
@@ -18,7 +19,13 @@ export class Deposits {
     target.innerHTML = `<section aria-labelledby="pr-dep-heading"><h2 id="pr-dep-heading">Deposits</h2><p>Review only. Held funds and refunds are decided outside this view.</p><div id="pr-dep-rows"></div><h3 class="pr-sub">Deposit transactions</h3><div role="group" aria-label="Show transactions" class="pr-tabs"><button type="button" class="notebtn sec" aria-pressed="${!this.refundsOnly}" data-dep-filter="all">All</button><button type="button" class="notebtn sec" aria-pressed="${this.refundsOnly}" data-dep-filter="refunds">Refunds only</button></div><div id="pr-dep-tx"></div></section>`;
     const rows = target.querySelector<HTMLElement>('#pr-dep-rows')!;
     const tx = target.querySelector<HTMLElement>('#pr-dep-tx')!;
-    rows.innerHTML = `<ul class="pr-list">${deposits.map(d => `<li class="card pr-card"><h3>${esc(d.pupil)}</h3><p>${esc(d.family)}</p>${summary([['Deposit total', amount(d.total)], ['Invoiced', amount(d.invoiced)], ['Bursary', amount(d.bursary)], ['Held', amount(d.held)], ['Outstanding', amount(depositOutstanding(d))]])}</li>`).join('')}</ul>`;
+    rows.innerHTML = `<ul class="pr-list">${deposits.map(d => {
+      const outstanding = depositOutstanding(d);
+      const money: [string, string][] = [];
+      if (outstanding || !d.held) money.push(['Outstanding', amount(outstanding)]);
+      if (d.held) money.push(['Held', amount(d.held)]);
+      return financeListRow(d.pupil, d.family, money, `<h3>${esc(d.pupil)}</h3><p>${esc(d.family)}</p>${summary([['Deposit total', amount(d.total)], ['Invoiced', amount(d.invoiced)], ['Bursary', amount(d.bursary)], ['Held', amount(d.held)], ['Outstanding', amount(depositOutstanding(d))]])}`);
+    }).join('')}</ul>`;
     const paintTx = () => {
       const list = depositTransactions.filter(t => !this.refundsOnly || t.refund);
       tx.innerHTML = `<p role="status">${list.length} ${list.length === 1 ? 'transaction' : 'transactions'}</p><ul class="pr-list">${list.map(t => `<li class="card pr-card"><h3>${t.id}</h3>${t.refund ? '<span class="chip NA">Refund</span>' : ''}${summary([['Date', t.date], ['Pupil', t.pupil], ['Detail', t.detail], ['Amount', amount(t.amount)]])}</li>`).join('')}</ul>`;

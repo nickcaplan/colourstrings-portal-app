@@ -20,9 +20,53 @@ const live=process.argv.includes('--live');const dist=path.resolve(process.env.P
   await goto(stage,fresh);await reset();await goto(stage,'/explore/finance/');await p.locator('.pr-panel').getByRole('heading',{name:'Family balances',exact:true}).waitFor();await fit();
   if(width===1440){const nav=await p.locator('.pr-staging-sections').boundingBox(), panel=await p.locator('.pr-panel').boundingBox();a.ok(nav.x+nav.width<panel.x);await save('desktop-left-nav');}
   else {const btn=p.getByRole('button',{name:'Menu',exact:true});const menu=await btn.boundingBox(),search=await p.getByRole('button',{name:'Search',exact:true}).boundingBox();a.ok(menu.x<search.x);if(width>=390)a.ok(Math.abs(menu.y-search.y)<4,'mobile header controls wrap');await btn.click();await p.getByRole('dialog',{name:'Family balances',exact:true}).waitFor();await save('phone-left-menu');await p.getByRole('dialog').getByRole('button',{name:'Payment exceptions',exact:true}).click();await p.locator('.pr-panel').getByRole('heading',{name:'Payment exceptions',exact:true}).waitFor();a.ok(await btn.isVisible());}
+  if(width<600){
+    const phoneHeight=width===320?568:744;
+    await p.setViewportSize({width,height:phoneHeight});
+    const checkComplete=async(selector,min)=>{
+      const visible=await p.locator(selector).evaluateAll(rows=>rows.filter(row=>{const r=row.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}).length);
+      a.ok(visible>=min,`${width}×${phoneHeight}: only ${visible} complete Finance rows in ${p.url()}`);
+    };
+    await goto(stage,'/explore/finance/');
+    const balances=p.locator('.pr-compact-row');
+    await balances.first().waitFor();
+    const totals=p.locator('.pr-compact-totals');
+    a.equal(await totals.evaluate(e=>e.open),false);
+    a.equal(await balances.count(),4);
+    await checkComplete('.pr-compact-row',width===320?2:4);
+    const summaries=balances.locator('summary');
+    const due=summaries.filter({hasText:'EX-104'}), booked=summaries.filter({hasText:'EX-128'});
+    a.match(await due.innerText(),/Due now £108\.00\s+Outstanding in total £216\.00/);
+    a.match(await booked.innerText(),/Outstanding in total £240\.00\s+Nothing due now/);
+    a.match(await summaries.filter({hasText:'EX-142'}).innerText(),/Credit balance £25\.00/);
+    a.match(await summaries.filter({hasText:'EX-136'}).innerText(),/Paid/);
+    for(const e of await summaries.all()){
+      const box=await e.boundingBox();a.ok(box.height>=44&&box.width>=44);
+    }
+    await due.focus();await p.keyboard.press('Tab');await p.keyboard.press('Shift+Tab');
+    a.ok(await due.evaluate(e=>e.matches(':focus-visible')&&getComputedStyle(e).outlineStyle==='solid'));
+    await p.keyboard.press('Enter');a.ok(await due.evaluate(e=>e.parentElement.open));
+    await p.getByRole('button',{name:'Open reminder',exact:true}).waitFor();
+    await p.keyboard.press('Enter');a.equal(await due.evaluate(e=>e.parentElement.open),false);
+    await goto(stage,'/explore/finance/exceptions');
+    a.match(await p.locator('.pr-compact-row summary').last().innerText(),/Returned[\s\S]*-£95\.00/);
+    await checkComplete('.pr-compact-row',3);
+    await goto(stage,'/explore/finance/deposits');
+    await p.locator('#pr-dep-rows .pr-compact-row summary').first().waitFor();
+    a.equal(await p.locator('#pr-dep-rows .pr-compact-row summary').count(),4);
+    await checkComplete('#pr-dep-rows .pr-compact-row',4);
+    a.match(await p.locator('#pr-dep-rows .pr-compact-row summary').first().innerText(),/Held £25\.00/);
+    await goto(stage,'/explore/finance/extras');
+    const extra=p.locator('.pr-compact-row summary').first();
+    a.match(await extra.innerText(),/Marked for next invoice[\s\S]*Extra amount £18\.00/);
+    await checkComplete('.pr-compact-row',3);
+    await extra.tap();a.ok(p.url().endsWith('/extras'));
+    await p.getByRole('link',{name:'Preview invoice PDF X-211',exact:true}).waitFor();
+    await p.setViewportSize({width,height:900});
+  }
   const openSearch=async()=>{await p.getByRole('button',{name:'Search',exact:true}).click();return p.locator('#portal-search');};
   let dlg=await openSearch(); await dlg.locator('#portal-query').fill('EX-104');await dlg.getByText('Glenmere family',{exact:true}).waitFor();await save('header-search');await dlg.getByText('Glenmere family',{exact:true}).click();await p.locator('.pr-panel').getByRole('heading',{name:'Family balances',exact:true}).waitFor();a.equal(await p.locator('#pr-ar-query').inputValue(),'EX-104');a.equal(await p.locator('.pr-list > li').count(),1);
-  await p.getByRole('button',{name:'Open reminder',exact:true}).click();await p.getByRole('button',{name:'Prepare reminder',exact:true}).click();for(const name of ['Remy Glenmere','Willa Glenmere']) await p.getByRole('checkbox',{name,exact:true}).waitFor();await fit();await save('recipient-surnames');
+  const invoiceDetails=p.locator('.pr-compact-row summary:visible');if(await invoiceDetails.count())await invoiceDetails.click();await p.getByRole('button',{name:'Open reminder',exact:true}).click();await p.getByRole('button',{name:'Prepare reminder',exact:true}).click();for(const name of ['Remy Glenmere','Willa Glenmere']) await p.getByRole('checkbox',{name,exact:true}).waitFor();await fit();await save('recipient-surnames');
   const pdfLink=p.getByRole('link',{name:'Preview invoice PDF EX-104',exact:true});
   let downloads=0;p.on('download',()=>downloads++);await pdfLink.click();const pdf=p.getByRole('dialog',{name:'Invoice preview'});await pdf.locator('canvas').waitFor();const zoom=pdf.getByRole('button',{name:'Larger view'});await zoom.click();a.equal(await zoom.getAttribute('aria-pressed'),'true');await zoom.click();
   await pdf.getByText('Read invoice text',{exact:true}).click();a.match(await pdf.locator('pre').innerText(),/EX-104/);a.match(await pdf.locator('pre').innerText(),/Not a payment request/);await pdf.getByText('Read invoice text',{exact:true}).click();await save('pdf-preview');await p.keyboard.press('Escape');await pdf.waitFor({state:'detached'});a.equal(await pdfLink.evaluate(e=>e===document.activeElement),true);a.equal(downloads,0);

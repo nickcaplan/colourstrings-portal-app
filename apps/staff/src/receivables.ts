@@ -1,3 +1,4 @@
+import { financeListRow, financeListTotals } from './financeListDisclosure';
 import { esc, installSuggest } from '@cms/core';
 import { amount, bankExceptions, invoices, owed, paid, type Invoice } from './financeFixtures';
 
@@ -10,7 +11,20 @@ const summary = (entries: [string, string][]) => `<dl>${entries.map(([key, val])
 const choices = [['all', 'All families'], ['unpaid', 'Outstanding'], ['due', 'Due now'], ['paid', 'Paid'], ['credit', 'Credit balance']];
 const exceptionChoices = [['all', 'All exceptions'], ['Unmatched', 'Unmatched'], ['Possible duplicate', 'Possible duplicate'], ['Returned', 'Returned']];
 const options = (choices: string[][], selected: string) => choices.map(([key, label]) => `<option value="${esc(key)}"${key === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
-const row = (invoice: Invoice, action = false): string => `<li class="card pr-card"><h3>${esc(invoice.family)}</h3><p>${esc(invoice.pupils)} · ${esc(invoice.id)}</p>${summary([['Total', amount(invoice.total)], ['Tuition', amount(invoice.tuition)], ['Paid to date', amount(paid(invoice))], [owed(invoice) < 0 ? 'Credit balance' : 'Outstanding in total', amount(Math.abs(owed(invoice)))], ['Due now', amount(invoice.dueNow)], ['Unpaid\u00a0%', `${pct(invoice)}%`]])}${action && invoice.dueNow > 0 && invoice.dueNow <= owed(invoice) ? `<button class="notebtn sec" type="button" data-ar-open="${invoice.id}">Open reminder</button>` : ''}</li>`;
+const balanceContent = (invoice: Invoice, action = false): string => `<h3>${esc(invoice.family)}</h3><p>${esc(invoice.pupils)} · ${esc(invoice.id)}</p>${summary([['Total', amount(invoice.total)], ['Tuition', amount(invoice.tuition)], ['Paid to date', amount(paid(invoice))], [owed(invoice) < 0 ? 'Credit balance' : 'Outstanding in total', amount(Math.abs(owed(invoice)))], ['Due now', amount(invoice.dueNow)], ['Unpaid\u00a0%', `${pct(invoice)}%`]])}${action && invoice.dueNow > 0 && invoice.dueNow <= owed(invoice) ? `<button class="notebtn sec" type="button" data-ar-open="${invoice.id}">Open reminder</button>` : ''}`;
+const row = (invoice: Invoice) => `<li class="card pr-card">${balanceContent(invoice)}</li>`;
+
+function balanceRow(invoice: Invoice): string {
+  const outstanding = owed(invoice);
+  const money: [string, string][] = [];
+  if (outstanding < 0) money.push(['Credit balance', amount(Math.abs(outstanding))]);
+  else if (invoice.dueNow > 0) {
+    money.push(['Due now', amount(invoice.dueNow)]);
+    if (outstanding !== invoice.dueNow) money.push(['Outstanding in total', amount(outstanding)]);
+  } else if (outstanding > 0) money.push(['Outstanding in total', amount(outstanding)]);
+  const note = invoice.dueNow > 0 || outstanding < 0 ? '' : outstanding === 0 ? 'Paid' : 'Nothing due now';
+  return financeListRow(invoice.family, invoice.id, money, balanceContent(invoice, true), note);
+}
 
 export class Receivables {
   private account = '';
@@ -32,7 +46,7 @@ export class Receivables {
       const results = target.querySelector<HTMLElement>('#pr-ex-results')!;
       const paint = () => {
         const rows = bankExceptions.filter(x => this.exception === 'all' || x.type === this.exception);
-        results.innerHTML = `<p role="status">${rows.length} ${rows.length === 1 ? 'exception' : 'exceptions'}</p><ul class="pr-list">${rows.map(x => `<li class="card pr-card"><h3>${x.id}</h3><span class="chip NA">${x.type}</span>${summary([['Date', x.date], ['Bank reference', x.reference], ['Amount', amount(x.amount)]])}</li>`).join('')}</ul>`;
+        results.innerHTML = `<p role="status">${rows.length} ${rows.length === 1 ? 'exception' : 'exceptions'}</p><ul class="pr-list">${rows.map(x => financeListRow(x.type, x.id, [['Amount', amount(x.amount)]], `<h3>${x.id}</h3><span class="chip NA">${x.type}</span>${summary([['Date', x.date], ['Bank reference', x.reference], ['Amount', amount(x.amount)]])}`)).join('')}</ul>`;
       };
       const filters = Array.from(target.querySelectorAll<HTMLButtonElement>('[data-ex-filter]'));
       for (const button of filters) button.onclick = () => {
@@ -52,7 +66,7 @@ export class Receivables {
     const paint = () => {
       const rows = visible();
       const total = (fn: (x: Invoice) => number) => amount(rows.reduce((sum, x) => sum + fn(x), 0));
-      results.innerHTML = rows.length ? `<div class="pr-totals">${summary([['Total', total(x=>x.total)], ['Paid to date', total(paid)], ['Outstanding in total', total(x => Math.max(0, owed(x)))], ['Credit balances', total(x => Math.max(0, -owed(x)))], ['Due now', total(x=>x.dueNow)]])}</div><p role="status">${rows.length} ${rows.length === 1 ? 'invoice matches' : 'invoices match'}</p><ul class="pr-list">${rows.map(x=>row(x,true)).join('')}</ul><div class="pr-actions"><button class="bigbtn" type="button" id="pr-ar-preview" aria-expanded="${this.preview}" aria-controls="pr-ar-export">Preview CSV</button></div><section class="card pr-card" id="pr-ar-export" aria-labelledby="pr-csv-heading"${this.preview ? '' : ' hidden'}>${this.preview ? `<h3 tabindex="-1" id="pr-csv-heading">CSV preview</h3><p>${rows.length} ${rows.length === 1 ? 'row' : 'rows'} · 11 December 2026 · GBP</p><ul class="pr-list">${rows.map(x=>row(x)).join('')}</ul><div class="pr-actions"><a class="notebtn sec" download="colourstrings-receivables.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(csv(rows))}">Download CSV</a><button class="notebtn sec" type="button" id="pr-ar-close">Close preview</button></div>` : ''}</section>` : '<p role="status">No invoices match.</p>';
+      results.innerHTML = rows.length ? `${financeListTotals(summary([['Total', total(x=>x.total)], ['Paid to date', total(paid)], ['Outstanding in total', total(x => Math.max(0, owed(x)))], ['Credit balances', total(x => Math.max(0, -owed(x)))], ['Due now', total(x=>x.dueNow)]]))}<p role="status">${rows.length} ${rows.length === 1 ? 'invoice matches' : 'invoices match'}</p><ul class="pr-list">${rows.map(balanceRow).join('')}</ul><div class="pr-actions"><button class="bigbtn" type="button" id="pr-ar-preview" aria-expanded="${this.preview}" aria-controls="pr-ar-export">Preview CSV</button></div><section class="card pr-card" id="pr-ar-export" aria-labelledby="pr-csv-heading"${this.preview ? '' : ' hidden'}>${this.preview ? `<h3 tabindex="-1" id="pr-csv-heading">CSV preview</h3><p>${rows.length} ${rows.length === 1 ? 'row' : 'rows'} · 11 December 2026 · GBP</p><ul class="pr-list">${rows.map(x=>row(x)).join('')}</ul><div class="pr-actions"><a class="notebtn sec" download="colourstrings-receivables.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(csv(rows))}">Download CSV</a><button class="notebtn sec" type="button" id="pr-ar-close">Close preview</button></div>` : ''}</section>` : '<p role="status">No invoices match.</p>';
     };
     const queryInput = target.querySelector<HTMLInputElement>('#pr-ar-query')!;
     queryInput.addEventListener('input', e => { if (allowed()) { this.query = (e.currentTarget as HTMLInputElement).value; this.preview = false; paint(); } });
