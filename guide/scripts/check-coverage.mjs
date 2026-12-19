@@ -41,6 +41,10 @@ for (const p of pages) {
     if (href === "/explore/" || href === "/explore/admissions/guide/") continue;
     if (!fs.existsSync(path.join(root, href))) fail.push(`${p}: broken link ${m[1]}`);
   }
+  for (const [img] of html.matchAll(/<img[^>]+src="assets\/shots\/[^>]+>/g)) {
+    if (!/\bwidth="[1-9]\d*"/.test(img) || !/\bheight="[1-9]\d*"/.test(img))
+      fail.push(`${p}: Guide screenshot must reserve its intrinsic dimensions`);
+  }
   for (const m of html.matchAll(/src="([^"]+)"/g)) {
     const src = m[1].split("?")[0];
     if (/^https?:/.test(src)) continue;

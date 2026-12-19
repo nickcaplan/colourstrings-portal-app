@@ -140,7 +140,7 @@ figure { margin: 26px 0; }
 figure img {
   width: 100%; height: auto; border: 1px solid var(--line);
   border-radius: var(--radius); box-shadow: 0 8px 24px rgba(35, 40, 48, .08);
-  background: #fff;
+  background: var(--panel);
 }
 .tip, .warn {
   margin: 22px 0; padding: 14px 18px; border-radius: var(--radius);
