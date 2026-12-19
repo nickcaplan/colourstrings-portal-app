@@ -266,11 +266,22 @@ try{
     await page.waitForFunction(()=>innerHeight===640);
     assert.ok(await page.evaluate(gap)<-150);
     await page.reload();await pinned();
-    await page.getByRole('combobox',{name:'Search the guide'}).fill('in');
-    await page.evaluate(()=>window.scrollBy(0,350));
+    const chapterSearch=page.getByRole('combobox',{name:'Search the guide'});
+    await chapterSearch.fill('in');
+    await page.evaluate(()=>{
+      // Chrome may move the viewport itself to retain focus during page zoom.
+      // Observe the Guide's actual chapter scroll call instead of its resulting coordinates.
+      window.chapterScrollCalls=0;
+      const original=Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView=function(...args){
+        if(this.id==='family-balances')window.chapterScrollCalls++;
+        return original.apply(this,args);
+      };
+    });
     await zoom(2);
-    assert.ok(await page.evaluate(gap)<-100);
-    assert.ok(await page.getByRole('combobox',{name:'Search the guide'}).evaluate(el=>el===document.activeElement&&el.value==='in'));
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await page.evaluate(()=>window.chapterScrollCalls),0,'Guide pinned the chapter while search was active');
+    assert.ok(await chapterSearch.evaluate(el=>el===document.activeElement&&el.value==='in'));
     await zoom(1);await page.reload();await pinned();
     await page.mouse.move(700,500);await page.mouse.wheel(0,450);
     await page.waitForFunction(gap,[-100000,-250]);
