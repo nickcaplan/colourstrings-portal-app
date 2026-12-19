@@ -127,17 +127,48 @@ PAGE = """<!DOCTYPE html>
 # Only select variants captured against the same Portal release as this guide.
 SHOT_SET = "current"
 
+def shot_dimensions(src):
+    # PNG and WebP store intrinsic dimensions in their headers. Read just those
+    # bytes so the static build needs no third-party image library.
+    with (ROOT / src).open("rb") as image:
+        header = image.read(30)
+    if len(header) >= 24 and header.startswith(b"\x89PNG\r\n\x1a\n") and header[12:16] == b"IHDR":
+        width = int.from_bytes(header[16:20], "big")
+        height = int.from_bytes(header[20:24], "big")
+    elif len(header) == 30 and header[:4] == b"RIFF" and header[8:12] == b"WEBP":
+        kind = header[12:16]
+        if kind == b"VP8 " and header[23:26] == b"\x9d\x01\x2a":
+            width = int.from_bytes(header[26:28], "little") & 0x3fff
+            height = int.from_bytes(header[28:30], "little") & 0x3fff
+        elif kind == b"VP8L" and header[20] == 0x2f:
+            packed = int.from_bytes(header[21:25], "little")
+            width, height = (packed & 0x3fff) + 1, ((packed >> 14) & 0x3fff) + 1
+        elif kind == b"VP8X":
+            width = int.from_bytes(header[24:27], "little") + 1
+            height = int.from_bytes(header[27:30], "little") + 1
+        else:
+            raise ValueError(f"Unknown WebP screenshot header: {src}")
+    else:
+        raise ValueError(f"Expected PNG or WebP screenshot: {src}")
+    if not (width > 0 and height > 0):
+        raise ValueError(f"Invalid screenshot dimensions: {src}")
+    return f'width="{width}" height="{height}"'
+
 def shot(src, alt, *, mobile_alt=None, desktop_alt=None):
     stem = pathlib.Path(src).stem
     files = {f"{layout}-{mode}": f"assets/shots/{SHOT_SET}/{stem}--{layout}-{mode}.webp"
              for layout in ("mobile", "desktop") for mode in ("light", "dark")}
     if not all((ROOT / name).is_file() for name in files.values()):
-        return f'<figure><img src="assets/shots/{src}" alt="{html.escape(alt)}" loading="lazy"></figure>'
+        file = f"assets/shots/{src}"
+        return f'<figure><img src="{file}" {shot_dimensions(file)} alt="{html.escape(alt)}" loading="lazy"></figure>'
     descriptions = {"mobile": mobile_alt or alt, "desktop": desktop_alt or alt}
     def pair(layout):
         desc = html.escape(descriptions[layout], quote=True)
-        return "".join(f'<img class="shot-{mode}" src="{files[f"{layout}-{mode}"]}" alt="{desc}" loading="lazy">'
-                       for mode in ("light", "dark"))
+        images = []
+        for mode in ("light", "dark"):
+            file = files[f"{layout}-{mode}"]
+            images.append(f'<img class="shot-{mode}" src="{file}" {shot_dimensions(file)} alt="{desc}" loading="lazy">')
+        return "".join(images)
     def full(layout):
         return (f'<p class="shot-full"><a class="shot-light" href="{files[f"{layout}-light"]}">Open full-size screenshot</a>'
                 f'<a class="shot-dark" href="{files[f"{layout}-dark"]}">Open full-size screenshot</a></p>')

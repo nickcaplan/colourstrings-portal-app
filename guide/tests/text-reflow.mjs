@@ -101,6 +101,38 @@ try{
     const c=await browser.newContext({viewport:{width:w,height:w===320?568:w===390?744:900},colorScheme:theme,hasTouch:w<700,serviceWorkers:'block'});
     await initScale(c,scale);await verify(await c.newPage(),w,scale,theme);await c.close();
   }
+  // Gate the selected image response to replay a real first visit before any bytes arrive.
+  for (const [width,height,layout,theme] of [[320,568,'mobile','dark'],[390,744,'mobile','dark'],[1280,900,'desktop','light']]) {
+    const cold=await browser.newContext({viewport:{width,height},colorScheme:theme,hasTouch:layout==='mobile'});
+    const page=await cold.newPage();
+    let release;
+    const waitForRelease=new Promise(r=>{release=r;});
+    const capture=`teacher-register--${layout}-${theme}.webp`;
+    try {
+      await page.route(`**/${capture}`,async route=>{await waitForRelease;await route.continue();});
+      const waitForRequest=page.waitForRequest(`**/${capture}`,{timeout:5000});
+      await page.goto(local('teacher-register'),{waitUntil:'domcontentloaded'});
+      const figure=page.locator('.guide-shot').first();
+      const image=figure.locator(`.shot-${layout} img.shot-${theme}`);
+      await image.waitFor({state:'visible'});
+      await figure.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-document.querySelector('.topbar').getBoundingClientRect().bottom-12,behavior:'instant'}));
+      await waitForRequest;
+      const before=await image.evaluate(el=>({height:el.getBoundingClientRect().height,y:el.getBoundingClientRect().top,natural:el.naturalWidth}));
+      const nextBefore=await figure.evaluate(el=>el.nextElementSibling.getBoundingClientRect().top);
+      assert.ok(before.height>100&&before.natural===0,`The first ${capture} image must reserve its height before decoding`);
+      await snap(page,`register-cold-before-${width}-${theme}`);
+      release();
+      await image.evaluate(el=>el.decode());
+      const after=await image.evaluate(el=>({height:el.getBoundingClientRect().height,y:el.getBoundingClientRect().top,natural:el.naturalWidth,
+        attrs:[Number(el.getAttribute('width')),Number(el.getAttribute('height'))],intrinsic:[el.naturalWidth,el.naturalHeight]}));
+      const nextAfter=await figure.evaluate(el=>el.nextElementSibling.getBoundingClientRect().top);
+      assert.deepEqual(after.attrs,after.intrinsic);
+      assert.ok(Math.abs(after.height-before.height)<=1&&Math.abs(after.y-before.y)<=1&&Math.abs(nextBefore-nextAfter)<=1,
+        `Image decode moved the ${capture} frame or following content`);
+      await snap(page,`register-cold-after-${width}-${theme}`);
+      console.log(`Cold ${width}/${theme}: ${capture} reserved ${before.height.toFixed(1)}px before loading; ${after.height.toFixed(1)}px after decode.`);
+    } finally {release();await cold.close();}
+  }
   const c=await browser.newContext({viewport:{width:820,height:320},isMobile:true,hasTouch:true});
   const p=await c.newPage();
   const query=p.getByRole('combobox',{name:'Search the guide'}), theme=p.locator('#theme-toggle'), menu=p.locator('#nav-toggle');
