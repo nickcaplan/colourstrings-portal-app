@@ -122,13 +122,16 @@ jobs:
         id: final_gate
         env:
           GH_TOKEN: ${{ github.token }}
+          PORTAL_STAGE_PAGES_READ_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_READ_TOKEN }}
           ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
         run: |
           set -euo pipefail
+          [ "$GITHUB_RUN_ATTEMPT" = 1 ]
           node scripts/verify-portal-public-alias.mjs
           PORTAL_RECEIPT_URL="$REVIEWED_STAGING_RECEIPT" node scripts/verify-staging-assets.mjs checked/deploy
           node scripts/verify-staging-assets.mjs checked/deploy
           node release/contract/staged-run-cli.mjs recheck checked
+          node release/contract/staged-pages-cli.mjs checked
           bash scripts/production-incident-gate.sh
       - name: Upload exact bytes and capture response receipt
         if: steps.final_gate.outputs.ready == 'true'
@@ -189,9 +192,10 @@ jobs:
           PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
           PAGES_RECEIPT_URL: ${{ steps.upload.outputs.url }}
           PAGES_PREVIOUS_ID: ${{ steps.upload.outputs.old }}
+          PAGES_PREVIOUS_GUIDE_STATUS: ${{ steps.upload.outputs.old_guide_status }}
         run: |
           guide=$(sha256sum release/guide.json | cut -d ' ' -f1)
-          printf 'Source %s\nStaging run %s\nStaging receipt %s\nArchive %s\nPrevious app %s\nUpload %s %s\nGuide %s\nRollback %s\n' "$CANDIDATE_SHA" "$STAGING_RUN_ID" "$REVIEWED_STAGING_RECEIPT" "$PAYLOAD_SHA" "$PAGES_PREVIOUS_ID" "$PAGES_RECEIPT_ID" "$PAGES_RECEIPT_URL" "$guide" "$ROLLBACK" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Source %s\nStaging run %s\nStaging receipt %s\nArchive %s\nPrevious app %s (Guide HTTP %s on its immutable receipt)\nUpload %s %s\nGuide %s\nRollback %s\n' "$CANDIDATE_SHA" "$STAGING_RUN_ID" "$REVIEWED_STAGING_RECEIPT" "$PAYLOAD_SHA" "$PAGES_PREVIOUS_ID" "$PAGES_PREVIOUS_GUIDE_STATUS" "$PAGES_RECEIPT_ID" "$PAGES_RECEIPT_URL" "$guide" "$ROLLBACK" >> "$GITHUB_STEP_SUMMARY"
           if [ "$JOB_STATUS" != success ]; then
             echo '::error::Production release incident: freeze releases and inspect the exact Cloudflare receipt and its bundled Guide. See docs/production-release.md.'
           fi

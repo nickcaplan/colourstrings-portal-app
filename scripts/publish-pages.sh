@@ -21,9 +21,11 @@ case ${1:?} in
     prior_body=$(mktemp); trap 'rm -f "$prior_body"' EXIT
     code=$(curl -sS -o "$prior_body" --max-time 9 -w '%{http_code}' "$old_url/explore/")
     [[ $code == 200 && -s $prior_body ]]
+    guide_code=$(curl -sS -o "$prior_body" --max-time 9 -w '%{http_code}' "$old_url/guide/")
+    [[ $guide_code == 404 || ( $guide_code == 200 && -s $prior_body ) ]]
     rm -f "$prior_body"; trap - EXIT
     [ "$(project | jq -er .canonical_deployment.id)" = "$old" ]
-    echo "old=$old" >> "$GITHUB_OUTPUT"
+    printf 'old=%s\nold_guide_status=%s\n' "$old" "$guide_code" >> "$GITHUB_OUTPUT"
     output=$(mktemp); trap 'rm -f "$output"' EXIT
     result=0
     WRANGLER_SEND_METRICS=false WRANGLER_OUTPUT_FILE_PATH="$output" ./release/uploader/node_modules/.bin/wrangler pages deploy checked/deploy --project-name colourstrings-portal --branch main --commit-hash "$CANDIDATE_SHA" || result=$?
