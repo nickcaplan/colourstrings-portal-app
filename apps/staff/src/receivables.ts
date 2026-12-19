@@ -1,4 +1,4 @@
-import { financeListRow, financeListTotals } from './financeListDisclosure';
+import { financeListRow } from './financeListDisclosure';
 import { esc, installSuggest } from '@cms/core';
 import { amount, bankExceptions, invoices, owed, paid, type Invoice } from './financeFixtures';
 
@@ -57,8 +57,16 @@ export class Receivables {
       };
       paint(); return;
     }
-    target.innerHTML = `<section aria-labelledby="pr-ar-heading"><h2 id="pr-ar-heading">Family balances</h2><div class="pr-filters pr-balance-filters"><label><span>Find family or invoice</span><span class="sg-wrap"><input class="field" id="pr-ar-query" type="search" placeholder="Search for family" value="${esc(this.query)}" maxlength="60" autocomplete="off"><span class="sg-box" id="pr-ar-query-box" hidden></span></span></label><label><span>Show</span><select class="field" id="pr-ar-filter">${options(choices, this.filter)}</select></label></div><div id="pr-ar-results"></div></section>`;
+    target.innerHTML = `<section aria-labelledby="pr-ar-heading"><h2 id="pr-ar-heading">Family balances</h2><div class="pr-filters pr-balance-filters"><label class="pr-balance-search"><span class="pr-balance-filter-label">Find family or invoice</span><span class="sg-wrap"><svg class="pr-balance-search-icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.25" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m12.5 12.5 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><input class="field" id="pr-ar-query" type="search" placeholder="Search for family" value="${esc(this.query)}" maxlength="60" autocomplete="off"><span class="sg-box" id="pr-ar-query-box" hidden></span></span></label><label class="pr-balance-status"><span class="pr-balance-filter-label">Show</span><select class="field" id="pr-ar-filter">${options(choices, this.filter)}</select></label><button class="dd-trigger pr-balance-totals-trigger" type="button" id="pr-ar-totals-trigger" aria-expanded="false" aria-controls="pr-ar-totals" hidden><span>Totals</span></button></div><div id="pr-ar-totals" class="pr-totals pr-balance-totals" data-collapsed hidden></div><div id="pr-ar-results"></div></section>`;
     const results = target.querySelector<HTMLElement>('#pr-ar-results')!;
+    const totalsButton = target.querySelector<HTMLButtonElement>('#pr-ar-totals-trigger')!;
+    const totalsPanel = target.querySelector<HTMLElement>('#pr-ar-totals')!;
+    totalsButton.addEventListener('click', () => {
+      if (!allowed()) return;
+      const open = totalsButton.getAttribute('aria-expanded') !== 'true';
+      totalsButton.setAttribute('aria-expanded', String(open));
+      totalsPanel.toggleAttribute('data-collapsed', !open);
+    });
     const visible = () => {
       const q = this.query.trim().toLowerCase();
       return invoices.filter(x => `${x.family} ${x.pupils} ${x.id}`.toLowerCase().includes(q) && (this.filter === 'all' || this.filter === 'unpaid' && owed(x) > 0 || this.filter === 'due' && x.dueNow > 0 || this.filter === 'paid' && owed(x) === 0 || this.filter === 'credit' && owed(x) < 0));
@@ -66,7 +74,9 @@ export class Receivables {
     const paint = () => {
       const rows = visible();
       const total = (fn: (x: Invoice) => number) => amount(rows.reduce((sum, x) => sum + fn(x), 0));
-      results.innerHTML = rows.length ? `${financeListTotals(summary([['Total', total(x=>x.total)], ['Paid to date', total(paid)], ['Outstanding in total', total(x => Math.max(0, owed(x)))], ['Credit balances', total(x => Math.max(0, -owed(x)))], ['Due now', total(x=>x.dueNow)]]))}<p role="status">${rows.length} ${rows.length === 1 ? 'invoice matches' : 'invoices match'}</p><ul class="pr-list">${rows.map(balanceRow).join('')}</ul><div class="pr-actions"><button class="bigbtn" type="button" id="pr-ar-preview" aria-expanded="${this.preview}" aria-controls="pr-ar-export">Preview CSV</button></div><section class="card pr-card" id="pr-ar-export" aria-labelledby="pr-csv-heading"${this.preview ? '' : ' hidden'}>${this.preview ? `<h3 tabindex="-1" id="pr-csv-heading">CSV preview</h3><p>${rows.length} ${rows.length === 1 ? 'row' : 'rows'} · 11 December 2026 · GBP</p><ul class="pr-list">${rows.map(x=>row(x)).join('')}</ul><div class="pr-actions"><a class="notebtn sec" download="colourstrings-receivables.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(csv(rows))}">Download CSV</a><button class="notebtn sec" type="button" id="pr-ar-close">Close preview</button></div>` : ''}</section>` : '<p role="status">No invoices match.</p>';
+      totalsButton.hidden = totalsPanel.hidden = rows.length === 0;
+      totalsPanel.innerHTML = rows.length ? summary([['Total', total(x=>x.total)], ['Paid to date', total(paid)], ['Outstanding in total', total(x => Math.max(0, owed(x)))], ['Credit balances', total(x => Math.max(0, -owed(x)))], ['Due now', total(x=>x.dueNow)]]) : '';
+      results.innerHTML = rows.length ? `<p role="status">${rows.length} ${rows.length === 1 ? 'invoice matches' : 'invoices match'}</p><ul class="pr-list">${rows.map(balanceRow).join('')}</ul><div class="pr-actions"><button class="bigbtn" type="button" id="pr-ar-preview" aria-expanded="${this.preview}" aria-controls="pr-ar-export">Preview CSV</button></div><section class="card pr-card" id="pr-ar-export" aria-labelledby="pr-csv-heading"${this.preview ? '' : ' hidden'}>${this.preview ? `<h3 tabindex="-1" id="pr-csv-heading">CSV preview</h3><p>${rows.length} ${rows.length === 1 ? 'row' : 'rows'} · 11 December 2026 · GBP</p><ul class="pr-list">${rows.map(x=>row(x)).join('')}</ul><div class="pr-actions"><a class="notebtn sec" download="colourstrings-receivables.csv" href="data:text/csv;charset=utf-8,${encodeURIComponent(csv(rows))}">Download CSV</a><button class="notebtn sec" type="button" id="pr-ar-close">Close preview</button></div>` : ''}</section>` : '<p role="status">No invoices match.</p>';
     };
     const queryInput = target.querySelector<HTMLInputElement>('#pr-ar-query')!;
     queryInput.addEventListener('input', e => { if (allowed()) { this.query = (e.currentTarget as HTMLInputElement).value; this.preview = false; paint(); } });

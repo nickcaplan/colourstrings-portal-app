@@ -30,10 +30,41 @@ const live=process.argv.includes('--live');const dist=path.resolve(process.env.P
     await goto(stage,'/explore/finance/');
     const balances=p.locator('.pr-compact-row');
     await balances.first().waitFor();
-    const totals=p.locator('.pr-compact-totals');
-    a.equal(await totals.evaluate(e=>e.open),false);
+    const search=p.getByRole('combobox',{name:'Find family or invoice',exact:true});
+    const status=p.getByRole('button',{name:'Show: All families',exact:true});
+    const totals=p.getByRole('button',{name:'Totals',exact:true});
+    const amounts=p.locator('#pr-ar-totals');
+    a.equal(await search.getAttribute('placeholder'),'Search for family');
+    a.equal(await totals.getAttribute('aria-expanded'),'false');
+    a.equal(await amounts.isVisible(),false);
     a.equal(await balances.count(),4);
-    await checkComplete('.pr-compact-row',width===320?2:4);
+    await checkComplete('.pr-compact-row',4);
+    a.ok(await balances.first().evaluate(el=>el.getBoundingClientRect().top<=325),'The first family should start before 325px');
+    const filterBox=await status.boundingBox(), totalsBox=await totals.boundingBox();
+    a.equal(filterBox.y,totalsBox.y);a.equal(filterBox.height,totalsBox.height);
+    const checkControls=async()=>{
+      for(const field of [search,status,totals]){
+        const box=await field.boundingBox();a.ok(box.height>=44&&box.width>=44&&box.x>=0&&box.x+box.width<=width);
+      }
+    };
+    await checkControls();
+    await status.focus();await p.keyboard.press('Enter');
+    const statusSheet=p.getByRole('dialog',{name:'Show',exact:true});
+    a.equal(await statusSheet.getByRole('option',{name:'All families',exact:true}).getAttribute('aria-selected'),'true');
+    await p.keyboard.press('Escape');a.equal(await status.evaluate(el=>el===document.activeElement),true);
+    await totals.focus();await p.keyboard.press('Enter');
+    a.equal(await totals.getAttribute('aria-expanded'),'true');
+    a.match(await amounts.innerText(),/Outstanding in total\s+£456\.00/);
+    a.ok(await totals.evaluate(el=>el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle==='solid'));
+    await p.keyboard.press('Enter');a.equal(await amounts.isVisible(),false);
+    await search.fill('EX-128');a.equal(await balances.count(),1);a.match(await balances.first().innerText(),/Sorrelby family/);
+    await search.fill('');a.equal(await balances.count(),4);await p.keyboard.press('Escape');
+    if(width===320){
+      const large=await p.addStyleTag({content:'html{font-size:200%!important}'});
+      await checkControls();await fit();
+      a.ok((await totals.boundingBox()).y>(await status.boundingBox()).y,'Status and Totals wrap naturally when enlarged');
+      await large.evaluate(el=>el.remove());
+    }
     const summaries=balances.locator('summary');
     const due=summaries.filter({hasText:'EX-104'}), booked=summaries.filter({hasText:'EX-128'});
     a.match(await due.innerText(),/Due now £108\.00\s+Outstanding in total £216\.00/);

@@ -12,7 +12,7 @@ for(const url of ['/explore/staff/?role=teacher','/explore/parents/?role=parent'
 // Family balances: search field and Show dropdown line up
 await p.goto(stage+'/explore/finance/');await p.locator('#pr-ar-query').waitFor();
 const qTop=await p.locator('#pr-ar-query').evaluate(x=>x.getBoundingClientRect().top);
-const dTop=await p.locator('.pr-balance-filters .dd-trigger').evaluate(x=>x.getBoundingClientRect().top);
+const dTop=await p.getByRole('button',{name:'Show: All families',exact:true}).evaluate(x=>x.getBoundingClientRect().top);
 const qLab=await p.locator('.pr-balance-filters > label').nth(0).evaluate(x=>x.querySelector('span').getBoundingClientRect().top);
 const dLab=await p.locator('.pr-balance-filters > label').nth(1).evaluate(x=>x.querySelector('span').getBoundingClientRect().top);
 if(width>=700){a.ok(Math.abs(qTop-dTop)<=2,`controls aligned: input ${qTop} vs dropdown ${dTop}`);a.ok(Math.abs(qLab-dLab)<=2,'labels aligned');}
