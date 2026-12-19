@@ -9,7 +9,8 @@
   var suggestions = document.getElementById('search-suggestions');
   var root = document.documentElement;
   var compact = window.matchMedia('(max-width: 860px)');
-  var lastHeight = 0;
+  var lastHeight = 0, previousLayout, popupFrame, restoreActiveOption;
+  var popupTouching = false, popupTouchTimer;
   // Keep a directly opened chapter aligned as the font/header settles, until the reader scrolls.
   var followAnchor = Boolean(location.hash);
   var unit = document.createElement('span');
@@ -50,7 +51,16 @@
     }
     var visibleHeight = Math.floor(window.visualViewport ? window.visualViewport.height : innerHeight);
     root.style.setProperty('--guide-visible-height', visibleHeight + 'px');
-    suggestions.classList.toggle('short', visibleHeight - height < 220);
+    var short = visibleHeight - height < 220;
+    suggestions.classList.toggle('short', short);
+    var layout = [header.clientWidth, visibleHeight, height, wrap, short].join(':');
+    if (previousLayout !== layout && restoreActiveOption && !suggestions.hidden && !popupTouching) {
+      cancelAnimationFrame(popupFrame);
+      popupFrame = requestAnimationFrame(function () {
+        if (!suggestions.hidden && !popupTouching) restoreActiveOption();
+      });
+    }
+    previousLayout = layout;
   }
   syncHeader();
   if (header && window.ResizeObserver) {
@@ -172,6 +182,24 @@
       sugBox.hidden = false;
       search.setAttribute('aria-expanded', 'true');
     };
+    restoreActiveOption = function () {
+      // Focus stays on the input; only scroll the listbox after measuring its new layout.
+      var option = active >= 0 && sugBox.children[active];
+      if (!option || sugBox.hidden) return;
+      var row = option.getBoundingClientRect(), box = sugBox.getBoundingClientRect();
+      var top = box.top + sugBox.clientTop, bottom = top + sugBox.clientHeight;
+      if (row.height > sugBox.clientHeight + 1 || row.top < top) sugBox.scrollTop += row.top - top;
+      else if (row.bottom > bottom) sugBox.scrollTop += row.bottom - bottom;
+    };
+    sugBox.addEventListener('touchstart', function () {
+      clearTimeout(popupTouchTimer);
+      popupTouching = true;
+    }, {passive:true});
+    function releasePopupTouch() {
+      popupTouchTimer = setTimeout(function () { popupTouching = false; }, 250);
+    }
+    sugBox.addEventListener('touchend', releasePopupTouch, {passive:true});
+    sugBox.addEventListener('touchcancel', releasePopupTouch, {passive:true});
     var highlight = function () {
       var opts = sugBox.querySelectorAll('.suggestion');
       opts.forEach(function (o, i) {
@@ -180,11 +208,7 @@
       });
       if (active >= 0 && opts[active]) {
         search.setAttribute('aria-activedescendant', opts[active].id);
-        var row = opts[active].getBoundingClientRect(), box = sugBox.getBoundingClientRect();
-        // At extreme heights an entire label may not fit; keep its first line visible.
-        if (row.height > sugBox.clientHeight + 1) sugBox.scrollTop += row.top - box.top - sugBox.clientTop;
-        else if (row.bottom > box.bottom - sugBox.clientTop) sugBox.scrollTop += row.bottom - box.bottom + sugBox.clientTop;
-        else if (row.top < box.top + sugBox.clientTop) sugBox.scrollTop -= box.top - row.top + sugBox.clientTop;
+        restoreActiveOption();
       } else search.removeAttribute('aria-activedescendant');
     };
     search.addEventListener('input', renderSug);

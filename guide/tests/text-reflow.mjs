@@ -169,6 +169,36 @@ try{
   assert.ok(await side.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.topbar').getBoundingClientRect().bottom-1&&el.scrollHeight>el.clientHeight));
   await snap(p,'open-menu-320-200');
   await side.locator('a').first().focus();await p.keyboard.press('Escape');assert.ok(await menu.evaluate(el=>el===document.activeElement));
+  const live=await c.newPage();
+  await live.setViewportSize({width:320,height:568});
+  await live.goto(local());
+  await live.addStyleTag({content:'html {font-size:200%!important}'});
+  const liveInput=live.getByRole('combobox',{name:'Search the guide'});
+  const liveSelected=live.getByRole('option',{name:'Home and reporting an absence For parents'});
+  await liveInput.fill('in');
+  for(let i=0;i<3;i++)await liveInput.press('ArrowDown');
+  const node=await liveSelected.elementHandle();
+  const field=await liveInput.elementHandle();
+  await liveInput.evaluate(el=>el.setSelectionRange(0,1));
+  const verifyActive=async()=>{
+    assert.ok(await node.evaluate(fullyVisible));
+    assert.ok(await node.evaluate(el=>el.isConnected && el.getAttribute('aria-selected')==='true'));
+    assert.ok(await field.evaluate(el=>el===document.activeElement && el.value==='in' && el.selectionStart===0 && el.selectionEnd===1 && el.getAttribute('aria-activedescendant')==='sug-2'));
+  };
+  await verifyActive();
+  for(const height of [280,568,280]){
+    await live.setViewportSize({width:320,height});
+    await live.waitForFunction(({height})=>{
+      const popup=document.querySelector('#search-suggestions'), row=popup.querySelector('[aria-selected="true"]');
+      const box=popup.getBoundingClientRect(), b=row?.getBoundingClientRect();
+      return innerHeight===height && popup.classList.contains('short')===(height===280) && b && b.top>=box.top && b.bottom<=box.bottom;
+    },{height});
+    await verifyActive();
+    await snap(live,`open-popup-after-live-resize-320x${height}-200`);
+  }
+  await liveInput.press('Enter');
+  await live.waitForURL(local('parent-home.html'));
+  console.log('Live 320px popup shrink/enlarge preserves the visible selection, the input caret and the Enter destination.');
   const anchorPage=await c.newPage();
   await anchorPage.setViewportSize({width:390,height:744});
   await anchorPage.goto(local('office-finance#family-balances'));
