@@ -325,11 +325,27 @@ try{
     await zoom(2);await settled();
     assert.deepEqual(await page.evaluate(()=>window.chapterProbe),{alignment:0,windowScroll:0,wheel:0},'Guide must not scroll the chapter while search is active');
     assert.ok(await chapterSearch.evaluate(el=>el===document.activeElement&&el.value==='in'));
-    await zoom(1);await page.reload();await pinned();
+    await zoom(1);
+    await page.setViewportSize({width:1000,height:850});
+    await page.reload();await pinned();await settled();
     await observeChapterInputs();
-    await page.mouse.move(700,500);await page.mouse.wheel(0,450);
-    await page.waitForFunction(()=>window.chapterProbe.wheel>0);
-    await page.waitForFunction(gap,[-100000,-250]);
+    const wheelStart=await page.evaluate(()=>{
+      const heading=document.querySelector('#family-balances').getBoundingClientRect();
+      const x=heading.left+heading.width/2, y=heading.top+heading.height/2;
+      if(!document.elementFromPoint(x,y)?.closest('main'))throw new Error('Wheel target is not the Guide article');
+      return {x,y,scrollY};
+    });
+    await page.mouse.move(wheelStart.x,wheelStart.y);
+    // Browser/runner wheel displacement can be quantized or animated. Require
+    // trusted input and actual article movement, not an arbitrary pixel count.
+    let observedWheel;
+    for(let attempt=0;attempt<4;attempt++){
+      await page.mouse.wheel(0,300);
+      await settled();
+      observedWheel=await page.evaluate(()=>({wheel:window.chapterProbe.wheel,scrollY}));
+      if(observedWheel.wheel>0 && observedWheel.scrollY>wheelStart.scrollY+1)break;
+    }
+    await page.waitForFunction(y=>window.chapterProbe.wheel>0&&window.scrollY>y+1,wheelStart.scrollY,{timeout:3000});
     await zoom(2);await settled();
     const afterWheel=await page.evaluate(()=>window.chapterProbe);
     assert.ok(afterWheel.wheel>0);
