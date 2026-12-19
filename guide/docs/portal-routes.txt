@@ -1,0 +1,28 @@
+# Portal routes the guide covers. One per line; comments start with #.
+# Checked by scripts/check-coverage.mjs against docs/SCREEN-MAP.md.
+/staff/
+/staff/register
+/staff/register/<date>
+/staff/timetable
+/staff/reports
+/staff/messages
+/staff/registers
+/staff/activity
+/staff/people
+/staff/onboarding
+/staff/invites
+/staff/rooms
+/staff/profile
+/parents/
+/parents/timetable
+/parents/register
+/parents/reports
+/parents/messages
+/parents/profile
+# In a preview build, not on the hosted test site yet:
+/staff/pupils/<id>
+/staff/teachers/<id>
+/parents/teachers/<id>
+/explore/staff/
+/explore/finance/
+/explore/parents/invoices

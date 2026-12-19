@@ -14,6 +14,7 @@ node scripts/check-staging-fiction.mjs
 node qa/prelaunch-host-guard.cjs deploy
 PORTAL_EXPECT_FINANCE=1 PORTAL_SMOKE_ORIGIN=https://colourstrings-portal-staging.pages.dev node qa/stable-staging-explore.cjs --candidate deploy
 node qa/staging-direct-entry.cjs
+node qa/guide-on-portal.cjs
 for host in colourstrings-portal-staging.pages.dev colourstrings-portal.pages.dev; do
   PORTAL_TEST_CONTRACT_CANDIDATE=1 PORTAL_ADMISSIONS_HOSTED=0 PORTAL_TEST_CONTRACT_ORIGIN="https://$host" node qa/admissions-browser.cjs
 done

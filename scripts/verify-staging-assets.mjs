@@ -21,24 +21,25 @@ for (const line of rawHeaders.toString().trim().split(/\r?\n/)) {
     headers.set(header[1],header[2]);
   }
 }
-assert.deepEqual([...policy.keys()], ['/*','/explore/*']);
+assert.deepEqual([...policy.keys()], ['/*','/guide/*','/explore/*']);
 const paths=[];
 async function walk(directory='') {
   for(const item of await readdir(join(root,directory), {withFileTypes:true})) {
     const path=join(directory,item.name);
     if(item.isDirectory()) await walk(path);
-    else if(/^explore\//.test(path) || path==='demo-data.js') paths.push(path);
+    else if(/^(?:explore|guide)\//.test(path) || path==='demo-data.js') paths.push(path);
     else assert.ok(['404.html','_headers','_redirects'].includes(path), `Unverified file ${path}`);
   }
 }
 const get=path=>fetch(new URL(path,portal),{redirect:'manual',signal:AbortSignal.timeout(6000)});
 function checkHeaders(res, path) {
   for (const [key,value] of policy.get('/*')) assert.equal(res.headers.get(key),value,`${path}: ${key}`);
-  if (path.startsWith('/explore/')) for (const [key,value] of policy.get('/explore/*')) assert.equal(res.headers.get(key),value,`${path}: ${key}`);
+  for (const section of ['explore','guide']) if (path.startsWith(`/${section}/`))
+    for (const [key,value] of policy.get(`/${section}/*`)) assert.equal(res.headers.get(key),value,`${path}: ${key}`);
 }
 async function equalsBytes(res, expected, path){ assert.ok(Buffer.from(await res.arrayBuffer()).equals(expected), `Bytes differ at ${path}`); }
 await walk();
-assert.ok(paths.includes('explore/finance/index.html'));
+assert.ok(paths.includes('explore/finance/index.html') && paths.includes('guide/index.html') && paths.includes('guide/guide-coverage.json'));
 const checks=paths.map(path=>async()=>{
   const publicPath=`/${path.replace(/\/index\.html$/, '/').replace(/\.html$/, '')}`;
   const res=await get(publicPath);

@@ -16,3 +16,11 @@ printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > deploy/_headers
 echo "Built deploy/"
 cp scripts/demo-redirects.txt deploy/_redirects
 cp deploy/staff/404.html deploy/404.html
+
+node scripts/assemble-guide.mjs
+printf '\n/guide /guide/ 301\n' >> deploy/_redirects
+cat >> deploy/_headers <<'HEADERS'
+/guide/*
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'
+HEADERS

@@ -26,16 +26,16 @@ def wrap(directory, archive, proof=None, extras=False):
 class ReviewExtraction(unittest.TestCase):
     def test_negative_and_review_archive(self):
         for body, valid in [(None, True), ('deploy/../outside', False), ('deploy/explore/portal-runtime.json', False),
-                            ('deploy/explore/_routes.json', False), ('deploy/explore/item.js', False)]:
+                            ('deploy/explore/_routes.json', False), ('deploy/guide/portal-runtime.json', False), ('deploy/guide/_worker.js', False), ('deploy/explore/item.js', False)]:
             with self.subTest(body=body), tempfile.TemporaryDirectory() as scratch:
                 directory = Path(scratch)
                 stream = io.BytesIO()
                 with tarfile.open(fileobj=stream, mode='w:gz') as archive:
-                    for directory_name in ['deploy', 'deploy/explore', 'deploy/explore/admissions', 'deploy/explore/admissions/guide']:
+                    for directory_name in ['deploy', 'deploy/explore', 'deploy/explore/admissions', 'deploy/explore/admissions/guide', 'deploy/guide']:
                         item = tarfile.TarInfo(directory_name)
                         item.type = tarfile.DIRTYPE
                         archive.addfile(item)
-                    for filename in ['404.html', '_headers', '_redirects', 'explore/index.html', 'explore/admissions/index.html', 'explore/admissions/guide/index.html']:
+                    for filename in ['404.html', '_headers', '_redirects', 'explore/index.html', 'explore/admissions/index.html', 'explore/admissions/guide/index.html', 'guide/index.html','guide/guide-coverage.json']:
                         item = tarfile.TarInfo('deploy/' + filename)
                         item.size = 1
                         archive.addfile(item, io.BytesIO(b'x'))

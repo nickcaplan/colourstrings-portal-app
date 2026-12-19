@@ -30,5 +30,12 @@ jobs:
       - run: node scripts/check-ui-copy.mjs
       - run: npx --no-install playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Check the bundled User guide and its generated pages
+        run: |
+          python3 guide/scripts/build.py
+          git diff --exit-code -- guide
+          cd guide
+          npm test
+          npm run test:browser
       - name: Build and test the exact mock artifact
         run: sh scripts/run-ci-checks.sh

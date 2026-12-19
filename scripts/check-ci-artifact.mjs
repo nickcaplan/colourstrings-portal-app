@@ -82,7 +82,7 @@ try {
  await openSection(p,'Register');
  await q('.gcard-head').first().waitFor();
  await q('.hd-avatar').click();
- const guideLink=p.locator('.hd-menu a[href="https://nickcaplan.github.io/colourstrings-portal-guide/"]');
+ const guideLink=p.locator('.hd-menu a[href="/guide/"]');
  assert.equal(await guideLink.count(),1);
  assert.match(await guideLink.innerText(),/User guide/);
  await p.keyboard.press('Escape');
@@ -103,7 +103,7 @@ try {
  await logout();
  await p.goto(`${origin}/parents/messages`);await fill('parent','demo');await p.getByRole('heading',{name:'Messages',exact:true}).waitFor();
  await q('.hd-avatar').click();
- assert.equal(await p.locator('.hd-menu a[href="https://nickcaplan.github.io/colourstrings-portal-guide/"]').count(),1);
+ assert.equal(await p.locator('.hd-menu a[href="/guide/"]').count(),1);
  await p.keyboard.press('Escape');
  await q('[data-act=pnopen]').click();await q('#pnTeacher').waitFor();
  assert.equal(await q('[data-act=pnsend]').isDisabled(),true);

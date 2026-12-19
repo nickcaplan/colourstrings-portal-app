@@ -1,0 +1,56 @@
+#!/usr/bin/env node
+/**
+ * Coverage check for the guide.
+ * 1. Every route in docs/portal-routes.txt is mentioned in docs/SCREEN-MAP.md.
+ * 2. Every guide page named in SCREEN-MAP.md exists in the repo root.
+ * 3. Every internal href in generated pages resolves to a real file.
+ * 4. Every image referenced by generated pages exists in assets/.
+ * Exits non-zero and prints what is missing when any check fails.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const fail = [];
+const warn = [];
+
+// 1. routes covered by the screen map
+const routes = fs.readFileSync(path.join(root, "docs/portal-routes.txt"), "utf8")
+  .split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#"));
+const map = fs.readFileSync(path.join(root, "docs/SCREEN-MAP.md"), "utf8");
+for (const r of routes) {
+  if (!map.includes(r)) fail.push(`route not in SCREEN-MAP.md: ${r}`);
+}
+
+// 2. guide pages named in the map exist
+const pageRefs = new Set([...map.matchAll(/([a-z-]+\.html)/g)].map(m => m[1]));
+for (const p of pageRefs) {
+  if (!fs.existsSync(path.join(root, p))) fail.push(`page in SCREEN-MAP.md missing: ${p}`);
+}
+
+// 3 + 4. links and images in generated pages
+const pages = fs.readdirSync(root).filter(f => f.endsWith(".html"));
+for (const p of pages) {
+  const html = fs.readFileSync(path.join(root, p), "utf8");
+  for (const m of html.matchAll(/href="([^"#]+)"/g)) {
+    const href = m[1].split("?")[0];
+    if (href === "/explore/" || href === "/explore/admissions/guide/") continue;
+    if (!fs.existsSync(path.join(root, href))) fail.push(`${p}: broken link ${m[1]}`);
+  }
+  for (const m of html.matchAll(/src="([^"]+)"/g)) {
+    const src = m[1].split("?")[0];
+    if (/^https?:/.test(src)) continue;
+    if (!fs.existsSync(path.join(root, src))) fail.push(`${p}: missing image ${m[1]}`);
+  }
+}
+
+if (fail.length) {
+  console.error("Coverage check failed:");
+  for (const f of fail) console.error("  - " + f);
+  process.exit(1);
+}
+console.log(`Coverage OK: ${routes.length} routes mapped, ${pageRefs.size} guide pages, ${pages.length} pages link-checked.`);
+
+// Check current guide coverage as part of the existing CI entry point.
+await import("./check-guide-contract.mjs");
