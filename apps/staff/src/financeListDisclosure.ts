@@ -16,5 +16,3 @@ export const labelledMoney = (entries: [label: string, value: string][]) => entr
 export function financeListRow(title: string, reference: string, money: [string, string][], content: string, note = ''): string {
   return `<li class="card pr-card pr-compact-row"><details class="pr-list-disclosure"${openOnDesktop()}><summary class="pr-row-trigger"><span class="pr-compact-title"><strong>${esc(title)}</strong>${reference ? `<span>${esc(reference)}</span>` : ''}</span><span class="pr-compact-amounts">${labelledMoney(money)}${note ? `<span class="pr-compact-note">${esc(note)}</span>` : ''}</span></summary><div class="pr-row-detail">${content}</div></details></li>`;
 }
-
-export const financeListTotals = (content: string) => `<details class="pr-list-disclosure pr-compact-totals"${openOnDesktop()}><summary class="pr-row-trigger">Totals</summary><div class="pr-totals">${content}</div></details>`;
