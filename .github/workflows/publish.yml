@@ -121,7 +121,7 @@ jobs:
         with:
           name: checked-portal-release
           path: checked
-      - name: Verify the immutable artifact and the live guide pair
+      - name: Verify the immutable Portal and Guide artifact
         env:
           PAYLOAD_SHA: ${{ needs.verify.outputs.payload_sha }}
         run: |
@@ -129,7 +129,7 @@ jobs:
           [[ $PAYLOAD_SHA =~ ^[0-9a-f]{64}$ ]]
           printf '%s  %s\n' "$PAYLOAD_SHA" checked/portal-release.tar.gz | sha256sum -c -
           tar -xzf checked/portal-release.tar.gz -C checked
-          node scripts/check-release-guide.mjs
+          node scripts/check-release-guide.mjs checked/deploy --bundled
           if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
             (cd checked/deploy && sha256sum -c ../../release/reference-routing.sha256)
             node scripts/verify-canonical-assets.mjs checked/deploy
@@ -169,7 +169,7 @@ jobs:
           set -euo pipefail
           for wait in 0 4 8 12 18; do
             sleep "$wait"
-            if PORTAL_RECEIPT_URL="$RECEIPT_URL" node scripts/verify-canonical-assets.mjs checked/deploy && node scripts/verify-canonical-assets.mjs checked/deploy && node scripts/check-release-guide.mjs; then exit 0; fi
+            if PORTAL_RECEIPT_URL="$RECEIPT_URL" node scripts/verify-canonical-assets.mjs checked/deploy && node scripts/verify-canonical-assets.mjs checked/deploy && node scripts/check-release-guide.mjs checked/deploy --hosted https://colourstrings-portal.pages.dev/; then exit 0; fi
           done
           exit 1
       - name: Confirm the receipt is still current
@@ -200,7 +200,7 @@ jobs:
           PAGES_RECEIPT_URL: ${{ steps.upload.outputs.url }}
           PAGES_PREVIOUS_ID: ${{ steps.upload.outputs.old }}
         run: |
-          guide=$(jq -r .revision release/guide.json 2>/dev/null || true)
+          guide=$(sha256sum release/guide.json | cut -d ' ' -f1)
           printf 'Source %s\nArchive %s\nPrevious app %s\nUpload %s %s\nGuide %s\nRollback %s\n' "$CANDIDATE_SHA" "$PAYLOAD_SHA" "$PAGES_PREVIOUS_ID" "$PAGES_RECEIPT_ID" "$PAGES_RECEIPT_URL" "$guide" "$ROLLBACK" >> "$GITHUB_STEP_SUMMARY"
           if [ "$JOB_STATUS" != success ]; then
             echo '::error::Production release incident: freeze releases, inspect Cloudflare and restore or hold the paired Guide. See docs/production-release.md.'

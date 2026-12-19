@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
+import {guideFile} from '../../scripts/make-guide-proof.mjs';
 
 const ID=/^[a-z][a-z0-9-]+\/[a-z][a-z0-9-]+$/;
-const FILE=/^(?:[a-z0-9-]+\.html|assets\/shots\/current\/[a-z0-9-]+\.webp)$/;
 const ANCHOR=/^[a-z0-9-]+$/;
 const IMAGE=/^assets\/shots\/current\/([a-z0-9-]+)--(mobile|desktop)-(dark|light)\.webp$/;
 const HASH=/^[a-f0-9]{64}$/;
@@ -46,7 +46,7 @@ export async function verifyGuideCoverage({inventory,coverage,availability,readG
   const allFiles=Object.keys(proof.files);
   const appShots=new Set();
   for(let i=0;i<allFiles.length;i+=8) await Promise.all(allFiles.slice(i,i+8).map(async file=>{
-    check(FILE.test(file)&&HASH.test(proof.files[file]),`Bad file in guide proof: ${file}`);
+    check(guideFile.test(file)&&HASH.test(proof.files[file]),`Bad file in guide proof: ${file}`);
     const bytes=await readGuide(file);
     check(sha(bytes)===proof.files[file],`Published guide differs from the checked pair: ${file}`);
     if(file.endsWith('.html')) for(const path of imgRefs(String(bytes))) appShots.add(path);

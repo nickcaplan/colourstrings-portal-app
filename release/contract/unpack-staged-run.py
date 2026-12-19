@@ -40,7 +40,12 @@ def unpack(directory):
             known_file = (len(parts) == 2 and parts[1] in {'_headers', '_redirects', '404.html', 'demo-data.js'}) or (
                 len(parts) >= 3 and parts[1] == 'explore' and not parts[-1] in {'_headers', '_redirects', '_routes.json', 'portal-runtime.json', '_worker.js'}
                 and re.search(r'\.(?:html|js|mjs|css|jpg|svg|json|png|pdf|ico|wasm|webmanifest|webp|woff2)$', parts[-1]))
-            known_dir = len(parts) == 1 or (parts[1] == 'explore' and all(not p.startswith('_') for p in parts[1:]))
+            if len(parts) >= 3 and parts[1] == 'guide':
+                known_file = bool(re.fullmatch(
+                    r'(?:[a-z0-9-]+\.html|guide-coverage\.json|assets/[a-z0-9-]+\.(?:css|js|jpg|png)|assets/shots/(?:current/)?[a-z0-9-]+\.(?:webp|png))',
+                    '/'.join(parts[2:])))
+            known_dir = len(parts) == 1 or (parts[1] == 'explore' and all(not p.startswith('_') for p in parts[1:])) or name in {
+                'deploy/guide', 'deploy/guide/assets', 'deploy/guide/assets/shots', 'deploy/guide/assets/shots/current'}
             target = directory / name
             if member.isdir() and known_dir:
                 target.mkdir(parents=True, exist_ok=False)
@@ -51,7 +56,7 @@ def unpack(directory):
             with tar.extractfile(member) as body, target.open('xb') as out:
                 shutil.copyfileobj(body, out)
     require(all(f'deploy/{path}' in seen for path in ['404.html','_headers','_redirects','explore/index.html',
-            'explore/admissions/index.html','explore/admissions/guide/index.html']), 'Incomplete Portal payload')
+            'explore/admissions/index.html','explore/admissions/guide/index.html','guide/index.html','guide/guide-coverage.json']), 'Incomplete Portal payload')
 
 
 if __name__ == '__main__':

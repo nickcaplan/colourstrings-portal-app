@@ -634,7 +634,7 @@ function header(forceOut = false): string {
     messages: !forceOut && store.session()?.role === "teacher" ? { unread: tmUnread(), active: tView === "messages", act: "ttab" } : undefined,
     notices: !forceOut && store.session()?.role === "teacher" ? { items: notices, open: noticesOpen, showLog: SHOW_SWITCH } : undefined,
     tour: !forceOut && !!store.session(), search: !forceOut,
-    guide: { href: "https://nickcaplan.github.io/colourstrings-portal-guide/", label: "User guide", note: "Covers the current Portal" },
+    guide: { href: "/guide/", label: "User guide", note: "Covers the current Portal" },
   });
 }
 

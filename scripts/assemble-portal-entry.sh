@@ -38,7 +38,7 @@ case "$setting" in
     sh scripts/assemble-guest.sh --clean-origin
     rm -rf deploy/staff deploy/parents deploy/explore/staging-guest.json
     printf '{"format":1,"environment":"%s","data":"fictional","backend":false,"entry":"guest-only","signIn":false}\n' "$target" > deploy/explore/guest-config.json
-    { printf '/ /explore/ 302\n/staff /explore/ 302\n/staff/* /explore/ 302\n/parents /explore/ 302\n/parents/* /explore/ 302\n'; awk '$1 ~ /^\/explore/ {print}' deploy/_redirects; } > deploy/_entry_redirects
+    { printf '/ /explore/ 302\n/staff /explore/ 302\n/staff/* /explore/ 302\n/parents /explore/ 302\n/parents/* /explore/ 302\n'; awk '$1 ~ /^\/explore/ || $1 == "/guide" {print}' deploy/_redirects; } > deploy/_entry_redirects
     mv deploy/_entry_redirects deploy/_redirects
     if [ "$build_target" = staging ]; then
       # Cloudflare canonicalises index.html; a rewrite to it can leave Finance at 404.

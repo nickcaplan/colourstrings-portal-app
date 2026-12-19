@@ -1,0 +1,246 @@
+{
+  "version": 1,
+  "features": {
+    "explore/chooser": {
+      "page": "getting-started.html",
+      "text": "Explore Colourstrings"
+    },
+    "teacher/home": {
+      "page": "teacher-invoices.html",
+      "text": "Staff invoice"
+    },
+    "teacher/register": {
+      "page": "teacher-register.html",
+      "text": "Take a register"
+    },
+    "teacher/timetable": {
+      "page": "teacher-timetable.html",
+      "text": "Your timetable"
+    },
+    "teacher/notes": {
+      "page": "teacher-notes.html",
+      "text": "Write a lesson note"
+    },
+    "teacher/messages": {
+      "page": "teacher-messages.html",
+      "text": "Save a message"
+    },
+    "office/home": {
+      "page": "office-dashboard.html",
+      "text": "The office dashboard"
+    },
+    "office/registers": {
+      "page": "office-registers.html",
+      "text": "Registers overview"
+    },
+    "office/activity": {
+      "page": "office-activity.html",
+      "text": "Activity log"
+    },
+    "office/people": {
+      "page": "office-people.html",
+      "text": "People and roles"
+    },
+    "office/rooms": {
+      "page": "office-rooms.html",
+      "text": "Rooms"
+    },
+    "office/notes": {
+      "page": "office-reports.html",
+      "text": "Reports progress"
+    },
+    "office/pupil-page": {
+      "page": "office-people.html",
+      "text": "open their page"
+    },
+    "parent/home": {
+      "page": "parent-home.html",
+      "text": "Report an absence"
+    },
+    "parent/timetable": {
+      "page": "parent-timetable.html",
+      "text": "Timetable"
+    },
+    "parent/register": {
+      "page": "parent-register.html",
+      "text": "Attendance"
+    },
+    "parent/reports": {
+      "page": "parent-reports.html",
+      "text": "available only if there is a report"
+    },
+    "parent/invoices": {
+      "page": "parent-invoices.html",
+      "text": "View invoices"
+    },
+    "parent/messages": {
+      "page": "parent-messages.html",
+      "text": "Reply to a message"
+    },
+    "finance/balances": {
+      "page": "office-finance.html",
+      "text": "combined amounts for the invoices",
+      "anchor": "family-balances"
+    },
+    "finance/exceptions": {
+      "page": "office-finance.html",
+      "text": "On a phone, open a row",
+      "anchor": "payment-exceptions"
+    },
+    "finance/reminders": {
+      "page": "office-finance.html",
+      "text": "Check instalments and prepare a reminder",
+      "anchor": "family-balances"
+    },
+    "finance/deposits": {
+      "page": "office-finance.html",
+      "text": "full breakdown",
+      "anchor": "deposits"
+    },
+    "finance/extras": {
+      "page": "office-finance.html",
+      "text": "Extra amount",
+      "anchor": "extras-invoices"
+    },
+    "finance/staff": {
+      "page": "office-finance.html",
+      "text": "Review staff invoices",
+      "anchor": "staff-invoices"
+    },
+    "finance/bursary": {
+      "page": "office-finance.html",
+      "text": "Trustees approve awards",
+      "anchor": "bursary-report"
+    },
+    "admissions/board": {
+      "page": "/explore/admissions/guide/",
+      "text": "the card shows the child"
+    },
+    "admissions/application": {
+      "page": "/explore/admissions/guide/",
+      "text": "Edit details"
+    },
+    "admissions/guide": {
+      "page": "/explore/admissions/guide/",
+      "text": "Admissions guide"
+    },
+    "office/local-people": {
+      "page": "office-people.html",
+      "anchor": "add-pupil-or-teacher",
+      "text": "Save pupil"
+    },
+    "finance/search": {
+      "page": "getting-started.html",
+      "text": "Parent or Finance view"
+    }
+  },
+  "exceptions": {
+    "school/login": {
+      "reason": "Explore cannot sign in to school accounts or access school records.",
+      "check": "school-login"
+    },
+    "school/onboarding": {
+      "reason": "Explore does not offer staff or family invitations or onboarding.",
+      "check": "school-onboarding"
+    }
+  },
+  "screenshots": {
+    "account-menu": {
+      "feature": "teacher/home",
+      "surface": "5ea1ff69fb5c0cb3b4dc60a32399d2f986a7b6871440f6293a423af8d8ad529f"
+    },
+    "explore-colourstrings": {
+      "feature": "explore/chooser",
+      "surface": "729276bd7263a7e07b1720c33aba1753125301dca99bb02fa3aff53e6b4803cb"
+    },
+    "section-menu": {
+      "feature": "teacher/home",
+      "surface": "5ea1ff69fb5c0cb3b4dc60a32399d2f986a7b6871440f6293a423af8d8ad529f"
+    },
+    "office-activity": {
+      "feature": "office/activity",
+      "surface": "164930d0f8eaac54bf6e487b1818c52bc305490e251d428bcf4bd9b0aa0bc0fd"
+    },
+    "office-home": {
+      "feature": "office/home",
+      "surface": "0a677d2a4b54eb1fe1b49d670a3082e400c512d8f192e5f1cff57ae5e8abcd51"
+    },
+    "finance-exceptions": {
+      "feature": "finance/exceptions",
+      "surface": "00a69e6a1a60e7e52dba650b70b3cb56e7642c15e46b519fbaaf148e6774d350"
+    },
+    "finance-review": {
+      "feature": "finance/staff",
+      "surface": "be2e962825019787de813726b41c3769026b857dece589104298e5f29e13c184"
+    },
+    "finance-sections": {
+      "feature": "finance/balances",
+      "surface": "ca831c8f1d784e2bebab4fe90959d5024320d9e32d94b4809728d147f897fad3"
+    },
+    "office-people": {
+      "feature": "office/people",
+      "surface": "78db99028f8409daed65a6efcb692406434c6d2095990a8121744b215dd5f9a1"
+    },
+    "office-registers": {
+      "feature": "office/registers",
+      "surface": "9436afe8f1b279d788d06b7a41e0d0ec3d624bcf2d6c00b8b93c3251335102d5"
+    },
+    "office-rooms": {
+      "feature": "office/rooms",
+      "surface": "69777d5d0f6416589c6d76db10cf741e4eedc743c096299d4faeeab0aa272ccd"
+    },
+    "absence-dialog": {
+      "feature": "parent/home",
+      "surface": "f5609a340ee0450ca4fc7caa6a79d5d2439145b73989aa707a870e5d08099b97"
+    },
+    "parent-home": {
+      "feature": "parent/home",
+      "surface": "f5609a340ee0450ca4fc7caa6a79d5d2439145b73989aa707a870e5d08099b97"
+    },
+    "parent-billing": {
+      "feature": "parent/invoices",
+      "surface": "622214c0bead3377d8d0ee7a721132c3311b824332a14965866af1d1d9d03af5"
+    },
+    "parent-register": {
+      "feature": "parent/register",
+      "surface": "5f1caf2e58e1512053fafaca66f3c4d12a8656c5a4bae14d0b092895a20b411d"
+    },
+    "parent-timetable": {
+      "feature": "parent/timetable",
+      "surface": "0550089050362ee83a4ca1d7a203cb3d5a56d3e2532598b2e30f510137b9ba31"
+    },
+    "teacher-staff-invoice": {
+      "feature": "teacher/home",
+      "surface": "5ea1ff69fb5c0cb3b4dc60a32399d2f986a7b6871440f6293a423af8d8ad529f"
+    },
+    "message-composer": {
+      "feature": "teacher/messages",
+      "surface": "deb771439079927cbb1d319b70479b2416d4dce94f009e6b844f57d7c6fd7a9d"
+    },
+    "recipient-picker": {
+      "feature": "teacher/messages",
+      "surface": "deb771439079927cbb1d319b70479b2416d4dce94f009e6b844f57d7c6fd7a9d"
+    },
+    "note-dialog": {
+      "feature": "teacher/notes",
+      "surface": "d85996a23c69da465d2e8ae40bef683cc3370c151c6bafda817550e979c21595"
+    },
+    "register-status": {
+      "feature": "teacher/register",
+      "surface": "fde99b48452231346946df560fd3b4f19c465a85eaee689cbe7497f3d0035aed"
+    },
+    "teacher-register": {
+      "feature": "teacher/register",
+      "surface": "fde99b48452231346946df560fd3b4f19c465a85eaee689cbe7497f3d0035aed"
+    },
+    "teacher-timetable": {
+      "feature": "teacher/timetable",
+      "surface": "ca01ff24eb22e7034cb81629bbe24bc719013ae633033da34b24b1e8e361dcce"
+    },
+    "finance-controls": {
+      "feature": "finance/balances",
+      "surface": "ca831c8f1d784e2bebab4fe90959d5024320d9e32d94b4809728d147f897fad3"
+    }
+  },
+  "appSource": "10e0c63985d7cc64f19aa924d44e9e6ca179fa2308d5d04eebd2bdf8982614b5"
+}

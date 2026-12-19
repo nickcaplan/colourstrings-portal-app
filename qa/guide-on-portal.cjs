@@ -1,0 +1,65 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const {chromium}=require('playwright');
+const hosted=process.argv.includes('--hosted');
+const origin='https://colourstrings-portal-staging.pages.dev';
+const root=path.resolve(process.env.PORTAL_CANDIDATE||'deploy');
+const out=process.env.PORTAL_GUIDE_SHOTS;
+const mime={'.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
+const sections=hosted?null:fs.readFileSync(path.join(root,'_headers'),'utf8').split('\n');
+const csp=sections?.slice(sections.indexOf('/guide/*')+1).find(line=>line.trimStart().startsWith('Content-Security-Policy:'))?.split(': ').slice(1).join(': ');
+assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
+(async()=>{
+  const browser=await chromium.launch();
+  try {
+    for(const [width,height,theme,scale] of [[320,568,'light',2],[390,744,'dark',1],[1440,900,'light',1]]){
+      const ctx=await browser.newContext({viewport:{width,height},colorScheme:theme,hasTouch:width<700,serviceWorkers:'block'});
+      const blocked=[],errors=[];
+      await ctx.route('**/*',r=>{
+        const req=r.request(),u=new URL(req.url());
+        if(u.origin!==origin||req.method()!=='GET'){blocked.push(req.method());return r.abort();}
+        if(hosted)return r.continue();
+        let name=u.pathname;
+        if(name.endsWith('/'))name+='index.html';
+        else if(/^\/guide\/[a-z0-9-]+$/.test(name))name+='.html';
+        const file=path.resolve(root,`.${name}`);
+        if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404});
+        return r.fulfill({status:200,body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream',headers:u.pathname.startsWith('/guide/')?{'Content-Security-Policy':csp}:{}});
+      });
+      const p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
+      p.on('console',m=>{if(m.type()==='error'&&m.text().includes('Content Security Policy'))errors.push(m.text());});
+      const landing=await p.goto(origin+'/guide/');assert.equal(landing.status(),200);
+      assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
+      await p.getByRole('heading',{name:'Welcome to the Portal guide'}).waitFor();
+      const back=p.locator('footer a[href="/explore/"]');assert.equal(await back.count(),1);
+      await back.click();await p.waitForURL(origin+'/explore/');
+      const teacher=p.getByRole('link',{name:'Teacher',exact:true});await teacher.click();
+      await p.locator('.hd-avatar').click();const item=p.getByRole('menuitem',{name:/User guide/});
+      await item.waitFor();
+      if(out&&width===390){fs.mkdirSync(out,{recursive:true});await p.screenshot({path:path.join(out,'portal-user-guide-menu-390.png')});}
+      assert.equal(await item.getAttribute('href'),'/guide/');
+      const receiver=ctx.waitForEvent('page');await item.click();const guide=await receiver;
+      await guide.waitForURL(origin+'/guide/');await guide.getByRole('heading',{name:'Welcome to the Portal guide'}).waitFor();
+      await guide.close();
+      await p.goto(origin+'/guide/office-finance#family-balances');
+      const anchor=p.locator('#family-balances');await anchor.waitFor();assert.equal(new URL(p.url()).hash,'#family-balances');
+      if(scale===2)await p.addStyleTag({content:'html{font-size:200%!important}'});
+      const shot=p.locator('img[src*="finance-controls--"]:visible');assert.equal(await shot.count(),1);
+      await shot.evaluate(i=>i.decode());
+      assert.match(await shot.getAttribute('src'),new RegExp(`${width<700?'mobile':'desktop'}-${theme}`));
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+      if(out){
+        fs.mkdirSync(out,{recursive:true});
+        await anchor.evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-110));
+        await p.screenshot({path:path.join(out,`finance-${width}-${theme}-${scale}x.png`)});
+      }
+      await p.getByRole('button',{name:theme==='light'?'Switch to dark mode':'Switch to light mode'}).click();
+      assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
+      await p.reload();assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
+      assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
+      console.log(`PASS same-origin Guide, app return, menus, deep link, theme and screenshots at ${width}px / ${scale*100}%`);
+      await ctx.close();
+    }
+  }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

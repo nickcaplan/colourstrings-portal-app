@@ -10,6 +10,7 @@ fingerprint() { (cd deploy && LC_ALL=C find . -type f -print0 | LC_ALL=C sort -z
 fingerprint > "$proof/before"
 node scripts/check-staging-fiction.mjs
 node qa/prelaunch-host-guard.cjs deploy
+node scripts/check-release-guide.mjs deploy --bundled
 PORTAL_EXPECT_FINANCE=1 node qa/stable-staging-explore.cjs --candidate deploy
 CSP_MODE=staging node qa/desktop-header-search.cjs
 fingerprint > "$proof/after"
