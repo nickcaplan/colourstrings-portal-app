@@ -11,7 +11,21 @@ case ${1:?} in
   upload)
     [ "${GITHUB_RUN_ATTEMPT:-}" = 1 ] || { echo '::error::Only attempt 1 may upload to production.'; exit 1; }
     old=$(project | jq -er .canonical_deployment.id); uuid "$old"
-    echo "old=$old" >> "$GITHUB_OUTPUT"
+    # Confirm the rollback target belongs to this Production project and is readable
+    # at its own immutable address. A friendly alias is not a rollback witness.
+    old_url="https://${old:0:8}.colourstrings-portal.pages.dev"
+    request "$api/deployments/$old" | jq -e --arg id "$old" --arg url "$old_url" '
+      .success==true and (.result | .id==$id and .url==$url and .project_name=="colourstrings-portal"
+      and .environment=="production" and .deployment_trigger.metadata.branch=="main"
+      and .latest_stage.name=="deploy" and .latest_stage.status=="success")'
+    prior_body=$(mktemp); trap 'rm -f "$prior_body"' EXIT
+    code=$(curl -sS -o "$prior_body" --max-time 9 -w '%{http_code}' "$old_url/explore/")
+    [[ $code == 200 && -s $prior_body ]]
+    guide_code=$(curl -sS -o "$prior_body" --max-time 9 -w '%{http_code}' "$old_url/guide/")
+    [[ $guide_code == 404 || ( $guide_code == 200 && -s $prior_body ) ]]
+    rm -f "$prior_body"; trap - EXIT
+    [ "$(project | jq -er .canonical_deployment.id)" = "$old" ]
+    printf 'old=%s\nold_guide_status=%s\n' "$old" "$guide_code" >> "$GITHUB_OUTPUT"
     output=$(mktemp); trap 'rm -f "$output"' EXIT
     result=0
     WRANGLER_SEND_METRICS=false WRANGLER_OUTPUT_FILE_PATH="$output" ./release/uploader/node_modules/.bin/wrangler pages deploy checked/deploy --project-name colourstrings-portal --branch main --commit-hash "$CANDIDATE_SHA" || result=$?

@@ -1,13 +1,17 @@
 name: Publish checked Portal main
 on:
   workflow_run:
-    workflows: [Portal CI]
+    workflows: [Publish checked Portal Staging]
     branches: [main]
     types: [completed]
   workflow_dispatch:
     inputs:
       source:
-        description: Exact checked main commit to publish
+        description: Exact merged source already verified on Staging
+        required: true
+        type: string
+      staging_run:
+        description: Successful first-attempt Staging workflow run ID
         required: true
         type: string
 
@@ -25,156 +29,145 @@ jobs:
     if: >-
       github.repository == 'nickcaplan/colourstrings-portal-app' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
-      ((github.event_name == 'workflow_dispatch' && vars.PORTAL_BOOTSTRAP == 'on') ||
-      (github.event_name == 'workflow_run' && vars.PORTAL_AUTODEPLOY == 'on' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_branch == 'main'))
+      ((github.event_name == 'workflow_dispatch' && vars.PORTAL_PRELAUNCH_PROMOTE_MANUAL == 'on') ||
+       (github.event_name == 'workflow_run' && vars.PORTAL_PRELAUNCH_PROMOTE_AUTO == 'on' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    environment: staging-promotion-review
     outputs:
-      sha: ${{ steps.gate.outputs.sha }}
-      payload_sha: ${{ steps.artifact.outputs.sha }}
+      source: ${{ steps.review.outputs.source }}
+      staging_run: ${{ steps.review.outputs.staging_run }}
+      archive: ${{ steps.review.outputs.archive }}
+      manifest: ${{ steps.review.outputs.manifest }}
+      receipt_url: ${{ steps.review.outputs.receipt_url }}
+    env:
+      CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha || inputs.source }}
+      STAGING_RUN_ID: ${{ github.event.workflow_run.id || inputs.staging_run }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - name: Require current main, a merged PR, and exact successful checks
-        id: gate
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha || inputs.source }}
-          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
-        run: |
-          set -euo pipefail
-          [[ $CANDIDATE_SHA =~ ^[0-9a-f]{40}$ ]]
-          api="repos/$GITHUB_REPOSITORY"
-          if [ "$(gh api "$api/branches/main" --jq .commit.sha)" != "$CANDIDATE_SHA" ]; then
-            echo '::notice::A newer revision is already main; no production action taken.'
-            echo 'blocked=true' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          last=$(bash scripts/check-publish-incident.sh)
-          if [ -n "$last" ]; then
-            # A deliberately blocked gate must not replace the incident that caused it.
-            echo "::warning::Production release blocked pending review of failed publish run $last"
-            echo "blocked=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          gh api "$api/commits/$CANDIDATE_SHA/pulls" | jq -e --arg sha "$CANDIDATE_SHA" 'any(.[];.merged_at and .base.ref=="main" and .merge_commit_sha==$sha)' >/dev/null
-          for file in ci.yml parity.yml release-candidate.yml; do
-            ok=0
-            for attempt in {1..12}; do
-              if gh api "$api/actions/workflows/$file/runs?head_sha=$CANDIDATE_SHA&branch=main&event=push" | jq -e --arg sha "$CANDIDATE_SHA" '.workflow_runs[0] | .head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null; then ok=1; break; fi
-              sleep 10
-            done
-            [ "$ok" -eq 1 ]
-          done
-          echo "sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: steps.gate.outputs.blocked != 'true'
-        with:
-          ref: ${{ steps.gate.outputs.sha }}
-          persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: steps.gate.outputs.blocked != 'true'
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-        if: steps.gate.outputs.blocked != 'true'
-      - run: npx --no-install playwright install --with-deps chromium
-        if: steps.gate.outputs.blocked != 'true'
-      - run: sh scripts/check-release-candidate.sh
-        if: steps.gate.outputs.blocked != 'true'
-      - name: Seal the checked artifact
-        if: steps.gate.outputs.blocked != 'true'
-        id: artifact
+          package-manager-cache: false
+      - name: Keep an existing Production incident authoritative
+        id: incident_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
+        run: bash scripts/production-incident-gate.sh
+      - name: Verify the exact sealed archive and current Staging receipt
+        if: steps.incident_gate.outputs.ready == 'true'
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PORTAL_STAGE_PAGES_READ_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_READ_TOKEN }}
         run: |
           set -euo pipefail
-          tar --sort=name --mtime='UTC 2020-01-01' --owner=0 --group=0 --numeric-owner -czf portal-release.tar.gz deploy
-          echo "sha=$(sha256sum portal-release.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: steps.gate.outputs.blocked != 'true'
-        with:
-          name: checked-portal-release
-          path: portal-release.tar.gz
-          retention-days: 7
-          if-no-files-found: error
+          [[ $CANDIDATE_SHA =~ ^[a-f0-9]{40}$ && $STAGING_RUN_ID =~ ^[1-9][0-9]*$ ]]
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          REVIEW=$(mktemp -d "$RUNNER_TEMP/portal-promotion.XXXXXXXX")
+          node release/contract/staged-run-cli.mjs collect "$REVIEW"
+          python -I release/contract/unpack-staged-run.py "$REVIEW"
+          node release/contract/staged-run-cli.mjs recheck "$REVIEW"
+          node release/contract/staged-pages-cli.mjs "$REVIEW"
+          PORTAL_RECEIPT_URL="$(jq -er .receipt_url "$REVIEW/staging-proof.json")" node scripts/verify-staging-assets.mjs "$REVIEW/deploy"
+          node scripts/verify-staging-assets.mjs "$REVIEW/deploy"
+          node release/contract/staged-pages-cli.mjs "$REVIEW"
+          node release/contract/staged-run-cli.mjs recheck "$REVIEW"
+          printf 'source=%s\nstaging_run=%s\n' "$CANDIDATE_SHA" "$STAGING_RUN_ID" >> "$GITHUB_OUTPUT"
+          jq -er '"archive=\(.archive)\nmanifest=\(.manifest)\nreceipt_url=\(.receipt_url)"' "$REVIEW/staging-proof.json" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: verify
-    if: github.run_attempt == 1 && needs.verify.outputs.sha != ''
+    if: github.run_attempt == 1 && needs.verify.outputs.source != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: production
+    env:
+      CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
+      STAGING_RUN_ID: ${{ needs.verify.outputs.staging_run }}
+      REVIEWED_ARCHIVE: ${{ needs.verify.outputs.archive }}
+      REVIEWED_MANIFEST: ${{ needs.verify.outputs.manifest }}
+      REVIEWED_STAGING_RECEIPT: ${{ needs.verify.outputs.receipt_url }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ needs.verify.outputs.sha }}
+          ref: ${{ needs.verify.outputs.source }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 22
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          name: checked-portal-release
-          path: checked
-      - name: Verify the immutable Portal and Guide artifact
-        env:
-          PAYLOAD_SHA: ${{ needs.verify.outputs.payload_sha }}
-        run: |
-          set -euo pipefail
-          [[ $PAYLOAD_SHA =~ ^[0-9a-f]{64}$ ]]
-          printf '%s  %s\n' "$PAYLOAD_SHA" checked/portal-release.tar.gz | sha256sum -c -
-          tar -xzf checked/portal-release.tar.gz -C checked
-          node scripts/check-release-guide.mjs checked/deploy --bundled
-          if [ "${GITHUB_EVENT_NAME}" = workflow_dispatch ]; then
-            (cd checked/deploy && sha256sum -c ../../release/reference-routing.sha256)
-            node scripts/verify-canonical-assets.mjs checked/deploy
-          fi
-      - name: Install lockfile-pinned updater without lifecycle scripts
-        run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
-      - name: Recheck attempt, incidents and main before upload
+          package-manager-cache: false
+      - name: Download the original Staging archive again, never rebuild it
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
+        run: |
+          set -euo pipefail
+          mkdir -m 700 checked
+          node release/contract/staged-run-cli.mjs collect checked
+          python -I release/contract/unpack-staged-run.py checked
+          jq -e '.archive == env.REVIEWED_ARCHIVE and .manifest == env.REVIEWED_MANIFEST and .receipt_url == env.REVIEWED_STAGING_RECEIPT' checked/staging-proof.json
+          node release/contract/staged-run-cli.mjs recheck checked
+          node scripts/check-release-guide.mjs checked/deploy --bundled
+      - name: Install lockfile-pinned updater without lifecycle scripts
+        run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
+      - name: Recheck live Staging, exact source and incidents immediately before upload
+        id: final_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PORTAL_STAGE_PAGES_READ_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_READ_TOKEN }}
           ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
         run: |
           set -euo pipefail
           [ "$GITHUB_RUN_ATTEMPT" = 1 ]
-          blocked=$(bash scripts/check-publish-incident.sh)
-          [ -z "$blocked" ]
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$CANDIDATE_SHA" ]
+          node scripts/verify-portal-public-alias.mjs
+          PORTAL_RECEIPT_URL="$REVIEWED_STAGING_RECEIPT" node scripts/verify-staging-assets.mjs checked/deploy
+          node scripts/verify-staging-assets.mjs checked/deploy
+          node release/contract/staged-run-cli.mjs recheck checked
+          node release/contract/staged-pages-cli.mjs checked
+          bash scripts/production-incident-gate.sh
       - name: Upload exact bytes and capture response receipt
+        if: steps.final_gate.outputs.ready == 'true'
         id: upload
         env:
-          CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
+          CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bash scripts/publish-pages.sh upload
       - name: Confirm the exact receipt succeeded and became current
+        if: steps.upload.outputs.id != ''
         env:
-          CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
+          CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
           PAGES_RECEIPT_URL: ${{ steps.upload.outputs.url }}
         run: bash scripts/publish-pages.sh wait
-      - name: Check public receipt, canonical app and paired Guide without credentials
+      - name: Verify exact Production receipt bytes, headers and routes
+        if: steps.upload.outputs.id != ''
         env:
-          RECEIPT_URL: ${{ steps.upload.outputs.url }}
+          PORTAL_RECEIPT_URL: ${{ steps.upload.outputs.url }}
         run: |
           set -euo pipefail
           for wait in 0 4 8 12 18; do
             sleep "$wait"
-            if PORTAL_RECEIPT_URL="$RECEIPT_URL" node scripts/verify-canonical-assets.mjs checked/deploy && node scripts/verify-canonical-assets.mjs checked/deploy && node scripts/check-release-guide.mjs checked/deploy --hosted https://colourstrings-portal.pages.dev/; then exit 0; fi
+            if node scripts/verify-staging-assets.mjs checked/deploy production-receipt; then exit 0; fi
           done
           exit 1
+      - name: Check that the friendly redirect is unchanged, never as Production proof
+        if: steps.upload.outputs.id != ''
+        run: node scripts/verify-portal-public-alias.mjs
       - name: Confirm the receipt is still current
+        if: steps.upload.outputs.id != ''
         env:
-          CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
+          CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
@@ -183,7 +176,7 @@ jobs:
         id: rollback
         if: failure() && steps.upload.outputs.id != ''
         env:
-          CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
+          CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
@@ -194,14 +187,15 @@ jobs:
         env:
           ROLLBACK: ${{ steps.rollback.outcome }}
           JOB_STATUS: ${{ job.status }}
-          CANDIDATE_SHA: ${{ needs.verify.outputs.sha }}
-          PAYLOAD_SHA: ${{ needs.verify.outputs.payload_sha }}
+          CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
+          PAYLOAD_SHA: ${{ needs.verify.outputs.archive }}
           PAGES_RECEIPT_ID: ${{ steps.upload.outputs.id }}
           PAGES_RECEIPT_URL: ${{ steps.upload.outputs.url }}
           PAGES_PREVIOUS_ID: ${{ steps.upload.outputs.old }}
+          PAGES_PREVIOUS_GUIDE_STATUS: ${{ steps.upload.outputs.old_guide_status }}
         run: |
           guide=$(sha256sum release/guide.json | cut -d ' ' -f1)
-          printf 'Source %s\nArchive %s\nPrevious app %s\nUpload %s %s\nGuide %s\nRollback %s\n' "$CANDIDATE_SHA" "$PAYLOAD_SHA" "$PAGES_PREVIOUS_ID" "$PAGES_RECEIPT_ID" "$PAGES_RECEIPT_URL" "$guide" "$ROLLBACK" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Source %s\nStaging run %s\nStaging receipt %s\nArchive %s\nPrevious app %s (Guide HTTP %s on its immutable receipt)\nUpload %s %s\nGuide %s\nRollback %s\n' "$CANDIDATE_SHA" "$STAGING_RUN_ID" "$REVIEWED_STAGING_RECEIPT" "$PAYLOAD_SHA" "$PAGES_PREVIOUS_ID" "$PAGES_PREVIOUS_GUIDE_STATUS" "$PAGES_RECEIPT_ID" "$PAGES_RECEIPT_URL" "$guide" "$ROLLBACK" >> "$GITHUB_STEP_SUMMARY"
           if [ "$JOB_STATUS" != success ]; then
-            echo '::error::Production release incident: freeze releases, inspect Cloudflare and restore or hold the paired Guide. See docs/production-release.md.'
+            echo '::error::Production release incident: freeze releases and inspect the exact Cloudflare receipt and its bundled Guide. See docs/production-release.md.'
           fi

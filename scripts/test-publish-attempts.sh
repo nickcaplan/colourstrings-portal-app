@@ -21,8 +21,9 @@ if ATTEMPT_EVIDENCE=no bash scripts/check-publish-incident.sh; then exit 1; fi
 # may reuse the previous verify outputs, so the deploy guard is independent.
 for rerun_mode in all failed-jobs; do
   grep -Fq "github.ref == 'refs/heads/main' && github.run_attempt == 1" .github/workflows/publish.yml
-  grep -Fq "if: github.run_attempt == 1 && needs.verify.outputs.sha != ''" .github/workflows/publish.yml
+  grep -Fq "if: github.run_attempt == 1 && needs.verify.outputs.source != ''" .github/workflows/publish.yml
   grep -Fq '[ "$GITHUB_RUN_ATTEMPT" = 1 ]' .github/workflows/publish.yml
+  grep -Fq "if: steps.final_gate.outputs.ready == 'true'" .github/workflows/publish.yml
   if GITHUB_RUN_ATTEMPT=2 CLOUDFLARE_ACCOUNT_ID=00000000000000000000000000000000 CLOUDFLARE_API_TOKEN=offline-test CANDIDATE_SHA=0000000000000000000000000000000000000000 bash scripts/publish-pages.sh upload; then exit 1; fi
   [ ! -e "$work/provider-called" ]
   printf '%s rerun refused before any provider request\n' "$rerun_mode"

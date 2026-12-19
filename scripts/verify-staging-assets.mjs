@@ -1,14 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import {portalProofOrigin} from '../release/contract/portal-proof-origins.mjs';
 
 const root = process.argv[2];
 assert.ok(root, 'Pass extracted deploy directory');
-const canonical = 'colourstrings-portal-staging.pages.dev';
-const portal = new URL(process.env.PORTAL_RECEIPT_URL || `https://${canonical}/`);
-assert.ok((portal.hostname === canonical || (/^[a-f0-9]{8}\./.test(portal.hostname) && portal.hostname.slice(9) === canonical))
-  && portal.protocol === 'https:' && !portal.username && !portal.password && !portal.port && portal.pathname === '/' && !portal.search && !portal.hash,
-  'Refusing to verify an unrecognised origin');
+const portal = portalProofOrigin(process.argv[3] || 'staging',process.env.PORTAL_RECEIPT_URL);
 const [notFound, rawHeaders, rawRedirects] = await Promise.all(['404.html','_headers','_redirects'].map(file=>readFile(join(root,file))));
 const policy = new Map();
 let headers;
