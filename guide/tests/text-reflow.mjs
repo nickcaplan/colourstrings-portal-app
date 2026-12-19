@@ -210,7 +210,16 @@ try{
   },{},{timeout:4000});
   await c.close();
   profile=await fs.mkdtemp(path.join(os.tmpdir(),'guide-font-'));
-  const native=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,viewport:{width:320,height:568},colorScheme:'light'});
+  const extension=path.join(profile,'zoom-extension');
+  await fs.mkdir(extension);
+  await fs.writeFile(path.join(extension,'manifest.json'),JSON.stringify({
+    name:'Guide native page zoom test',version:'1.0',manifest_version:3,
+    host_permissions:['http://127.0.0.1/*'],background:{service_worker:'zoom.js'}
+  }));
+  await fs.writeFile(path.join(extension,'zoom.js'),"chrome.runtime.onInstalled.addListener(() => {});\n");
+  const native=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,
+    viewport:{width:320,height:568},colorScheme:'light',
+    args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`]});
   try{
     const page=native.pages()[0];
     await page.goto('chrome://settings/fonts');
@@ -221,5 +230,54 @@ try{
     await verify(page,320,200,'light','-native');
     assert.equal(await page.evaluate(()=>document.documentElement.style.fontSize),'');
     console.log('Chromium native Default font size 32px passed without injected root CSS.');
+    await page.goto('chrome://settings/fonts');
+    for(let i=0;i<25&&Number(await slider.getAttribute('aria-valuenow'))>16;i++)await slider.press('ArrowLeft');
+    assert.equal(await slider.getAttribute('aria-valuenow'),'16');
+    await page.setViewportSize({width:1000,height:850});
+    const anchorURL=local('office-finance#family-balances');
+    await page.goto(anchorURL);
+    const worker=native.serviceWorkers()[0]||await native.waitForEvent('serviceworker');
+    const zoom=async factor=>{
+      assert.equal(await worker.evaluate(async({url,factor})=>{
+        const tab=(await chrome.tabs.query({url:'http://127.0.0.1/*'})).find(({url:current})=>current===url);
+        await chrome.tabs.setZoom(tab.id,factor);
+        return chrome.tabs.getZoom(tab.id);
+      },{url:anchorURL,factor}),factor);
+      await page.waitForFunction(f=>devicePixelRatio===f && Math.abs(innerWidth-1000/f)<=1,factor);
+    };
+    const gap=(limits)=>{
+      const header=document.querySelector('.topbar').getBoundingClientRect();
+      const anchor=document.querySelector('#family-balances').getBoundingClientRect();
+      const value=anchor.top-header.bottom;
+      return limits ? value>=limits[0] && value<=limits[1] : value;
+    };
+    const pinned=()=>page.waitForFunction(gap,[10,23],{timeout:5000});
+    await pinned();
+    await snap(page,'anchor-native-100-before-zoom');
+    await zoom(2);await pinned();
+    await snap(page,'anchor-native-200-live-zoom');
+    await page.reload();await pinned();
+    await snap(page,'anchor-native-200-fresh-load');
+    await zoom(1);await pinned();
+    // A height-only change does not realign a chapter. Programmatically move it
+    // here without setting the user-input opt-out, so an accidental repin is caught.
+    await page.evaluate(()=>window.scrollBy(0,350));
+    await page.setViewportSize({width:1000,height:640});
+    await page.waitForFunction(()=>innerHeight===640);
+    assert.ok(await page.evaluate(gap)<-150);
+    await page.reload();await pinned();
+    await page.getByRole('combobox',{name:'Search the guide'}).fill('in');
+    await page.evaluate(()=>window.scrollBy(0,350));
+    await zoom(2);
+    assert.ok(await page.evaluate(gap)<-100);
+    assert.ok(await page.getByRole('combobox',{name:'Search the guide'}).evaluate(el=>el===document.activeElement&&el.value==='in'));
+    await zoom(1);await page.reload();await pinned();
+    await page.mouse.move(700,500);await page.mouse.wheel(0,450);
+    await page.waitForFunction(gap,[-100000,-250]);
+    await zoom(2);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.ok(await page.evaluate(gap)<-100,'Page zoom snapped a reader back after deliberate wheel scrolling');
+    console.log('Native Chrome page zoom preserved explicit anchors on live zoom and reload; height-only changes, active search and deliberate scrolling did not snap back.');
+
   } finally{await native.close();}
 } finally {await browser?.close();await new Promise(r=>server.close(r));if(profile)await fs.rm(profile,{force:true,recursive:true});}

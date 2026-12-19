@@ -10,8 +10,9 @@
   var root = document.documentElement;
   var compact = window.matchMedia('(max-width: 860px)');
   var lastHeight = 0, previousLayout, popupFrame, restoreActiveOption;
+  var anchorLayout, anchorFrame;
   var popupTouching = false, popupTouchTimer;
-  // Keep a directly opened chapter aligned as the font/header settles, until the reader scrolls.
+  // Keep an explicit chapter aligned as the reading layout changes, until the reader scrolls.
   var followAnchor = Boolean(location.hash);
   var unit = document.createElement('span');
   unit.className = 'guide-search-probe';
@@ -26,6 +27,16 @@
   function showAnchor() {
     var target = currentAnchor();
     if (target) target.scrollIntoView({block:'start', behavior:'instant'});
+  }
+  function searchIsActive() {
+    return document.activeElement === search || (suggestions && !suggestions.hidden);
+  }
+  function scheduleAnchorAlignment() {
+    if (!followAnchor || searchIsActive()) return;
+    cancelAnimationFrame(anchorFrame);
+    anchorFrame = requestAnimationFrame(function () {
+      if (followAnchor && !searchIsActive()) showAnchor();
+    });
   }
   function syncHeader() {
     if (!header) return;
@@ -47,7 +58,13 @@
     if (height !== lastHeight) {
       root.style.setProperty('--guide-header-height', height + 'px');
       lastHeight = height;
-      if (followAnchor) showAnchor();
+    }
+    // Page zoom and width can reflow the article without resizing its header.
+    // Changes to the visual height alone (such as a keyboard) never pin the article.
+    var readingLayout = [header.clientWidth, height, window.devicePixelRatio, wrap].join(':');
+    if (readingLayout !== anchorLayout) {
+      anchorLayout = readingLayout;
+      scheduleAnchorAlignment();
     }
     var visibleHeight = Math.floor(window.visualViewport ? window.visualViewport.height : innerHeight);
     root.style.setProperty('--guide-visible-height', visibleHeight + 'px');
@@ -70,7 +87,7 @@
   }
   window.addEventListener('resize', syncHeader);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', syncHeader);
-  window.addEventListener('load', function () { syncHeader(); if (followAnchor) showAnchor(); }, {once:true});
+  window.addEventListener('load', function () { syncHeader(); scheduleAnchorAlignment(); }, {once:true});
   window.addEventListener('hashchange', function () {
     followAnchor = Boolean(location.hash);
     requestAnimationFrame(showAnchor);
