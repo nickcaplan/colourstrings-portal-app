@@ -56,18 +56,22 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false
+      - name: Keep an existing Production incident authoritative
+        id: incident_gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
+        run: bash scripts/production-incident-gate.sh
       - name: Verify the exact sealed archive and current Staging receipt
+        if: steps.incident_gate.outputs.ready == 'true'
         id: review
         env:
           GH_TOKEN: ${{ github.token }}
           PORTAL_STAGE_PAGES_READ_TOKEN: ${{ secrets.PORTAL_STAGE_PAGES_READ_TOKEN }}
-          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
         run: |
           set -euo pipefail
           [[ $CANDIDATE_SHA =~ ^[a-f0-9]{40}$ && $STAGING_RUN_ID =~ ^[1-9][0-9]*$ ]]
           test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
-          incident=$(bash scripts/check-publish-incident.sh)
-          test -z "$incident"
           REVIEW=$(mktemp -d "$RUNNER_TEMP/portal-promotion.XXXXXXXX")
           node release/contract/staged-run-cli.mjs collect "$REVIEW"
           python -I release/contract/unpack-staged-run.py "$REVIEW"
@@ -115,6 +119,7 @@ jobs:
       - name: Install lockfile-pinned updater without lifecycle scripts
         run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
       - name: Recheck live Staging, exact source and incidents immediately before upload
+        id: final_gate
         env:
           GH_TOKEN: ${{ github.token }}
           ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_ACKNOWLEDGED_FAILURE }}
@@ -124,9 +129,9 @@ jobs:
           PORTAL_RECEIPT_URL="$REVIEWED_STAGING_RECEIPT" node scripts/verify-staging-assets.mjs checked/deploy
           node scripts/verify-staging-assets.mjs checked/deploy
           node release/contract/staged-run-cli.mjs recheck checked
-          incident=$(bash scripts/check-publish-incident.sh)
-          test -z "$incident"
+          bash scripts/production-incident-gate.sh
       - name: Upload exact bytes and capture response receipt
+        if: steps.final_gate.outputs.ready == 'true'
         id: upload
         env:
           CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
@@ -134,6 +139,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: bash scripts/publish-pages.sh upload
       - name: Confirm the exact receipt succeeded and became current
+        if: steps.upload.outputs.id != ''
         env:
           CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -142,6 +148,7 @@ jobs:
           PAGES_RECEIPT_URL: ${{ steps.upload.outputs.url }}
         run: bash scripts/publish-pages.sh wait
       - name: Verify exact Production receipt bytes, headers and routes
+        if: steps.upload.outputs.id != ''
         env:
           PORTAL_RECEIPT_URL: ${{ steps.upload.outputs.url }}
         run: |
@@ -152,8 +159,10 @@ jobs:
           done
           exit 1
       - name: Check that the friendly redirect is unchanged, never as Production proof
+        if: steps.upload.outputs.id != ''
         run: node scripts/verify-portal-public-alias.mjs
       - name: Confirm the receipt is still current
+        if: steps.upload.outputs.id != ''
         env:
           CANDIDATE_SHA: ${{ needs.verify.outputs.source }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
