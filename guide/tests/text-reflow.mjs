@@ -287,9 +287,27 @@ try{
       return limits ? value>=limits[0] && value<=limits[1] : value;
     };
     const pinned=()=>page.waitForFunction(gap,[10,23],{timeout:5000});
+    const observeChapterInputs=()=>page.evaluate(()=>{
+      // Count author-initiated chapter scrolling, not Chromium's own viewport
+      // compensation during native zoom, which differs across launch profiles.
+      window.chapterProbe={alignment:0,windowScroll:0,wheel:0};
+      const original=Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView=function(...args){
+        if(this.id==='family-balances')window.chapterProbe.alignment++;
+        return original.apply(this,args);
+      };
+      for(const method of ['scroll','scrollTo','scrollBy']){
+        const scroll=window[method];
+        window[method]=function(...args){window.chapterProbe.windowScroll++;return scroll.apply(window,args);};
+      }
+      window.addEventListener('wheel',e=>{if(e.isTrusted&&e.deltaY!==0)window.chapterProbe.wheel++;},{passive:true});
+    });
+    const settled=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await pinned();
+    await observeChapterInputs();
     await snap(page,'anchor-native-100-before-zoom');
-    await zoom(2);await pinned();
+    await zoom(2);await pinned();await settled();
+    assert.ok(await page.evaluate(()=>window.chapterProbe.alignment>0),'Pinned native zoom must invoke Guide chapter alignment');
     await snap(page,'anchor-native-200-live-zoom');
     await page.reload();await pinned();
     await snap(page,'anchor-native-200-fresh-load');
@@ -303,26 +321,36 @@ try{
     await page.reload();await pinned();
     const chapterSearch=page.getByRole('combobox',{name:'Search the guide'});
     await chapterSearch.fill('in');
-    await page.evaluate(()=>{
-      // Chrome may move the viewport itself to retain focus during page zoom.
-      // Observe the Guide's actual chapter scroll call instead of its resulting coordinates.
-      window.chapterScrollCalls=0;
-      const original=Element.prototype.scrollIntoView;
-      Element.prototype.scrollIntoView=function(...args){
-        if(this.id==='family-balances')window.chapterScrollCalls++;
-        return original.apply(this,args);
-      };
-    });
-    await zoom(2);
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    assert.equal(await page.evaluate(()=>window.chapterScrollCalls),0,'Guide pinned the chapter while search was active');
+    await observeChapterInputs();
+    await zoom(2);await settled();
+    assert.deepEqual(await page.evaluate(()=>window.chapterProbe),{alignment:0,windowScroll:0,wheel:0},'Guide must not scroll the chapter while search is active');
     assert.ok(await chapterSearch.evaluate(el=>el===document.activeElement&&el.value==='in'));
-    await zoom(1);await page.reload();await pinned();
-    await page.mouse.move(700,500);await page.mouse.wheel(0,450);
-    await page.waitForFunction(gap,[-100000,-250]);
-    await zoom(2);
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    assert.ok(await page.evaluate(gap)<-100,'Page zoom snapped a reader back after deliberate wheel scrolling');
+    await zoom(1);
+    await page.setViewportSize({width:1000,height:850});
+    await page.reload();await pinned();await settled();
+    await observeChapterInputs();
+    const wheelStart=await page.evaluate(()=>{
+      const heading=document.querySelector('#family-balances').getBoundingClientRect();
+      const x=heading.left+heading.width/2, y=heading.top+heading.height/2;
+      if(!document.elementFromPoint(x,y)?.closest('main'))throw new Error('Wheel target is not the Guide article');
+      return {x,y,scrollY};
+    });
+    await page.mouse.move(wheelStart.x,wheelStart.y);
+    // Browser/runner wheel displacement can be quantized or animated. Require
+    // trusted input and actual article movement, not an arbitrary pixel count.
+    let observedWheel;
+    for(let attempt=0;attempt<4;attempt++){
+      await page.mouse.wheel(0,300);
+      await settled();
+      observedWheel=await page.evaluate(()=>({wheel:window.chapterProbe.wheel,scrollY}));
+      if(observedWheel.wheel>0 && observedWheel.scrollY>wheelStart.scrollY+1)break;
+    }
+    await page.waitForFunction(y=>window.chapterProbe.wheel>0&&window.scrollY>y+1,wheelStart.scrollY,{timeout:3000});
+    await zoom(2);await settled();
+    const afterWheel=await page.evaluate(()=>window.chapterProbe);
+    assert.ok(afterWheel.wheel>0);
+    assert.equal(afterWheel.alignment,0,'Guide attempted to re-pin the chapter after trusted wheel scrolling');
+    assert.equal(afterWheel.windowScroll,0,'Guide attempted to scroll the window after trusted wheel scrolling');
     console.log('Native Chrome page zoom preserved explicit anchors on live zoom and reload; height-only changes, active search and deliberate scrolling did not snap back.');
 
   } finally{await native.close();}
