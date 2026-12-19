@@ -6,7 +6,8 @@
     "build": "python3 scripts/build.py",
     "test": "node scripts/check-coverage.mjs",
     "test:coverage": "node scripts/check-coverage.mjs",
-    "test:browser": "node tests/browser-checks.mjs"
+    "test:browser": "node tests/browser-checks.mjs",
+    "test:reflow": "node tests/text-reflow.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"

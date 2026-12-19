@@ -6,7 +6,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Deterministic cache key: regenerating at the same source must not rewrite the pages.
 asset_sources = [pathlib.Path(__file__), *(ROOT / "assets" / name for name in ("styles.css", "app.js", "theme.js"))]
 STAMP = hashlib.sha256(b"".join(source.read_bytes() for source in asset_sources)).hexdigest()[:12]
-VERSION = "Guest access and account-menu steps checked on 12 December 2026. Finance, payment exceptions and staff invoice steps checked on 13 December 2026. Portal search checked on 14 December 2026. Explore Colourstrings, Finance sections and Office pupil pages checked on 18 December 2026. Finance family balances controls checked on 19 December 2026. Other screenshots may show an earlier version."
 
 NAV = [
     ("Start here", [
@@ -116,7 +115,7 @@ PAGE = """<!DOCTYPE html>
   </nav>
   <main>
 {body}
-    <footer class="page-footer">{version}<br>Portal: <a href="/explore/">explore without signing in</a></footer>
+    <footer class="page-footer">Portal: <a href="/explore/">explore without signing in</a></footer>
   </main>
 </div>
 <script src="assets/search-index.js?v={stamp}"></script>
@@ -168,7 +167,6 @@ PAGES["index.html"] = dict(
     body=f"""
 <h1>Welcome to the Portal guide</h1>
 <p class="lede">This guide shows you how to use the Colourstrings Music School portal, screen by screen: taking registers, reporting absences, messaging families, writing reports and more.</p>
-<aside class="status">You can open the Portal without signing in. <strong>Not live yet</strong> lists services that are not available, including school records and payments. {VERSION}</aside>
 <h2>Pick who you are</h2>
 <div class="cards">
   <a class="card" href="teacher-register.html"><h3>Teachers</h3><p>Registers, lesson notes, your timetable, reports and messages.</p></a>
@@ -614,7 +612,6 @@ def main():
             desc=html.escape(page["desc"]),
             nav=nav_html(name),
             body=page["body"],
-            version=VERSION,
         )
         (ROOT / name).write_text(out, encoding="utf-8")
     import json
