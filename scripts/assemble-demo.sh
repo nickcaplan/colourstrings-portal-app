@@ -16,6 +16,9 @@ printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > deploy/_headers
 echo "Built deploy/"
 cp scripts/demo-redirects.txt deploy/_redirects
 cp deploy/staff/404.html deploy/404.html
+# Reuse the app’s existing mark, including the browser fallback at the site root.
+cmp deploy/staff/favicon.ico deploy/parents/favicon.ico
+cp deploy/staff/favicon.ico deploy/favicon.ico
 
 node scripts/assemble-guide.mjs
 printf '\n/guide /guide/ 301\n' >> deploy/_redirects
