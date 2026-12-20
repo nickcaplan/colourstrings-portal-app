@@ -79,7 +79,9 @@ document.addEventListener('keydown',event => {
 
 function setTheme(theme) {
   root.dataset.theme = theme;
-  themeButton.textContent = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  themeButton.setAttribute('aria-label',label);
+  themeButton.title = label;
 }
 setTheme(root.dataset.theme || 'light');
 themeButton.addEventListener('click',() => {
@@ -92,7 +94,7 @@ header.addEventListener('click',event => {
   const link = event.target.closest('a[href]');
   if (link && navigationLinkSelected(event) && link.href !== location.href) rememberNavigationFocus(new URL(link.href));
 });
-menuButton.addEventListener('click',() => openNavigationPanel(menu,menuButton));
+menuButton.addEventListener('click',() => openNavigationPanel(menu,menuButton,{initial:menu.querySelector('[data-nav-close]')}));
 searchButton.addEventListener('click',() => {
   input.value = '';
   renderResults();

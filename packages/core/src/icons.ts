@@ -1,6 +1,9 @@
 // Button icons: one place, one style (24px grid, 2px round line, current colour).
 // To add one: add a name and its path markup below, then use icon("name") before the button label.
 const PATHS = {
+  guide: '<path d="M12 6.5c-3-2-5.5-2-9-1v13c3.5-1 6-1 9 1 3-2 5.5-2 9-1v-13c-3.5-1-6-1-9 1zm0 0v13"/>',
+  arrow: '<path d="m10 6 6 6-6 6"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>',
   teaching: '<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M8 21l4-6 4 6M8 9h8"/>',
   office: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12a20 20 0 0 0 18 0m-9 0v3"/>',
   home: '<path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',

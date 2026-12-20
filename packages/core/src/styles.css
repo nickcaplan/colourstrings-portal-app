@@ -1390,8 +1390,16 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 .portal-menu[open]{display:flex;flex-direction:column}
 .portal-menu .portal-search-top{flex:none}
 .portal-menu nav{min-height:0;overflow:auto;overscroll-behavior:contain}
-.portal-menu nav li:not(:last-child){border-bottom:1px solid var(--line)}
-.portal-menu nav a{overflow-wrap:anywhere}
+.portal-menu-controls{display:flex;flex:none;gap:6px}
+.portal-menu-control{display:grid;place-items:center;inline-size:44px;min-block-size:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.portal-menu-control svg,.portal-menu-symbol svg,.portal-menu-arrow svg{width:20px;height:20px}
+.portal-menu-control:hover{background:var(--blue-soft);color:var(--blue-ink)}
+.portal-menu-control:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
+.portal-menu nav ul{display:grid;gap:6px;padding-block:6px}
+.portal-menu nav a{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:12px;min-block-size:54px;padding:7px 10px;border:1px solid var(--line);border-radius:12px;font-size:1.125rem;font-weight:600;overflow-wrap:normal}
+.portal-menu nav a.within,.portal-menu nav a[aria-current="page"]{background:var(--blue-soft);border-color:var(--blue-ink)}
+.portal-menu-symbol{display:grid;place-items:center;inline-size:36px;block-size:36px;border-radius:10px;background:var(--blue-soft);color:var(--blue-ink)}
+.portal-menu-arrow{display:grid;place-items:center;color:var(--blue-ink)}
 .portal-search-top .notebtn{min-height:44px}
 html.shared-panel-open{overflow:hidden}
 /* The shared Menu replaces duplicated global tabs, not inline workspace controls. */
@@ -1416,3 +1424,7 @@ html.shared-panel-open{overflow:hidden}
 .portal-crumb:not([hidden]){margin:2px auto 4px;padding-inline:16px;max-width:920px;color:var(--muted);font-size:.8125rem;line-height:1.25}
 /* The separate account menu keeps Profile and Sign out reachable at large text. */
 .portal-shared-head ~ .hd-menu{max-height:calc(100dvh - 82px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:359px){
+  .portal-menu nav a{grid-template-columns:36px minmax(0,1fr);gap:9px}
+  .portal-menu-arrow{display:none}
+}

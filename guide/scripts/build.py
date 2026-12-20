@@ -86,6 +86,24 @@ TOP = [("Start here", "index.html", "Start here"), ("Parents", "parent-home.html
 def chapter(current):
     return next(((group, items) for group, items in NAV if any(href == current for href, _ in items)), NAV[0])
 
+def menu_icon(markup):
+    return f'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{markup}</svg>'
+
+MENU_ICONS = {
+    "Start here": '<path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
+    "Parents": '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>',
+    "Teachers": '<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M8 21l4-6 4 6M8 9h8"/>',
+    "Office": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12a20 20 0 0 0 18 0m-9 0v3"/>',
+    "Explore the Portal": '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/>',
+}
+
+
+def menu_label(label):
+    symbol = menu_icon(MENU_ICONS[label])
+    arrow = menu_icon('<path d="m10 6 6 6-6 6"/>')
+    return f'<span class="guide-menu-symbol">{symbol}</span><span>{label}</span><span class="guide-menu-arrow">{arrow}</span>'
+
+
 def top_links(current, menu=False):
     section, _ = chapter(current)
     out = []
@@ -95,9 +113,9 @@ def top_links(current, menu=False):
             href = "getting-started.html"
         exact = ' aria-current="page"' if href == current else ''
         within = ' class="within"' if group == section else ''
-        out.append(f'<li><a href="{href}"{within}{exact}>{label}</a></li>')
+        out.append(f'<li><a href="{href}"{within}{exact}>{menu_label(label) if menu else label}</a></li>')
     if menu:
-        out.append(f'<li><a href="{PORTAL_EXPLORE}">Explore the Portal</a></li>')
+        out.append(f'<li><a href="{PORTAL_EXPLORE}">{menu_label("Explore the Portal")}</a></li>')
     return ''.join(out)
 
 def local_links(current):
@@ -141,9 +159,14 @@ PAGE = """<!DOCTYPE html>
   </button>
 </header>
 <dialog id="guide-menu" class="guide-panel" aria-labelledby="guide-menu-title">
-  <div class="guide-panel-head"><h2 id="guide-menu-title">Menu</h2><button type="button" data-nav-close>Close</button></div>
+  <div class="guide-panel-head"><h2 id="guide-menu-title">Menu</h2><div class="guide-menu-controls">
+    <button type="button" id="theme-toggle" class="guide-menu-control" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg class="guide-menu-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="guide-menu-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <button type="button" class="guide-menu-control" data-nav-close aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+  </div></div>
   <nav aria-label="Guide navigation"><ul class="guide-panel-links">{menu}</ul></nav>
-  <button type="button" id="theme-toggle" class="guide-theme">Switch to dark mode</button>
 </dialog>
 <dialog id="guide-search" class="guide-panel" aria-labelledby="guide-search-title">
   <div class="guide-panel-head"><h2 id="guide-search-title">Search</h2><button type="button" data-nav-close>Close</button></div>
@@ -291,7 +314,7 @@ PAGES["getting-started.html"] = dict(
 </ul>
 <h2>Dark mode and notifications</h2>
 <ul>
-  <li>On a computer, use the theme button at the top right. On a phone, open Switch view at the top right to switch between light and dark. The Portal remembers your choice.</li>
+  <li>Open <strong>Menu</strong> and select the sun or moon beside the close button. On a computer, the theme button is also in the Portal header. The Portal remembers your choice.</li>
   <li>Staff see a bell with notifications, for example when a parent reports an absence.</li>
 </ul>
 <h2>When the school goes live: signing in</h2>
