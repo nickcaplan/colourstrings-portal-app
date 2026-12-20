@@ -77,7 +77,10 @@ export async function inspectStagingPages(get, {source, receipt, receipt_url: ex
     && result?.project_name === stage && result?.environment === 'production'
     && result?.deployment_trigger?.metadata?.branch === 'main' && result?.deployment_trigger?.metadata?.commit_hash === source
     && result?.latest_stage?.name === 'deploy' && result?.latest_stage?.status === 'success', 'Staging receipt did not verify');
-  assert.ok(project?.success === true && target?.name === stage && target?.source === null && target?.uses_functions === false
+  // The Pages project endpoint can omit source on a Direct Upload project.
+  // A declared source still must be null; keep every other identity pin exact.
+  const directUpload = !!target && (!Object.hasOwn(target, 'source') || target.source === null);
+  assert.ok(project?.success === true && target?.name === stage && directUpload && target?.uses_functions === false
     && target?.production_branch === 'main' && target?.domains?.length === 1 && target.domains[0] === `${stage}.pages.dev`
     && target?.canonical_deployment?.id === receipt, 'Staging project or canonical receipt changed');
   return {receipt, expectedUrl};
