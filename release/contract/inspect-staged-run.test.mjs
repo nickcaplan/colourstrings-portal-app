@@ -50,7 +50,13 @@ for(const [name,change] of Object.entries({
 const deployment={id:receipt,url:goodProof.receipt_url,project_name:'colourstrings-portal-staging',environment:'production',deployment_trigger:{metadata:{branch:'main',commit_hash:source}},latest_stage:{name:'deploy',status:'success'}};
 const project={name:'colourstrings-portal-staging',source:null,uses_functions:false,production_branch:'main',domains:[host],canonical_deployment:{id:receipt}};
 for (const [name,change,valid] of [
-  ['valid',()=>{},true], ['canonical changed',p=>{p.canonical_deployment.id='other';},false],
+  ['valid explicit null',()=>{},true],
+  ['Cloudflare omits Direct Upload source',p=>{delete p.source;},true],
+  ['connected Git source',p=>{p.source={type:'github'};},false],
+  ['unexpected non-null source type',p=>{p.source=false;},false],
+  ['undefined explicitly present is not provider JSON',p=>{p.source=undefined;},false],
+  ['Functions field omitted',p=>{delete p.uses_functions;},false],
+  ['canonical changed',p=>{p.canonical_deployment.id='other';},false],
   ['unapproved domain',p=>{p.domains.push('other.example');},false], ['wrong source',(_p,d)=>{d.deployment_trigger.metadata.commit_hash='other';},false],
   ['deploy failed',(_p,d)=>{d.latest_stage.status='failure';},false]
 ]) test(`provider Staging receipt: ${name}`,async()=>{
