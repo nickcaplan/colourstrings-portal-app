@@ -66,7 +66,13 @@ async function probe(root,hosted=false){
           if(id==='office/people'){assert.ok(await page.getByRole('button',{name:'Add pupil',exact:true}).isVisible());assert.ok(await page.getByRole('button',{name:'Add teacher',exact:true}).isVisible());}
           if(id==='finance/balances')assert.ok(await page.getByRole('button',{name:'Search',exact:true}).isVisible());
           if(area==='admissions')assert.ok(await page.locator({board:'.ad-board',application:'.ad-detail',guide:'.ad-guide'}[view]).isVisible(),id);
-          await page.evaluate(()=>document.fonts.ready);
+          await page.evaluate(async()=>{
+            // The responsive bar centers shortcuts in the space left after its logo.
+            // Wait for the logo and the ResizeObserver layout before signing pixels.
+            const logos=[...document.querySelectorAll('.portal-shared-head > .hd-logo img')].filter(img=>img.checkVisibility());
+            await Promise.all([document.fonts.ready,...logos.map(img=>img.decode())]);
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          });
           if(id==='admissions/guide')inApp['/explore/admissions/guide/']=await page.locator('.ad-guide').first().evaluate(e=>e.outerHTML);
           const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
