@@ -251,7 +251,14 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-card[draggable=true] .ad-card-link:active { cursor:grabbing; }
 }
 .ad-lane:is([data-drop-ready],[data-drop-pending]) { outline:2px dashed var(--blue-ink); outline-offset:-2px; background:var(--blue-soft); }
-.ad-lane[data-drop-hover] { outline-style:solid; }
+.ad-lane[data-drop-hover] {
+  background:color-mix(in srgb, var(--blue-soft) 80%, var(--blue-ink));
+  outline:3px solid var(--blue-ink);
+  outline-offset:-3px;
+}
+@media(forced-colors:active) {
+  .ad-lane[data-drop-hover] { outline-color:Highlight; }
+}
 .ad-profile-side { display:grid; min-width:0; gap:.75rem; }
 .ad-transition { color:var(--muted); font-size:.86rem; margin:.5rem 0 0; }
 .ad-transition > span:not(.sr-only) { margin-inline:.15rem; }

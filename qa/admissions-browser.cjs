@@ -223,11 +223,41 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      const source=await cardName.boundingBox(), closedBox=await closedLane.boundingBox();
      const dropPoint={x:closedBox.x+closedBox.width/2,y:closedBox.y+120};
      assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.closest('[data-lane]')?.getAttribute('data-lane'),dropPoint),'closed','Empty Closed lane body must accept the drop, not only its heading');
-     const dragFromCardName=async({x,y})=>{
-       await page.mouse.move(source.x+source.width/2,source.y+source.height/2);
-       await page.mouse.down(); await page.mouse.move(x,y,{steps:18}); await page.mouse.move(x+2,y); await page.mouse.up();
+     const waitingLane=page.locator('[data-lane=waiting]');
+     const headingPoint=async lane=>{
+       const b=await lane.locator('h2').boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2};
      };
-     await dragFromCardName(dropPoint);
+     const laneStyle=lane=>lane.evaluate(el=>{const s=getComputedStyle(el);return [s.backgroundColor,s.outlineStyle,parseFloat(s.outlineWidth)];});
+     const initialClosedStyle=await laneStyle(closedLane);
+     const activeLane=page.locator('[data-drop-hover]');
+     const beginDrag=async()=>{
+       await page.mouse.move(source.x+source.width/2,source.y+source.height/2);await page.mouse.down();
+     };
+     const hoverPoint=async({x,y})=>{
+       await page.mouse.move(x,y,{steps:18});await page.mouse.move(x+2,y);
+     };
+     await beginDrag();await hoverPoint(dropPoint);
+     assert.equal(await activeLane.count(),1);
+     assert.equal(await activeLane.getAttribute('data-lane'),'closed');
+     const active=await laneStyle(closedLane),ready=await laneStyle(waitingLane);
+     assert.notEqual(active[0],initialClosedStyle[0],'The full column background must change');
+     assert.notEqual(active[0],ready[0],'Only the hovered column gets the active background');
+     assert.equal(active[1],'solid');assert.equal(ready[1],'dashed');assert.ok(active[2]>ready[2]);
+     assert.deepEqual(await closedLane.boundingBox(),closedBox,'Hover paint does not move or resize the drop target');
+     await save('drag-active-closed');
+     await hoverPoint(await headingPoint(closedLane));assert.equal(await activeLane.getAttribute('data-lane'),'closed');
+     await hoverPoint(await headingPoint(waitingLane));assert.equal(await activeLane.getAttribute('data-lane'),'waiting');
+     assert.deepEqual(await laneStyle(closedLane),ready);
+     await hoverPoint(await headingPoint(page.locator('[data-lane=handoff]')));
+     assert.equal(await activeLane.count(),0,'Forbidden lanes do not show an active target');
+     await hoverPoint(dropPoint);assert.equal(await activeLane.getAttribute('data-lane'),'closed');
+     await hoverPoint({x:2,y:2});assert.equal(await activeLane.count(),0,'Moving off the board clears the active target');
+     await page.mouse.up();
+     assert.equal(await page.locator('[data-dragging],[data-drop-ready],[data-drop-hover]').count(),0);
+     assert.deepEqual(await laneStyle(closedLane),initialClosedStyle);
+     assert.equal(await page.getByRole('dialog').count(),0);
+     await beginDrag();await hoverPoint(dropPoint);await page.mouse.up();
+     assert.equal(await activeLane.count(),0,'A drop clears the active hover before review');
      const closeOptions=page.getByRole('dialog',{name:'Move Merrin'});
      await closeOptions.waitFor();
      await closeOptions.locator('[data-action=close]').click();
