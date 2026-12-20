@@ -55,7 +55,7 @@ export function startTour(steps: TourStep[], onClose?: () => void): () => void {
       if (SAFE_ACTS.has(act)) return;
       if (act === "signout") { close(); return; }
     } else if (t.closest?.(".hd-seg a[href], .hd-segbtns a[href]")) { e.preventDefault(); e.stopPropagation(); note(); return; }
-    else if (t.closest?.("a[href]")) return; // plain links and downloads change nothing
+    else if (t.closest?.("[data-shared-menu], [data-shared-close], a[href]")) return; // plain links and downloads change nothing
     else if (t.closest?.("[data-finance-view], [data-finance-section-picker], [data-dep-filter], #portal-options [data-sg]")) return; // finance view switching and filters are viewing
     else if (!t.closest?.('button, [role="button"], summary')) return; // text, cards, search fields and filters are viewing
     e.preventDefault(); e.stopPropagation(); if ("stopImmediatePropagation" in e) e.stopImmediatePropagation();
@@ -66,7 +66,7 @@ export function startTour(steps: TourStep[], onClose?: () => void): () => void {
   document.addEventListener("beforeinput", guard, true);
 
   const onDocKey = (e: KeyboardEvent): void => {
-    if (e.key === "Escape" && !(e.target instanceof Element && e.target.closest("#portal-search"))) { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key === "Escape" && !(e.target instanceof Element && e.target.closest("#portal-search, #portal-menu, .hd-menu"))) { e.preventDefault(); e.stopPropagation(); close(); }
   };
   const close = (): void => {
     if (closed) return;
@@ -142,7 +142,7 @@ export function startTour(steps: TourStep[], onClose?: () => void): () => void {
   }
 
   root.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !(e.target instanceof Element && e.target.closest("#portal-search"))) { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key === "Escape" && !(e.target instanceof Element && e.target.closest("#portal-search, #portal-menu, .hd-menu"))) { e.preventDefault(); e.stopPropagation(); close(); }
     else if (e.key === "ArrowLeft" && index > 0) { e.preventDefault(); index -= 1; paint(); place(); }
     else if (e.key === "ArrowRight" && index < steps.length - 1) { e.preventDefault(); index += 1; paint(); place(); root.querySelector<HTMLButtonElement>('[data-tour="next"]')?.focus(); }
   }, true);

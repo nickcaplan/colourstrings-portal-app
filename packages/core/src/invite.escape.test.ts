@@ -18,7 +18,11 @@ describe("Cancel invite confirmation (real app, jsdom)", () => {
     setVal("[name=email]", "office@example.co.uk");
     setVal("input[type=password]", "demo");
     (document.querySelector("button[type=submit]") as HTMLButtonElement).click(); await flush(); await flush();
-    byText("Onboarding").click(); await flush();
+    const destination = Array.from(document.querySelectorAll<HTMLAnchorElement>("#portal-menu a")).find(link => link.textContent === "Onboarding")!;
+    expect(destination.pathname).toMatch(/\/onboarding$/);
+    // jsdom does not navigate real links; exercise the application's direct URL handler.
+    window.history.pushState(null, "", destination.href);
+    window.dispatchEvent(new PopStateEvent("popstate")); await flush();
     (document.querySelector("[data-role=parent]") as HTMLElement).click(); await flush();
     setVal("#invName", "Escapefamily");
     setVal("#invEmail", "escape.demo@example.co.uk"); await flush();

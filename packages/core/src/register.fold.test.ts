@@ -36,7 +36,11 @@ describe("Class register cards (real app, jsdom)", () => {
     setVal("[name=email]", "teacher-rowan@example.test");
     setVal("input[type=password]", "demo");
     (document.querySelector("button[type=submit]") as HTMLButtonElement).click(); await flush(); await flush();
-    byText("Register").click(); await flush(); await flush();
+    const destination = Array.from(document.querySelectorAll<HTMLAnchorElement>("#portal-menu a")).find(link => link.textContent === "Register")!;
+    expect(destination.pathname).toMatch(/\/register$/);
+    // jsdom does not navigate real links; exercise the application's direct URL handler.
+    window.history.pushState(null, "", destination.href);
+    window.dispatchEvent(new PopStateEvent("popstate")); await flush(); await flush();
 
     // two class cards, collapsed: the instrument row shows but no class pupils
     const cards = () => Array.from(document.querySelectorAll<HTMLElement>(".gcard"));

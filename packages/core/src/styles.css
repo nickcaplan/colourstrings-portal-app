@@ -1107,6 +1107,7 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 
   /* Guided tour */
   .tour-root{position:fixed;inset:0;z-index:80;pointer-events:none}
+  body:has(.hd-menu) .tour-card{visibility:hidden}
   .tour-ring{position:fixed;border:2px solid var(--blue-ink);border-radius:12px;box-shadow:0 0 0 4000px rgba(15,20,25,.5);pointer-events:none}
   .tour-card{position:fixed;width:min(340px,calc(100vw - 16px));background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(15,20,25,.3);padding:16px;pointer-events:auto}
   .tour-step{margin:0 0 4px;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--muted);text-transform:uppercase}
@@ -1170,7 +1171,7 @@ html:has(.portal-search-modal[open]){overflow:hidden}
  .portal-search-modal .sg-opt{padding-block:7px;line-height:1.15}
 }
 /* In very short desktop windows, give results their own column. */
-@media(min-width:700px) and (max-height:235px){
+@media(min-width:700px) and (max-height:260px){
  .portal-search-modal[open]{display:grid;width:min(680px,calc(100% - 24px));height:calc(100dvh - 16px);grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto minmax(0,1fr);column-gap:16px}
  .portal-search-top{grid-column:1 / -1;grid-row:1}
  .portal-search-modal .portal-search-row{grid-column:1;grid-row:2 / 4;align-self:start}
@@ -1370,3 +1371,48 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
   .explore-role-symbol{width:26px;height:26px}
   .explore-role-arrow{width:16px;height:16px}
 }
+
+/* One role-scoped Portal bar. The account/switch-view button remains independent. */
+.cms-head.portal-shared-head{justify-content:flex-start;gap:8px;flex-wrap:nowrap!important}
+.cms-head.portal-shared-head .hd-right{margin-inline-start:auto;flex-wrap:nowrap;flex:none}
+.portal-shared-head>.hd-logo{min-width:44px;min-height:44px;display:flex;align-items:center;flex:none}
+.portal-shared-head>[data-shared-menu]{flex:none}
+.portal-shortcuts{min-width:0;flex:1}
+.portal-shortcuts ul,.portal-menu nav ul{list-style:none;margin:0;padding:0}
+.portal-shortcuts ul{display:flex;justify-content:center;width:max-content;margin-inline:auto;gap:4px}
+.portal-shortcuts a,.portal-menu nav a{display:flex;align-items:center;min-height:44px;border-radius:10px;padding:6px 10px;color:var(--ink);text-decoration:none;line-height:1.25}
+.portal-shortcuts a{white-space:nowrap}
+.portal-shortcuts a.within,.portal-menu nav a.within{color:var(--blue-ink)}
+.portal-shortcuts a[aria-current="page"],.portal-menu nav a[aria-current="page"],.portal-shortcuts a:hover,.portal-menu nav a:hover{background:var(--blue-soft);color:var(--blue-ink)}
+.portal-shortcuts a:focus-visible,.portal-menu nav a:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
+.portal-no-shortcuts .portal-shortcuts{position:absolute;visibility:hidden;inset-inline-start:0;inline-size:0;overflow:clip}
+.portal-menu{box-sizing:border-box;background:var(--card);border:1px solid var(--line)}
+.portal-menu[open]{display:flex;flex-direction:column}
+.portal-menu .portal-search-top{flex:none}
+.portal-menu nav{min-height:0;overflow:auto;overscroll-behavior:contain}
+.portal-menu nav li:not(:last-child){border-bottom:1px solid var(--line)}
+.portal-menu nav a{overflow-wrap:anywhere}
+.portal-search-top .notebtn{min-height:44px}
+html.shared-panel-open{overflow:hidden}
+/* The shared Menu replaces duplicated global tabs, not inline workspace controls. */
+:has(.portal-shared-head) .section-nav>.section-trigger,:has(.portal-shared-head) .section-nav>.ptabs,:has(.portal-shared-head) .section-nav>.tabmore{display:none}
+@media (min-width:700px){
+  .portal-menu[open],.portal-search.portal-search-modal[open]{inset:0;margin:auto;height:max-content;max-height:calc(var(--search-vv-height,100dvh) - 24px)}
+}
+@media (max-width:699px){
+  .portal-shared-head .portal-shortcuts{position:absolute;visibility:hidden;inset-inline-start:0;inline-size:0;overflow:clip}
+  .cms-head.portal-shared-head{gap:4px;padding-inline:8px}
+  .cms-head.portal-shared-head .hd-right{gap:3px}
+  .cms-head.portal-shared-head .hd-avatar{width:44px;height:44px;padding:0}
+  .cms-head.portal-shared-head .hd-first,.cms-head.portal-shared-head .hd-caret{display:none}
+  .cms-head.portal-shared-head .hd-logo img{max-width:clamp(44px,calc(100vw - 263px),120px);min-width:44px;object-fit:contain}
+  .portal-menu[open]{inset:0 auto auto 0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:auto}
+}
+@media(max-width:359px){
+  .portal-shared-head:has(.hd-msg):has(.hd-bell) .hd-right>[data-act="theme"]{display:none}
+  .portal-shared-head+.portal-menu~.hd-menu .hd-theme-menu-responsive{display:flex}
+}
+
+.portal-crumb:not([hidden]){margin:2px auto 4px;padding-inline:16px;max-width:920px;color:var(--muted);font-size:.8125rem;line-height:1.25}
+/* The separate account menu keeps Profile and Sign out reachable at large text. */
+.portal-shared-head ~ .hd-menu{max-height:calc(100dvh - 82px);overflow-y:auto;overscroll-behavior:contain}

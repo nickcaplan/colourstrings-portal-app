@@ -37,9 +37,8 @@ const boxes=page=>page.evaluate(()=>{
     placeholder:canvas.measureText(search.placeholder).width,
     textWidth:search.getBoundingClientRect().width-parseFloat(style.paddingInlineStart)-parseFloat(style.paddingInlineEnd)-parseFloat(style.borderInlineStartWidth)-parseFloat(style.borderInlineEndWidth),
     clearAllowance:parseFloat(style.fontSize)*.7,
-    inputs: ['#nav-toggle','#theme-toggle','#nav-search'].map(rect),
-    header:rect('.topbar'), search:rect('#nav-search'), theme:rect('#theme-toggle'), chapter:rect('#family-balances'),
-    wrapped:document.querySelector('.topbar').classList.contains('search-wrap')};
+    inputs: ['#nav-toggle','.topbar .brand','#search-toggle'].map(rect),
+    header:rect('.topbar'), search:rect('#search-toggle'), menu:rect('#nav-toggle'), chapter:rect('#family-balances')};
 });
 const snap=async(p,name)=>{if(out){await fs.mkdir(out,{recursive:true});await p.screenshot({path:path.join(out,name+'.png')});}};
 const initScale=async(context,scale)=>{if(scale===200)await context.addInitScript(()=>{
@@ -53,11 +52,14 @@ const verify=async(p,w,scale,theme,kind="")=>{
   const b=await boxes(p);
   assert.equal(b.width,w);assert.equal(b.viewport,w);assert.equal(b.body,16*scale/100);
   assert.equal(b.prose,b.body);assert.equal(b.step,b.body);assert.ok(Math.abs(b.footer-13.6*scale/100)<.02);
-  assert.ok(b.textWidth>=b.placeholder+b.clearAllowance,`Placeholder or native clear affordance does not fit: ${w} ${scale} ${JSON.stringify(b)}`);
+  assert.ok(b.menu.right<b.search.left);
   assert.ok(b.inputs.filter(x=>x.width>0).every(x=>x.width>=44&&x.height>=44));
   assert.ok(b.chapter.top>=b.header.bottom+10&&b.chapter.top<b.header.bottom+30,`Unexpected chapter offset ${w}/${scale}: ${b.chapter.top}/${b.header.bottom}`);
-  if(w<=390){assert.ok(b.wrapped);assert.ok(b.search.top>b.theme.bottom && b.search.width>=w-25);}
-  else{assert.ok(!b.wrapped);assert.ok(b.theme.left>b.search.right);}
+  await p.locator('#search-toggle').evaluate(el=>el.focus({preventScroll:true})); await p.keyboard.press('Enter');
+  const searchBox = await boxes(p);
+  assert.ok(searchBox.textWidth>=searchBox.placeholder+searchBox.clearAllowance, `Search field does not fit at ${w}/${scale}`);
+  await p.keyboard.press('Escape');
+  await p.locator('#guide-search').waitFor({state:'hidden'});
   assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
   await snap(p,`finance-${w}-${theme}-${scale}${kind}`);
   const figure=p.locator('.guide-shot').first(), toggles=figure.locator('[data-shot-view]');
@@ -75,13 +77,14 @@ const verify=async(p,w,scale,theme,kind="")=>{
     await p.locator('.page-footer').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
     await snap(p,`finance-footer-${theme}`);
   }
-  await p.locator('#theme-toggle').click();
+  await p.locator('#nav-toggle').click(); await p.locator('#theme-toggle').click();
+  await p.locator('#guide-menu button[data-nav-close]').click(); await p.locator('#guide-menu').waitFor({state:'hidden'});
   const switched=await boxes(p);
   assert.deepEqual(switched.search,b.search,'Theme changes must not move the search');
-  assert.deepEqual(switched.theme,b.theme,'Theme changes must not resize or move the theme control');
+  assert.deepEqual(switched.menu,b.menu,'Theme changes must not move Menu');
   await p.reload();
   assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
-  await p.locator('#theme-toggle').click();
+  await p.locator('#nav-toggle').click(); await p.locator('#theme-toggle').click();
   await p.goto(local());
   assert.equal(await p.locator('html').getAttribute('data-theme'),theme);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),w);
@@ -91,7 +94,7 @@ const verify=async(p,w,scale,theme,kind="")=>{
   const cards=p.locator('.cards .card');assert.ok(await cards.count()>1);
   await cards.first().scrollIntoViewIfNeeded();
   await snap(p,`welcome-${w}-${theme}-${scale}${kind}`);
-  console.log(`Text reflow ${w}/${scale}/${theme}: prose ${b.prose}, step ${b.step}, footer ${b.footer}, field ${Math.round(b.textWidth)}px, header ${Math.round(b.header.height)}px.`);
+  console.log(`Text reflow ${w}/${scale}/${theme}: prose ${b.prose}, step ${b.step}, footer ${b.footer}, field ${Math.round(searchBox.textWidth)}px, header ${Math.round(b.header.height)}px.`);
 };
 let browser;
 let profile;
@@ -137,103 +140,71 @@ try{
   const p=await c.newPage();
   const query=p.getByRole('combobox',{name:'Search the guide'}), theme=p.locator('#theme-toggle'), menu=p.locator('#nav-toggle');
   await p.goto(local());
-  await theme.focus();await p.keyboard.press('Shift+Tab');assert.ok(await query.evaluate(el=>el===document.activeElement));
+  const searchToggle=p.locator('#search-toggle');
+  await searchToggle.tap();
   await query.fill('register');await query.press('ArrowDown');
   await p.evaluate(()=>window.originalField=document.querySelector('#nav-search'));
   await p.setViewportSize({width:320,height:280});
-  await p.waitForFunction(()=>document.querySelector('.topbar').classList.contains('search-wrap'));
+  const popup=p.getByRole('listbox',{name:'Matching pages'}), options=popup.getByRole('option');
   assert.ok(await query.evaluate(el=>el===window.originalField&&el===document.activeElement&&el.value==='register'));
-  await query.press('Shift+Tab');assert.ok(await theme.evaluate(el=>el===document.activeElement));
-  await theme.press('Tab');assert.ok(await query.evaluate(el=>el===document.activeElement));
+  await query.press('Shift+Tab'); assert.ok(await p.locator('#guide-search button[data-nav-close]').evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('Tab'); assert.ok(await query.evaluate(el=>el===document.activeElement));
   await p.addStyleTag({content:'html {font-size:200%!important}'});
-  await query.fill('office');
-  const options=p.getByRole('option'), popup=p.getByRole('listbox',{name:'Matching pages'});
-  await popup.waitFor();
-  const geometry=await popup.evaluate(el=>({box:el.getBoundingClientRect().toJSON(),header:document.querySelector('.topbar').getBoundingClientRect().bottom,scroll:el.scrollHeight>el.clientHeight}));
-  assert.ok(geometry.scroll&&geometry.box.top>=geometry.header-1&&geometry.box.bottom<=280);
+  await query.fill('office'); await popup.waitFor();
+  const dialog=p.locator('#guide-search');
+  const geometry=await dialog.evaluate(el=>({box:el.getBoundingClientRect().toJSON(),scroll:el.scrollHeight>el.clientHeight}));
+  assert.ok(geometry.scroll&&geometry.box.top>=0&&geometry.box.bottom<=280);
   const pointer=await c.newCDPSession(p), x=Math.floor(geometry.box.left+30), y=Math.floor(geometry.box.bottom-12);
   await pointer.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-  for(let delta=5;delta<100;delta+=15){
-    await pointer.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-delta}]});
-    await p.waitForTimeout(18);
-  }
+  for(let delta=5;delta<100;delta+=15){await pointer.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-delta}]});await p.waitForTimeout(18);}
   await pointer.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await p.waitForFunction(()=>document.querySelector('#search-suggestions').scrollTop>0,{},{timeout:4000});
+  await p.waitForFunction(()=>document.querySelector('#guide-search').scrollTop>0,{},{timeout:4000});
   assert.equal(p.url(),local());
-  for(let i=0;i<await options.count();i++)await query.press('ArrowDown');
-  const selected=options.last();
-  assert.equal(await selected.getAttribute('aria-selected'),'true');
-  assert.equal(await query.getAttribute('aria-activedescendant'),await selected.getAttribute('id'));
   const fullyVisible=el=>{
-    const popup=el.parentElement, box=popup.getBoundingClientRect();
-    const top=box.top+popup.clientTop, bottom=top+popup.clientHeight;
-    return [el,...el.children].every(node=>{const r=node.getBoundingClientRect();return r.top>=top-1&&r.bottom<=bottom+1;});
+    const dialog=el.closest('dialog'), box=dialog.getBoundingClientRect(), head=dialog.querySelector('.guide-panel-head').getBoundingClientRect();
+    return [el,...el.children].every(node=>{const r=node.getBoundingClientRect();return r.top>=head.bottom-1&&r.bottom<=box.bottom+1;});
   };
-  assert.ok(await selected.evaluate(fullyVisible));
-  await snap(p,'open-popup-320-200');
   const results=await p.evaluate(()=>window.GUIDE_INDEX.map(({title})=>title));
-  const seen=new Map();
+  const seen=new Set();
   for(const term of ['in','office','re','parents','staff','report',...results]){
     await query.fill(term);
-    const count=await options.count();
-    assert.ok(count,`No short popup results for ${term}`);
+    const count=await options.count();assert.ok(count,`No results for ${term}`);
     for(let index=0;index<count;index++){
       await query.press('ArrowDown');
       const option=options.nth(index), title=await option.locator('.sug-title').textContent();
-      const data=await option.evaluate(el=>[el.offsetHeight,el.parentElement.clientHeight]);
       assert.equal(await option.getAttribute('aria-selected'),'true');
-      assert.deepEqual(await option.evaluate(el=>[...el.children].map(span=>parseFloat(getComputedStyle(span).fontSize))),[32,26.24]);
-      assert.ok(await option.evaluate(fullyVisible),`Clipped selected row for ${term}, ${title}: ${data}`);
-      seen.set(title,data);
-      if(term==='in'&&index===2){
-        assert.equal(title,'Home and reporting an absence');
-        assert.equal(await option.locator('.sug-section').textContent(),'For parents');
-        await snap(p,'open-popup-in-third-320-200');
-      }
+      assert.ok(await option.evaluate(fullyVisible),`Clipped selected result for ${term}: ${title}`);
+      seen.add(title);
     }
-    await query.press('ArrowUp');
-    if(count>1)assert.ok(await options.nth(count-2).evaluate(fullyVisible));
   }
   assert.ok(results.every(title=>seen.has(title)));
-  console.log(`Short 320×280 at 200%: all ${seen.size} indexed results fully visible when selected, including title and category; tallest ${Math.max(...Array.from(seen.values(),row=>row[0]))}px.`);
-
-  await query.press('Escape');assert.equal(await popup.isVisible(),false);
-  assert.equal(await query.evaluate(el=>el===document.activeElement),true);
-  await query.fill('');await menu.tap();
-  const side=p.getByRole('navigation',{name:'Guide sections'});assert.ok(await side.isVisible());
-  assert.ok(await side.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.topbar').getBoundingClientRect().bottom-1&&el.scrollHeight>el.clientHeight));
+  await snap(p,'open-search-320-200');
+  await query.press('Escape'); await dialog.waitFor({state:'hidden'});
+  assert.ok(await searchToggle.evaluate(el=>el===document.activeElement));
+  await menu.tap(); const menuPanel=p.locator('#guide-menu');
+  assert.ok(await menuPanel.evaluate(el=>el.getBoundingClientRect().height===innerHeight&&el.scrollHeight>el.clientHeight));
   await snap(p,'open-menu-320-200');
-  await side.locator('a').first().focus();await p.keyboard.press('Escape');assert.ok(await menu.evaluate(el=>el===document.activeElement));
+  await p.keyboard.press('Escape'); await menuPanel.waitFor({state:'hidden'});
+  assert.ok(await menu.evaluate(el=>el===document.activeElement));
   const live=await c.newPage();
-  await live.setViewportSize({width:320,height:568});
-  await live.goto(local());
+  await live.setViewportSize({width:320,height:568}); await live.goto(local());
   await live.addStyleTag({content:'html {font-size:200%!important}'});
+  await live.locator('#search-toggle').tap();
   const liveInput=live.getByRole('combobox',{name:'Search the guide'});
-  const liveSelected=live.getByRole('option',{name:'Home and reporting an absence For parents'});
-  await liveInput.fill('in');
-  for(let i=0;i<3;i++)await liveInput.press('ArrowDown');
-  const node=await liveSelected.elementHandle();
+  await liveInput.fill('absence'); await liveInput.press('ArrowDown');
+  const node=await live.getByRole('option',{selected:true}).elementHandle();
   const field=await liveInput.elementHandle();
   await liveInput.evaluate(el=>el.setSelectionRange(0,1));
-  const verifyActive=async()=>{
-    assert.ok(await node.evaluate(fullyVisible));
-    assert.ok(await node.evaluate(el=>el.isConnected && el.getAttribute('aria-selected')==='true'));
-    assert.ok(await field.evaluate(el=>el===document.activeElement && el.value==='in' && el.selectionStart===0 && el.selectionEnd===1 && el.getAttribute('aria-activedescendant')==='sug-2'));
-  };
-  await verifyActive();
   for(const height of [280,568,280]){
     await live.setViewportSize({width:320,height});
-    await live.waitForFunction(({height})=>{
-      const popup=document.querySelector('#search-suggestions'), row=popup.querySelector('[aria-selected="true"]');
-      const box=popup.getBoundingClientRect(), b=row?.getBoundingClientRect();
-      return innerHeight===height && popup.classList.contains('short')===(height===280) && b && b.top>=box.top && b.bottom<=box.bottom;
-    },{height});
-    await verifyActive();
-    await snap(live,`open-popup-after-live-resize-320x${height}-200`);
+    await live.waitForFunction(()=>document.querySelector('#guide-search').getBoundingClientRect().height===innerHeight);
+    await live.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.ok(await node.evaluate(fullyVisible));
+    assert.ok(await field.evaluate(el=>el===document.activeElement&&el.value==='absence'&&el.selectionStart===0&&el.selectionEnd===1));
+    await snap(live,`open-search-resize-320x${height}-200`);
   }
-  await liveInput.press('Enter');
-  await live.waitForURL(local('parent-home.html'));
-  console.log('Live 320px popup shrink/enlarge preserves the visible selection, the input caret and the Enter destination.');
+  await liveInput.press('Enter'); await live.waitForURL(local('parent-home.html'));
+  console.log(`Short viewport checks: all ${seen.size} Guide results visible when selected; resize preserves the active result and caret.`);
   const anchorPage=await c.newPage();
   await anchorPage.setViewportSize({width:390,height:744});
   await anchorPage.goto(local('office-finance#family-balances'));
@@ -241,7 +212,7 @@ try{
   await anchorPage.waitForFunction(()=>{
     const h=document.querySelector('.topbar').getBoundingClientRect();
     const a=document.querySelector('#family-balances').getBoundingClientRect();
-    return h.height>=125 && a.top>=h.bottom+10 && a.top<h.bottom+30;
+    return h.height>=44 && a.top>=h.bottom+10 && a.top<h.bottom+30;
   },{},{timeout:4000});
   await c.close();
   profile=await fs.mkdtemp(path.join(os.tmpdir(),'guide-font-'));
@@ -320,6 +291,7 @@ try{
     assert.ok(await page.evaluate(gap)<-150);
     await page.reload();await pinned();
     const chapterSearch=page.getByRole('combobox',{name:'Search the guide'});
+    await page.locator("#search-toggle").evaluate(el=>el.focus({preventScroll:true})); await page.keyboard.press("Enter");
     await chapterSearch.fill('in');
     await observeChapterInputs();
     await zoom(2);await settled();

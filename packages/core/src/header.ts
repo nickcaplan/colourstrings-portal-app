@@ -1,9 +1,9 @@
+import { headerNavigation, type HeaderDestination } from "./headerNav";
 import { esc, fmtDate } from "./format";
 import logoDark from "./logo-dark.svg";
 import { guestRoleLinks } from "./guestEntry";
 import { admissionsGuestAvailable } from "./admissionsGuestRoute";
 import { currentTheme, toggleTheme } from "./theme";
-import { stagingDirectEntry } from "./stagingDirectEntry";
 import type { Notice, Session } from "./types";
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -17,6 +17,8 @@ export interface MenuAccount { email: string; name: string; role: string; /** St
 type HeaderSession = Omit<Session, "role"> & { role: Session["role"] | "finance" | "admissions" };
 export interface HeaderOpts {
   logo: string;
+  homeHref: string;
+  destinations?: HeaderDestination[];
   session: HeaderSession | null;
   open: boolean;
   view: "main" | "switch" | "profile";
@@ -41,8 +43,6 @@ export interface HeaderOpts {
   guide?: { href: string; label: string; note?: string; sameTab?: boolean };
   /** Header Search button. open drives aria-expanded; the app renders the search panel and handles picks. */
   search?: boolean;
-  /** Wide screens only: context in the middle of the header, such as the date and register progress. Built by the app, may contain ordinals. */
-  center?: string;
 }
 
 const BELL = svg('<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>');
@@ -94,16 +94,23 @@ export function toggleHeaderTheme(root: HTMLElement): void {
 /** Top bar: logo left; theme icon and, when signed in, an initial that opens the account menu. */
 export function headerHtml(o: HeaderOpts): string {
   const s = o.session;
-  const mobileThemeMenu = !!s && !!o.guest && (stagingDirectEntry() || !!o.admissionsExample);
+  const mobileThemeMenu = !!s;
   const nt = s && o.notices ? o.notices : null;
   const unreadN = nt ? nt.items.filter((x) => !x.read).length : 0;
   const bell = nt ? `<button type="button" class="hd-icon hd-bell" data-act="bell" aria-haspopup="dialog" aria-expanded="${nt.open}" aria-label="Notifications${unreadN ? ", unread" : ""}" title="Notifications">${BELL}${unreadN ? '<span class="hd-dot" aria-hidden="true"></span>' : ""}</button>` : "";
   const mg = s && o.messages ? `<button type="button" class="hd-icon hd-msg${o.messages.active ? " on" : ""}" data-act="${o.messages.act}" data-tab="messages" aria-pressed="${o.messages.active}" aria-label="Messages${o.messages.unread ? `, ${o.messages.unread} unread` : ""}" title="Messages">${CHAT}${o.messages.unread ? `<span class="hd-nb" aria-hidden="true">${o.messages.unread}</span>` : ""}</button>` : "";
-  const right = `<div class="hd-right">${s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : ""}${mg}${bell}<button type="button" class="hd-icon${mobileThemeMenu ? " hd-theme-top-responsive" : ""}" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>${s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="${o.admissionsExample ? "Profile menu" : "Account menu"} for ${esc(s.name)}"><span class="hd-init">${esc(initialOf(s.firstName?.trim() || s.name))}</span>${firstNameOf(s) ? `<span class="hd-first">${esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : ""}</div>`;
-  const alt = s || stagingDirectEntry() ? "" : "Colourstrings Music School";
-  const logo = `<img class="logo logo-l" src="${o.logo}" alt="${alt}"><img class="logo logo-d" src="${logoDark}" alt="${alt}">`;
-  const homeControl = s ? `<button type="button" class="hd-logo" data-act="home" aria-label="Colourstrings Music School, go to home">${logo}</button>` : stagingDirectEntry() ? `<a class="hd-logo" href="/explore/" aria-label="Colourstrings Music School, go to home">${logo}</a>` : logo;
-  return `<div class="cms-head${s && o.search ? " has-search" : ""}">${homeControl}${o.center ? `<div class="hd-ctx">${o.center}</div>` : ""}${right}</div>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
+  const search = s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-haspopup="dialog" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : "";
+  const switchDemo = !!o.guest && !!s;
+  const viewIcon = svg('<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>');
+  const account = s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="${switchDemo ? "Switch view" : `Account menu for ${esc(s.name)}`}"${switchDemo ? ' title="Switch view"' : ''}><span class="hd-init">${switchDemo ? viewIcon : esc(initialOf(s.firstName?.trim() || s.name))}</span>${switchDemo || firstNameOf(s) ? `<span class="hd-first">${switchDemo ? "Switch view" : esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : "";
+  const right = `<div class="hd-right">${mg}${bell}<button type="button" class="hd-icon${mobileThemeMenu ? " hd-theme-top-responsive" : ""}" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>${search}${account}</div>`;
+  const logo = `<img class="logo logo-l" src="${o.logo}" alt=""><img class="logo logo-d" src="${logoDark}" alt="">`;
+  const thisHome = location.pathname.replace(/\/$/, '') === new URL(o.homeHref, location.href).pathname.replace(/\/$/, '');
+  const homeControl = `<a class="hd-logo" href="${esc(o.homeHref)}" aria-label="Colourstrings Music School, Home"${thisHome ? ' aria-current="page"' : ''}>${logo}</a>`;
+  const support = [{href:o.admissionsExample && o.guide ? o.guide.href : '/guide/', label:'User guide'}];
+  const nav = headerNavigation(s ? o.destinations ?? [] : [], support);
+  return `<div class="cms-head portal-shared-head${search ? " has-search" : ""}">${nav.button}${homeControl}${nav.shortcuts}${right}</div>${nav.panel}<p class="portal-crumb" hidden></p>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
+
 }
 
 function segHtml(x: NonNullable<HeaderOpts["other"]>): string {

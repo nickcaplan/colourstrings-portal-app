@@ -84,8 +84,10 @@ function placeFinanceTrigger(sel: HTMLSelectElement): void {
   header.querySelectorAll(".finance-section-trigger").forEach(previous => {
     if (previous !== trigger) previous.remove();
   });
-  const secondary = !!(header.querySelector(":scope > .section-trigger") || sel.closest("#office-finance"));
-  const slot = secondary ? right : header;
+  // A Finance workspace section picker is local, not part of app navigation.
+  const workspace = header.classList.contains("portal-shared-head") ? sel.closest(".pr-section-picker") : null;
+  const secondary = !!(workspace || header.querySelector(":scope > .section-trigger") || sel.closest("#office-finance"));
+  const slot = workspace ?? (secondary ? right : header);
   const icon = secondary ? "sections" : "menu";
   if (trigger.dataset.icon !== icon) {
     trigger.dataset.icon = icon;

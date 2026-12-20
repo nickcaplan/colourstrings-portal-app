@@ -3,12 +3,12 @@
 import hashlib, html, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# Public Portal entry points use the friendly host. Immutable Pages hosts serve
-# the Guide but deliberately do not activate the signed-out Explore app.
+# Public entry uses the friendly host, not a receipt host with Explore disabled.
 PORTAL_EXPLORE = "https://colourstrings-portal.pages.dev/explore/"
 PORTAL_ADMISSIONS_GUIDE = PORTAL_EXPLORE + "admissions/guide/"
 # Deterministic cache key: regenerating at the same source must not rewrite the pages.
-asset_sources = [pathlib.Path(__file__), *(ROOT / "assets" / name for name in ("styles.css", "app.js", "theme.js"))]
+PANEL_SOURCE = ROOT.parent / "packages/core/src/shared-navigation.js"
+asset_sources = [pathlib.Path(__file__), PANEL_SOURCE, *(ROOT / "assets" / name for name in ("styles.css", "app.js", "theme.js"))]
 STAMP = hashlib.sha256(b"".join(source.read_bytes() for source in asset_sources)).hexdigest()[:12]
 
 NAV = [
@@ -79,15 +79,43 @@ def search_index():
             rows.append({"url": href, "title": label, "section": group, "keywords": KEYWORDS.get(href, "")})
     return rows
 
-def nav_html(current):
+# Keep the header order independent of the order in which chapters are authored.
+TOP = [("Start here", "index.html", "Start here"), ("Parents", "parent-home.html", "For parents"),
+       ("Teachers", "teacher-register.html", "For teachers"), ("Office", "office-dashboard.html", "For the office")]
+
+def chapter(current):
+    return next(((group, items) for group, items in NAV if any(href == current for href, _ in items)), NAV[0])
+
+def top_links(current, menu=False):
+    section, _ = chapter(current)
     out = []
-    for group, items in NAV:
-        out.append(f'<p class="nav-group">{html.escape(group)}</p><ul>')
-        for href, label in items:
-            cls = ' class="current"' if href == current else ''
-            out.append(f'<li><a href="{href}"{cls}>{html.escape(label)}</a></li>')
-        out.append('</ul>')
-    return "\n".join(out)
+    for label, href, group in TOP:
+        # Brand is the only Home link. Start here is the existing Getting started page.
+        if group == "Start here":
+            href = "getting-started.html"
+        exact = ' aria-current="page"' if href == current else ''
+        within = ' class="within"' if group == section else ''
+        out.append(f'<li><a href="{href}"{within}{exact}>{label}</a></li>')
+    if menu:
+        out.append(f'<li><a href="{PORTAL_EXPLORE}">Explore the Portal</a></li>')
+    return ''.join(out)
+
+def local_links(current):
+    section, items = chapter(current)
+    out = []
+    for href, label in items:
+        if href == 'index.html':
+            continue
+        mark = ' class="current" aria-current="page"' if href == current else ''
+        out.append(f'<li><a href="{href}"{mark}>{html.escape(label)}</a></li>')
+    return html.escape(section), '\n'.join(out)
+
+def breadcrumb(current):
+    if current == 'index.html':
+        return ''
+    group, _ = chapter(current)
+    label = next(label for label, _, section in TOP if section == group)
+    return f'<nav class="guide-breadcrumb" aria-label="Breadcrumb"><span>{label}</span></nav>'
 
 PAGE = """<!DOCTYPE html>
 <html lang="en-GB">
@@ -98,33 +126,42 @@ PAGE = """<!DOCTYPE html>
 <meta name="description" content="{desc}">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="assets/styles.css?v={stamp}">
+<link rel="modulepreload" href="assets/shared-navigation.js">
 <script src="assets/theme.js?v={stamp}"></script>
 </head>
 <body>
 <header class="topbar">
-  <button type="button" id="nav-toggle" aria-label="Open the guide menu" aria-expanded="false" aria-controls="sidebar">
-    <svg class="menu-open-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    <svg class="menu-close-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  <button type="button" id="nav-toggle" class="guide-icon" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="guide-menu">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <a class="brand" href="index.html"><img class="brand-light" src="assets/logo.jpg" alt="Colourstrings Music School"><img class="brand-dark" src="assets/logo-dark.png" alt="Colourstrings Music School"><span>Portal guide</span></a>
-  <input id="nav-search" type="search" placeholder="Search the guide" aria-label="Search the guide" role="combobox" aria-expanded="false" aria-controls="search-suggestions" autocomplete="off">
-<div id="search-suggestions" role="listbox" aria-label="Matching pages" hidden></div>
-  <button id="theme-toggle" aria-label="Switch to dark mode">
-    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+  <a class="brand" href="index.html" aria-label="Portal guide home"{home_current}><img class="brand-light" src="assets/logo.jpg" alt=""><img class="brand-dark" src="assets/logo-dark.png" alt=""><span>Portal guide</span></a>
+  <nav class="guide-shortcuts" aria-label="Guide navigation"><ul>{shortcuts}</ul></nav>
+  <button type="button" id="search-toggle" class="guide-icon" aria-label="Search" aria-haspopup="dialog" aria-expanded="false" aria-controls="guide-search">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
   </button>
 </header>
+<dialog id="guide-menu" class="guide-panel" aria-labelledby="guide-menu-title">
+  <div class="guide-panel-head"><h2 id="guide-menu-title">Menu</h2><button type="button" data-nav-close>Close</button></div>
+  <nav aria-label="Guide navigation"><ul class="guide-panel-links">{menu}</ul></nav>
+  <button type="button" id="theme-toggle" class="guide-theme">Switch to dark mode</button>
+</dialog>
+<dialog id="guide-search" class="guide-panel" aria-labelledby="guide-search-title">
+  <div class="guide-panel-head"><h2 id="guide-search-title">Search</h2><button type="button" data-nav-close>Close</button></div>
+  <input id="nav-search" type="search" placeholder="Search the guide" aria-label="Search the guide" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="search-suggestions" autocomplete="off">
+  <p id="search-status" role="status"></p>
+  <ul id="search-suggestions" role="listbox" aria-label="Matching pages" class="guide-panel-links"></ul>
+</dialog>
 <div class="shell">
-  <nav id="sidebar" aria-label="Guide sections">
-{nav}
-  </nav>
+  <nav id="sidebar" aria-label="Chapter contents"><p class="nav-group">{local_title}</p><ul>{local_nav}</ul></nav>
   <main>
+{breadcrumb}
+    <details class="guide-chapter"><summary>In this chapter</summary><nav aria-label="Chapter contents"><ul>{local_nav}</ul></nav></details>
 {body}
     <footer class="page-footer">Portal: <a href="{portal_explore}">explore without signing in</a></footer>
   </main>
 </div>
 <script src="assets/search-index.js?v={stamp}"></script>
-<script src="assets/app.js?v={stamp}"></script>
+<script type="module" src="assets/app.js?v={stamp}"></script>
 </body>
 </html>
 """
@@ -213,7 +250,7 @@ PAGES["index.html"] = dict(
 <p>You can <a href="{PORTAL_EXPLORE}">explore the portal without signing in</a>: choose Teacher, Office, Finance, Parent or Admissions. This access is not connected to school records.</p>
 <h2>How this guide works</h2>
 {steps([
-  "Find your task in the menu on the left (or the menu button on your phone), or use the search box at the top.",
+  "Use Menu to choose a chapter, then use In this chapter or Search to find a task.",
   "Follow the numbered steps. Screenshots show exactly what you should see.",
   "Anything that is not live yet is listed on the <a href='not-yet-live.html'>Not live yet</a> page, so you never wonder whether you are missing a button.",
 ])}
@@ -229,23 +266,23 @@ PAGES["getting-started.html"] = dict(
 <h2>Explore the portal</h2>
 {steps([
   f"Open the <a href='{PORTAL_EXPLORE}'>Explore Colourstrings</a> and choose a role: <strong>Teacher</strong>, <strong>Office</strong>, <strong>Finance</strong>, <strong>Parent</strong> or <strong>Admissions</strong>.",
-  "To look around as someone else, open the account menu at the top right and choose <strong>Switch view</strong>, then choose a role.",
+  "To look around as someone else, open <strong>Switch view</strong> at the top right, then choose <strong>Switch view</strong> in the panel, then choose a role.",
 ])}
 {shot("explore-colourstrings.png", "Explore Colourstrings with Teacher, Office, Finance, Parent and Admissions choices")}
-<h2>Find a section on a phone</h2>
+<h2>Find a section</h2>
 {steps([
-  "Choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. A navy drawer shows all the sections available to your role and marks the one you are on.",
+  "Choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page.",
   "Choose a section. The list closes and the page opens at full width.",
-  "To close the list without changing sections, choose <strong>Close</strong> or press <kbd>Escape</kbd>.",
+  "To close the list without changing sections, choose <strong>Close</strong>, press <kbd>Escape</kbd> or use Back.",
 ])}
-<p>On a computer, choose from the tabs across the top in Teacher, Office and Parent. In Finance, use the section list on the left.</p>
-{shot("section-menu.png", "Teacher section navigation: a drawer on a phone and tabs on a computer")}
+<p>On a computer, frequently used sections also appear between the school logo and Search.</p>
+{shot("section-menu.png", "The Teacher Menu on a phone and on a computer")}
 <h2>Search the Portal</h2>
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>Close</strong> to return to your page.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
-<h2>Your account menu</h2>
-<p>Your name (or the family name) sits at the top right. Choose it to open your account menu.</p>
-{shot("account-menu.png", "The Teacher account menu showing Switch view, Take a tour and User guide")}
+<h2>Switch view and get help</h2>
+<p>In Explore, choose Switch view at the top right. This opens the example controls without signing in.</p>
+{shot("account-menu.png", "The Teacher Switch view panel showing Take a tour and User guide")}
 <ul>
   <li><strong>Switch view</strong>: choose Teacher, Office, Finance, Parent or Admissions. In the Teacher view, you can also choose another teacher.</li>
   <li><strong>Take a tour</strong> &mdash; a quick guided look at the controls. Nothing you press changes a record.</li>
@@ -254,7 +291,7 @@ PAGES["getting-started.html"] = dict(
 </ul>
 <h2>Dark mode and notifications</h2>
 <ul>
-  <li>On a computer, use the theme button at the top right. On a phone, open the menu at the top right to switch between light and dark. The Portal remembers your choice.</li>
+  <li>On a computer, use the theme button at the top right. On a phone, open Switch view at the top right to switch between light and dark. The Portal remembers your choice.</li>
   <li>Staff see a bell with notifications, for example when a parent reports an absence.</li>
 </ul>
 <h2>When the school goes live: signing in</h2>
@@ -361,7 +398,7 @@ PAGES["teacher-messages.html"] = dict(
   "Choose <strong>Save message</strong> to keep the message in this browser. Nothing is sent.",
 ])}
 {shot("message-composer.png", "The new message box with recipients, subject, message and formatting toolbar")}
-{shot("recipient-picker.png", "The recipient picker with Selected pupils and All Piano families")}
+{shot("recipient-picker.png", "The recipient picker with All Piano families and individual pupil checkboxes")}
 <ul>
   <li>Drafts stay in this browser so you can return to an unfinished message.</li>
   <li>Saved messages appear in your Messages list. The recipients shown there are not notified.</li>
@@ -587,8 +624,8 @@ PAGES["office-finance.html"] = dict(
 ])}
 {shot("finance-review.png", "The Staff invoices section showing the pay-period filters and review queue")}
 {tip("Marking an invoice reviewed does not approve or make a payment.")}
-<p>On a phone, choose the <strong>Menu</strong> button (three lines) at the top left to open the Finance drawer. Choose a section to open it, or use <strong>Close</strong> or <kbd>Escape</kbd> to stay where you are. On a computer, choose from the section list on the left.</p>
-{shot("finance-sections.png", "Finance section navigation", mobile_alt="Phone: Finance section list in the open Menu drawer", desktop_alt="Desktop: Finance sections listed on the left beside Family balances")}
+<p>Choose <strong>Menu</strong> at the top left to see every Finance section. Choose a section to open it, or use <strong>Close</strong>, <kbd>Escape</kbd> or Back to stay where you are. On a computer, some Finance sections are also in the header.</p>
+{shot("finance-sections.png", "Finance section navigation", mobile_alt="Phone: Finance sections in the full-screen Menu", desktop_alt="Desktop: Finance sections in the centred Menu")}
 <h2 id="payment-exceptions">Filter payment exceptions</h2>
 <p>Open <strong>Payment exceptions</strong> (under the <strong>menu button</strong> on a phone). Choose <strong>Unmatched</strong>, <strong>Possible duplicate</strong> or <strong>Returned</strong> to narrow the list. Choose <strong>All exceptions</strong> to see it all again. On a phone, open a row to see its bank reference and date.</p>
 {shot("finance-exceptions.png", "Payment exceptions with the Returned filter selected and one matching result")}
@@ -641,13 +678,20 @@ PAGES["not-yet-live.html"] = dict(
 """)
 
 def main():
+    (ROOT / "assets" / "shared-navigation.js").write_bytes(PANEL_SOURCE.read_bytes())
     for name, page in PAGES.items():
+        local_title, local_nav = local_links(name)
         out = PAGE.format(
             stamp=STAMP,
             portal_explore=PORTAL_EXPLORE,
             title=html.escape(page["title"]),
             desc=html.escape(page["desc"]),
-            nav=nav_html(name),
+            home_current=' aria-current="page"' if name == 'index.html' else '',
+            shortcuts=top_links(name),
+            menu=top_links(name, menu=True),
+            local_title=local_title,
+            local_nav=local_nav,
+            breadcrumb=breadcrumb(name),
             body=page["body"],
         )
         (ROOT / name).write_text(out, encoding="utf-8")

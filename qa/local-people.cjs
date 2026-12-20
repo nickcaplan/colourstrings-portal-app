@@ -30,7 +30,7 @@ assert.ok([stage,prod].includes(target));
       const p = await c.newPage(); p.setDefaultTimeout(3000); p.on('pageerror', e => errors.push(e.message));
       const by = name => p.getByRole('button',{name:name==='Cancel' && termTesting ? 'Cancel recurring lesson change' : name,exact:true});
       let termTesting=false;
-      const nav = async name => { if (await by(name).waitFor({timeout:800}).then(()=>true,()=>false)) await by(name).click(); else { await by('Menu').click(); await p.locator('.section-panel[open]').getByRole('button',{name,exact:true}).click(); } };
+      const nav = async name => { await by('Menu').click(); await p.locator('#portal-menu').getByRole('link',{name,exact:true}).click(); };
       const as = async (role, origin=target) => {await p.goto(origin+'/explore/'); await p.getByRole('link',{name:role,exact:true}).click();};
       const checkLayout = async () => {
         const trueAt = await p.locator('.local-person-form').evaluate(f=>[...f.querySelectorAll('input,select,button')].every(e=>{ const size=e.getBoundingClientRect(); if(e.tagName==='SELECT') { const s=getComputedStyle(e); if(size.height-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)-parseFloat(s.borderTopWidth)-parseFloat(s.borderBottomWidth)<parseFloat(s.fontSize)*1.2)return false; } return size.height>=44; }));
