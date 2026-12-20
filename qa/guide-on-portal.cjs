@@ -22,7 +22,11 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
       await ctx.route('**/*',r=>{
         const req=r.request(),u=new URL(req.url());
         if (req.method()==='GET'&&u.origin===publicPortal&&portalPaths.has(u.pathname)&&req.isNavigationRequest()&&!u.search) {
-          return hosted?r.continue():r.fulfill({status:302,headers:{Location:origin+u.pathname}});
+          if(hosted)return r.continue();
+          // Playwright only routes the first request in a 302 chain. Use an
+          // offline document navigation so the second hop is routed as well.
+          return r.fulfill({status:200,contentType:'text/html',
+            body:`<!doctype html><meta http-equiv="refresh" content="0; url=${origin}${u.pathname}">`});
         }
         const immutableGuide=!hosted&&immutable.includes(u.origin)&&(u.pathname.startsWith('/guide/')||u.pathname==='/favicon.ico');
         if((u.origin!==origin&&!immutableGuide)||req.method()!=='GET'){blocked.push(`${req.method()} ${u.origin}${u.pathname}`);return r.abort();}
@@ -32,7 +36,7 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
         else if(/^\/guide\/[a-z0-9-]+$/.test(name))name+='.html';
         const file=path.resolve(root,`.${name}`);
         if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404});
-        return r.fulfill({status:200,body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream',headers:u.pathname.startsWith('/guide/')?{'Content-Security-Policy':csp}:{}});
+        return r.fulfill({status:200,body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream',headers:{'X-Portal-Offline-Fixture':'yes',...(u.pathname.startsWith('/guide/')?{'Content-Security-Policy':csp}:{})}});
       });
       const p=await ctx.newPage();p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
       p.on('console',m=>{if(m.type()==='error'&&m.text().includes('Content Security Policy'))errors.push(m.text());});
@@ -52,7 +56,12 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
         assert.equal(await link.count(),1);
         assert.equal(await link.getAttribute('href'),publicPortal+route);
         const canonical=p.waitForRequest(req=>req.isNavigationRequest()&&req.url()===publicPortal+route);
+        const landed=p.waitForResponse(res=>res.url()===origin+route&&res.request().isNavigationRequest());
         await link.click(); await canonical; await p.waitForURL(origin+route);
+        const target=await landed;
+        assert.equal(target.status(),200);
+        if(!hosted)assert.equal(target.headers()['x-portal-offline-fixture'],'yes',
+          'The final navigation must serve the exact local candidate, never live Staging');
         await p.getByRole('heading',{name:heading,exact:true}).waitFor();
         assert.equal(await p.getByText(/This view is unavailable/).count(),0);
       };
