@@ -330,9 +330,20 @@ function eligibleDrop(column:HTMLElement){
   return !!app&&to!==lane[app.stage]&&availableAdmissionActions(app).some(action=>destination(app,action)===to);
 }
 function clearDrag(){draggingId=undefined;dragHover=undefined;root.querySelectorAll('[data-drop-ready],[data-drop-hover],[data-dragging]').forEach(el=>{el.removeAttribute('data-drop-ready');el.removeAttribute('data-drop-hover');el.removeAttribute('data-dragging');});}
+// Chrome dispatches dragstart from the draggable card even when the gesture
+// started on its Move button. Record the actual initial pointer target.
+let moveButtonPointer: number | undefined;
+root.addEventListener('pointerdown',event=>{
+  if(!event.isPrimary)return;
+  moveButtonPointer=event.target instanceof Element&&event.target.closest('[data-move]')?event.pointerId:undefined;
+},true);
+const clearMoveButtonPointer=(event:PointerEvent)=>{if(event.pointerId===moveButtonPointer)moveButtonPointer=undefined;};
+window.addEventListener('pointerup',clearMoveButtonPointer,true);
+window.addEventListener('pointercancel',clearMoveButtonPointer,true);
 root.ondragstart=e=>{
   if(!(e.target instanceof Element)||!e.dataTransfer)return;
-  const card=e.target.closest<HTMLElement>('[data-card][draggable=true]');if(!card||e.target.closest('button'))return;
+  const card=e.target.closest<HTMLElement>('[data-card][draggable=true]');if(!card)return;
+  if(moveButtonPointer!==undefined||e.target.closest('button')){e.preventDefault();return;}
   draggingId=card.dataset.card;card.setAttribute('data-dragging','');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Admissions card');
   root.querySelectorAll<HTMLElement>('[data-lane]').forEach(column=>{if(eligibleDrop(column))column.setAttribute('data-drop-ready','');});
 };

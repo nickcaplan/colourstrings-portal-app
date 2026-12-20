@@ -244,6 +244,9 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-card[data-stage-updated] { outline:2px solid var(--blue-ink); outline-offset:-2px; }
 .ad-card[data-dragging] { opacity:.6; }
 @media(hover:hover) and (pointer:fine) {
+  /* Keep the whole visible desktop column in the hit area, even when it has no cards. */
+  .ad-board:has(.ad-card[draggable=true]) { align-items:stretch; }
+  .ad-board:has(.ad-card[draggable=true]) > .ad-lane { min-height:10rem; }
   .ad-card[draggable=true] :is(.ad-card-link,.ad-card-link::after) { cursor:grab; }
   .ad-card[draggable=true] .ad-card-link:active { cursor:grabbing; }
 }
