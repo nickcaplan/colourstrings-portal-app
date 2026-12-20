@@ -329,7 +329,14 @@ function eligibleDrop(column:HTMLElement){
   const app=roster.find(a=>a.id===draggingId),to=column.dataset.lane as Lane;
   return !!app&&to!==lane[app.stage]&&availableAdmissionActions(app).some(action=>destination(app,action)===to);
 }
-function clearDrag(){draggingId=undefined;dragHover=undefined;root.querySelectorAll('[data-drop-ready],[data-drop-hover],[data-dragging]').forEach(el=>{el.removeAttribute('data-drop-ready');el.removeAttribute('data-drop-hover');el.removeAttribute('data-dragging');});}
+function setDragHover(column?:HTMLElement){
+  if(column===dragHover)return;
+  dragHover?.removeAttribute('data-drop-hover');column?.setAttribute('data-drop-hover','');dragHover=column;
+}
+function clearDrag(){
+  draggingId=undefined;setDragHover();
+  root.querySelectorAll('[data-drop-ready],[data-dragging]').forEach(el=>{el.removeAttribute('data-drop-ready');el.removeAttribute('data-dragging');});
+}
 // Chrome dispatches dragstart from the draggable card even when the gesture
 // started on its Move button. Record the actual initial pointer target.
 let moveButtonPointer: number | undefined;
@@ -351,8 +358,15 @@ root.ondragover=e=>{
   const column=e.target instanceof Element?e.target.closest<HTMLElement>('[data-lane]'):null;
   if(!draggingId)return;
   const ready=column&&eligibleDrop(column)?column:undefined;
-  if(ready!==dragHover){dragHover?.removeAttribute('data-drop-hover');ready?.setAttribute('data-drop-hover','');dragHover=ready;}
+  setDragHover(ready);
   if(ready){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';}
+};
+root.ondragleave=e=>{
+  if(!dragHover||!(e.target instanceof Node)||!dragHover.contains(e.target))return;
+  // Moving between a lane and its own heading, cards or gaps is not leaving it.
+  if(e.relatedTarget instanceof Node&&dragHover.contains(e.relatedTarget))return;
+  if(!e.relatedTarget&&dragHover.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+  setDragHover();
 };
 root.ondragend=clearDrag;
 root.ondrop=e=>{
