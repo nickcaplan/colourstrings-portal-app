@@ -1392,7 +1392,7 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 .portal-menu nav{min-height:0;overflow:auto;overscroll-behavior:contain}
 .portal-menu-controls{display:flex;flex:none;gap:6px}
 .portal-menu-control{display:grid;place-items:center;inline-size:44px;min-block-size:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
-.portal-menu-control svg,.portal-menu-symbol svg,.portal-menu-arrow svg{width:20px;height:20px}
+.portal-menu-control svg,.portal-menu-symbol svg,.portal-menu-arrow svg{width:20px;height:20px;margin:0}
 .portal-menu-control:hover{background:var(--blue-soft);color:var(--blue-ink)}
 .portal-menu-control:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
 .portal-menu nav ul{display:grid;gap:6px;padding-block:6px}

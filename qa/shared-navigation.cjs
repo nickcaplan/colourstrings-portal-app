@@ -40,13 +40,25 @@ async function menuControls(menu, theme) {
   const bounds = await Promise.all([toggle.boundingBox(),close.boundingBox()]);
   assert(bounds.every(b=>b.width>=44&&b.height>=44));
   assert(bounds[0].x+bounds[0].width<=bounds[1].x);
+  for (const control of [toggle,close]) {
+    const offset = await control.evaluate(button=>{
+      const b=button.getBoundingClientRect(),g=[...button.querySelectorAll('svg')].find(icon=>icon.checkVisibility()).getBoundingClientRect();
+      return [Math.abs(b.x+b.width/2-g.x-g.width/2),Math.abs(b.y+b.height/2-g.y-g.height/2)];
+    });
+    assert(offset.every(delta=>delta<=0.5),`Menu glyph centre is off by ${offset.join(', ')}px`);
+  }
   assert(await focusIs(close));
   assert.equal(await close.locator('svg').count(),1);
   assert.equal(await close.textContent(),'');
   assert(await menu.locator('nav a').evaluateAll(rows => rows.every(row=>{
     const r=row.getBoundingClientRect();
     const text=row.children[1];
-    return row.querySelector('svg[aria-hidden="true"]') && r.height>=44 && text.scrollWidth<=text.clientWidth+1;
+    const glyphs = [row.children[0],row.children[2]].filter(holder=>holder.checkVisibility());
+    const centered = glyphs.every(holder=>{
+      const b=holder.getBoundingClientRect(),g=holder.querySelector('svg[aria-hidden="true"]').getBoundingClientRect();
+      return Math.abs(b.x+b.width/2-g.x-g.width/2)<=0.5 && Math.abs(b.y+b.height/2-g.y-g.height/2)<=0.5;
+    });
+    return centered && r.height>=44 && text.scrollWidth<=text.clientWidth+1;
   })));
   assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth));
   await toggle.focus(); await toggle.press('Enter');
