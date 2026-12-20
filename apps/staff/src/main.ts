@@ -5,7 +5,7 @@ import logo from "@cms/core/logo.jpg";
 import "./localPeople.css";
 import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices";
 import {
-  DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, focusSectionPage,
+  DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage,
   DEMO_ACCOUNTS, MockStore, LOCAL_TEACHER_DEPARTMENTS, termWeekStart, guestEntryHtml, guestRoleLinks, rememberGuestRole, parseStaffRoute, staffSegs, routeSegs, joinPath, STATUSES, esc, fmtDate, dayWord, ordSup, joinNames, longDate, statusInfo,
   AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
   icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type TourStep,
@@ -77,7 +77,7 @@ if (localRegisterStatus && registerReceipt) {
 }
 applyTheme();
 installDropdowns();
-installNav();
+installNav(); installHeaderNavigation();
 installEmailEditor();
 installScrollLock();
 installMenuFocus(); installStripCentre();
@@ -610,6 +610,7 @@ function syncUrl() {
   const want = joinPath(BASE, staffSegs(s.role, { tView, oTab, date: viewDate, profile: profileOpen, person }));
   if (want !== location.pathname) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(null, "", want); }
   urlApplied = false;
+  syncHeaderLocation();
 }
 
 let pfShown: string | undefined = undefined;
@@ -618,17 +619,17 @@ let pfTab: "details" | "password" | "notify" = "details", pfPrefsSaved = "", iEd
 let menuOpen = false, menuView: "main" | "switch" = "main", noticesOpen = false, notices: Notice[] = [];
 let hdDay: TeacherDay | null = null;
 let person: { kind: "pupil" | "teacher"; id: string } | null = null, pp: import("@cms/core").PupilPage | null = null, tp: import("@cms/core").TeacherPage | null = null, noteFor = "", rpFor = "";
-/** Wide-screen header context: the register day and marking progress, e.g. "Saturday 12th December · 3 of 24 marked". */
-function hdCtx(): string | undefined {
-  if (store.session()?.role !== "teacher" || !hdDay) return undefined;
-  const d = new Date(hdDay.date + "T12:00:00Z");
-  const date = `${d.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })} ${ordSup(d.getUTCDate())} ${d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}`;
-  if (hdDay.cancelled || !hdDay.slots.length) return date;
-  return `${date} &middot; ${hdDay.slots.length - hdDay.left} of ${hdDay.slots.length} marked`;
+function staffDestinations() {
+  const role = store.session()?.role;
+  if (role === "teacher") return [["register", "Register"], ["timetable", "Timetable"], ["notes", "Notes"], ["messages", "Messages"]].map(([route,label]) => ({href:joinPath(BASE,[route]),label}));
+  if (role !== "office") return [];
+  return [["registers", "Registers"], ...(officeFinanceAccount() ? [["finance", "Finance"]] : []),
+    ["activity", "Activity"], ["people", "People"], ...(!GUEST ? [["onboarding", "Onboarding"]] : []),
+    ["rooms", "Rooms"], ["notes", "Notes"]].map(([route,label]) => ({href:joinPath(BASE,[route]),label}));
 }
 function header(forceOut = false): string {
   return headerHtml({
-    logo, session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, center: forceOut ? undefined : hdCtx(),
+    logo, homeHref: GUEST ? "/explore/" : BASE, destinations: staffDestinations(), session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST,
     other: { current: store.session()?.role === "office" ? "office" : "staff", staffHref: GUEST ? guestRoleLinks.teacher : "/staff/", parentsHref: GUEST ? guestRoleLinks.parent : "/parents/", officeHref: GUEST ? guestRoleLinks.office : "/staff/?as=office", inPlace: true }, accounts: store.demoAccounts().filter((a) => a.role !== "office"), canSwitch: true,
     views: { current: store.session()?.role ?? "", options: store.views().map((v) => ({ role: v, label: v === "office" ? "Office" : v === "parent" ? "Parent" : "Teacher" })) },
     messages: !forceOut && store.session()?.role === "teacher" ? { unread: tmUnread(), active: tView === "messages", act: "ttab" } : undefined,

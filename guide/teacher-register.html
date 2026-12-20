@@ -6,58 +6,47 @@
 <title>Take a register · Colourstrings Portal guide</title>
 <meta name="description" content="How teachers mark present, late, absent, cancelled and N/A, and finish a day&#x27;s register.">
 <link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="stylesheet" href="assets/styles.css?v=2655c66ae9ce">
-<script src="assets/theme.js?v=2655c66ae9ce"></script>
+<link rel="stylesheet" href="assets/styles.css?v=6031f985463a">
+<link rel="modulepreload" href="assets/shared-navigation.js">
+<script src="assets/theme.js?v=6031f985463a"></script>
 </head>
 <body>
 <header class="topbar">
-  <button type="button" id="nav-toggle" aria-label="Open the guide menu" aria-expanded="false" aria-controls="sidebar">
-    <svg class="menu-open-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-    <svg class="menu-close-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+  <button type="button" id="nav-toggle" class="guide-icon" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="guide-menu">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
   </button>
-  <a class="brand" href="index.html"><img class="brand-light" src="assets/logo.jpg" alt="Colourstrings Music School"><img class="brand-dark" src="assets/logo-dark.png" alt="Colourstrings Music School"><span>Portal guide</span></a>
-  <input id="nav-search" type="search" placeholder="Search the guide" aria-label="Search the guide" role="combobox" aria-expanded="false" aria-controls="search-suggestions" autocomplete="off">
-<div id="search-suggestions" role="listbox" aria-label="Matching pages" hidden></div>
-  <button id="theme-toggle" aria-label="Switch to dark mode">
-    <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-    <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+  <a class="brand" href="index.html" aria-label="Portal guide home"><img class="brand-light" src="assets/logo.jpg" alt=""><img class="brand-dark" src="assets/logo-dark.png" alt=""><span>Portal guide</span></a>
+  <nav class="guide-shortcuts" aria-label="Guide navigation"><ul><li><a href="getting-started.html">Start here</a></li><li><a href="parent-home.html">Parents</a></li><li><a href="teacher-register.html" class="within" aria-current="page">Teachers</a></li><li><a href="office-dashboard.html">Office</a></li></ul></nav>
+  <button type="button" id="search-toggle" class="guide-icon" aria-label="Search" aria-haspopup="dialog" aria-expanded="false" aria-controls="guide-search">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
   </button>
 </header>
+<dialog id="guide-menu" class="guide-panel" aria-labelledby="guide-menu-title">
+  <div class="guide-panel-head"><h2 id="guide-menu-title">Menu</h2><button type="button" data-nav-close>Close</button></div>
+  <nav aria-label="Guide navigation"><ul class="guide-panel-links"><li><a href="getting-started.html">Start here</a></li><li><a href="parent-home.html">Parents</a></li><li><a href="teacher-register.html" class="within" aria-current="page">Teachers</a></li><li><a href="office-dashboard.html">Office</a></li><li><a href="https://colourstrings-portal.pages.dev/explore/">Explore the Portal</a></li></ul></nav>
+  <button type="button" id="theme-toggle" class="guide-theme">Switch to dark mode</button>
+</dialog>
+<dialog id="guide-search" class="guide-panel" aria-labelledby="guide-search-title">
+  <div class="guide-panel-head"><h2 id="guide-search-title">Search</h2><button type="button" data-nav-close>Close</button></div>
+  <input id="nav-search" type="search" placeholder="Search the guide" aria-label="Search the guide" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="search-suggestions" autocomplete="off">
+  <p id="search-status" role="status"></p>
+  <ul id="search-suggestions" role="listbox" aria-label="Matching pages" class="guide-panel-links"></ul>
+</dialog>
 <div class="shell">
-  <nav id="sidebar" aria-label="Guide sections">
-<p class="nav-group">Start here</p><ul>
-<li><a href="index.html">Welcome</a></li>
-<li><a href="getting-started.html">Getting started</a></li>
-<li><a href="not-yet-live.html">Not live yet</a></li>
-</ul>
-<p class="nav-group">For teachers</p><ul>
-<li><a href="teacher-register.html" class="current">Take a register</a></li>
+  <nav id="sidebar" aria-label="Chapter contents"><p class="nav-group">For teachers</p><ul><li><a href="teacher-register.html" class="current" aria-current="page">Take a register</a></li>
 <li><a href="teacher-notes.html">Lesson notes and emailing parents</a></li>
 <li><a href="teacher-timetable.html">Your timetable</a></li>
 <li><a href="teacher-reports.html">End-of-year reports</a></li>
 <li><a href="teacher-messages.html">Messages</a></li>
-<li><a href="teacher-invoices.html">Submit a staff invoice</a></li>
-</ul>
-<p class="nav-group">For the office</p><ul>
-<li><a href="office-dashboard.html">The office dashboard</a></li>
-<li><a href="office-registers.html">Registers overview</a></li>
-<li><a href="office-people.html">People and roles</a></li>
-<li><a href="office-onboarding.html">Onboarding and invites</a></li>
-<li><a href="office-rooms.html">Rooms</a></li>
-<li><a href="office-activity.html">Activity log</a></li>
-<li><a href="office-reports.html">Reports progress</a></li>
-<li><a href="office-finance.html">Finance: invoices and reminders</a></li>
-</ul>
-<p class="nav-group">For parents</p><ul>
-<li><a href="parent-home.html">Home and reporting an absence</a></li>
-<li><a href="parent-timetable.html">Timetable</a></li>
-<li><a href="parent-register.html">Attendance</a></li>
-<li><a href="parent-invoices.html">View invoices</a></li>
-<li><a href="parent-reports.html">Reports</a></li>
-<li><a href="parent-messages.html">Messages</a></li>
-</ul>
-  </nav>
+<li><a href="teacher-invoices.html">Submit a staff invoice</a></li></ul></nav>
   <main>
+<nav class="guide-breadcrumb" aria-label="Breadcrumb"><span>Teachers</span></nav>
+    <details class="guide-chapter"><summary>In this chapter</summary><nav aria-label="Chapter contents"><ul><li><a href="teacher-register.html" class="current" aria-current="page">Take a register</a></li>
+<li><a href="teacher-notes.html">Lesson notes and emailing parents</a></li>
+<li><a href="teacher-timetable.html">Your timetable</a></li>
+<li><a href="teacher-reports.html">End-of-year reports</a></li>
+<li><a href="teacher-messages.html">Messages</a></li>
+<li><a href="teacher-invoices.html">Submit a staff invoice</a></li></ul></nav></details>
 
 <h1>Take a register</h1>
 <p class="lede">Your register lists every lesson you teach that day, in time order. Mark each pupil as you go, or all at once.</p>
@@ -66,14 +55,14 @@
 <li>Open the portal as a teacher (choose <strong>Teacher</strong> on the <a href='https://colourstrings-portal.pages.dev/explore/'>explore page</a>) and choose <strong>Register</strong> in the menu. Today's register opens straight away.</li>
 <li>Use the date chips at the top to move between days. <strong>Earlier</strong> shows days you still need to finish; future days are marked <strong>Future</strong>.</li>
 </ol>
-<figure class="guide-shot"><div class="shot-toggle" role="group" aria-label="Screenshot view"><button type="button" data-shot-view="mobile" aria-pressed="false">Mobile</button><button type="button" data-shot-view="desktop" aria-pressed="true">Desktop</button></div><div class="shot-mobile"><img class="shot-light" src="assets/shots/current/teacher-register--mobile-light.webp" width="390" height="800" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><img class="shot-dark" src="assets/shots/current/teacher-register--mobile-dark.webp" width="390" height="800" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/teacher-register--mobile-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/teacher-register--mobile-dark.webp">Open full-size screenshot</a></p></div><div class="shot-desktop"><img class="shot-light" src="assets/shots/current/teacher-register--desktop-light.webp" width="1200" height="750" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><img class="shot-dark" src="assets/shots/current/teacher-register--desktop-dark.webp" width="1200" height="750" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/teacher-register--desktop-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/teacher-register--desktop-dark.webp">Open full-size screenshot</a></p></div></figure>
+<figure class="guide-shot"><div class="shot-toggle" role="group" aria-label="Screenshot view"><button type="button" data-shot-view="mobile" aria-pressed="false">Mobile</button><button type="button" data-shot-view="desktop" aria-pressed="true">Desktop</button></div><div class="shot-mobile"><img class="shot-light" src="assets/shots/current/teacher-register--mobile-light.webp" width="390" height="850" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><img class="shot-dark" src="assets/shots/current/teacher-register--mobile-dark.webp" width="390" height="850" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/teacher-register--mobile-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/teacher-register--mobile-dark.webp">Open full-size screenshot</a></p></div><div class="shot-desktop"><img class="shot-light" src="assets/shots/current/teacher-register--desktop-light.webp" width="1440" height="900" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><img class="shot-dark" src="assets/shots/current/teacher-register--desktop-dark.webp" width="1440" height="900" alt="A teacher&#x27;s register for Saturday 12th December, with a row per lesson" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/teacher-register--desktop-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/teacher-register--desktop-dark.webp">Open full-size screenshot</a></p></div></figure>
 <h2>Mark a pupil</h2>
 <ol class="steps">
 <li>Choose the status button on the pupil's row (it starts as <strong>Not marked</strong>).</li>
 <li>Pick a status: <strong>Present</strong>, <strong>Late</strong>, <strong>Absent</strong>, <strong>Cancelled&hellip;</strong> (the lesson is not happening) or <strong>N/A</strong>.</li>
 <li>The row updates straight away. To change a mark, choose the status button again and pick the new one.</li>
 </ol>
-<figure class="guide-shot"><div class="shot-toggle" role="group" aria-label="Screenshot view"><button type="button" data-shot-view="mobile" aria-pressed="false">Mobile</button><button type="button" data-shot-view="desktop" aria-pressed="true">Desktop</button></div><div class="shot-mobile"><img class="shot-light" src="assets/shots/current/register-status--mobile-light.webp" width="390" height="800" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><img class="shot-dark" src="assets/shots/current/register-status--mobile-dark.webp" width="390" height="800" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/register-status--mobile-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/register-status--mobile-dark.webp">Open full-size screenshot</a></p></div><div class="shot-desktop"><img class="shot-light" src="assets/shots/current/register-status--desktop-light.webp" width="1200" height="750" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><img class="shot-dark" src="assets/shots/current/register-status--desktop-dark.webp" width="1200" height="750" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/register-status--desktop-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/register-status--desktop-dark.webp">Open full-size screenshot</a></p></div></figure>
+<figure class="guide-shot"><div class="shot-toggle" role="group" aria-label="Screenshot view"><button type="button" data-shot-view="mobile" aria-pressed="false">Mobile</button><button type="button" data-shot-view="desktop" aria-pressed="true">Desktop</button></div><div class="shot-mobile"><img class="shot-light" src="assets/shots/current/register-status--mobile-light.webp" width="390" height="850" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><img class="shot-dark" src="assets/shots/current/register-status--mobile-dark.webp" width="390" height="850" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/register-status--mobile-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/register-status--mobile-dark.webp">Open full-size screenshot</a></p></div><div class="shot-desktop"><img class="shot-light" src="assets/shots/current/register-status--desktop-light.webp" width="1440" height="900" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><img class="shot-dark" src="assets/shots/current/register-status--desktop-dark.webp" width="1440" height="900" alt="The status choices for a lesson: Present, Late, Absent, Cancelled and N/A" loading="lazy"><p class="shot-full"><a class="shot-light" href="assets/shots/current/register-status--desktop-light.webp">Open full-size screenshot</a><a class="shot-dark" href="assets/shots/current/register-status--desktop-dark.webp">Open full-size screenshot</a></p></div></figure>
 <h2>Mark everyone present at once</h2>
 <ol class="steps">
 <li>Choose <strong>All present for the day</strong> at the top right.</li>
@@ -89,7 +78,7 @@
     <footer class="page-footer">Portal: <a href="https://colourstrings-portal.pages.dev/explore/">explore without signing in</a></footer>
   </main>
 </div>
-<script src="assets/search-index.js?v=2655c66ae9ce"></script>
-<script src="assets/app.js?v=2655c66ae9ce"></script>
+<script src="assets/search-index.js?v=6031f985463a"></script>
+<script type="module" src="assets/app.js?v=6031f985463a"></script>
 </body>
 </html>

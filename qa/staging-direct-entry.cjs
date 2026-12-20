@@ -18,8 +18,14 @@ const live=process.argv.includes('--live');const dist=path.resolve(process.env.P
   await goto(stage,'/explore/parents/messages');await p.locator('.hd-avatar').waitFor();await goto(stage,'/explore/parents/invoices/FAM-204');await p.getByRole('heading',{name:'Choose the Parent view to see invoices',exact:true}).waitFor();
   await goto(stage,fresh);await p.getByRole('link',{name:'Parent',exact:true}).click();await p.locator('.hd-avatar').waitFor();await goto(stage,'/explore/parents/invoices/FAM-204');await p.getByRole('heading',{name:'Autumn term tuition',exact:true}).waitFor();
   await goto(stage,fresh);await reset();await goto(stage,'/explore/finance/');await p.locator('.pr-panel').getByRole('heading',{name:'Family balances',exact:true}).waitFor();await fit();
-  if(width===1440){const nav=await p.locator('.pr-staging-sections').boundingBox(), panel=await p.locator('.pr-panel').boundingBox();a.ok(nav.x+nav.width<panel.x);await save('desktop-left-nav');}
-  else {const btn=p.getByRole('button',{name:'Menu',exact:true});const menu=await btn.boundingBox(),search=await p.getByRole('button',{name:'Search',exact:true}).boundingBox();a.ok(menu.x<search.x);if(width>=390)a.ok(Math.abs(menu.y-search.y)<4,'mobile header controls wrap');await btn.click();await p.getByRole('dialog',{name:'Family balances',exact:true}).waitFor();await save('phone-left-menu');await p.getByRole('dialog').getByRole('button',{name:'Payment exceptions',exact:true}).click();await p.locator('.pr-panel').getByRole('heading',{name:'Payment exceptions',exact:true}).waitFor();a.ok(await btn.isVisible());}
+  {const btn=p.getByRole('button',{name:'Menu',exact:true}), search=p.getByRole('button',{name:'Search',exact:true});
+   const left=await btn.boundingBox(), right=await search.boundingBox(); a.ok(left.x<right.x&&Math.abs(left.y-right.y)<4,'header controls stay in one row');
+   const shortcuts=p.locator('.portal-shortcuts');
+   a.equal(await shortcuts.isVisible(),width===1440);
+   await btn.click(); const menu=p.getByRole('dialog',{name:'Menu',exact:true}); await menu.waitFor();
+   await save(width===1440?'desktop-shared-menu':'phone-shared-menu');
+   await menu.getByRole('link',{name:'Payment exceptions',exact:true}).click();
+   await p.locator('.pr-panel').getByRole('heading',{name:'Payment exceptions',exact:true}).waitFor(); a.ok(await btn.isVisible());}
   if(width<600){
     const phoneHeight=width===320?568:744;
     await p.setViewportSize({width,height:phoneHeight});

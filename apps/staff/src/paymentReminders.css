@@ -69,7 +69,13 @@
 
 .pr-section-picker,button.finance-section-trigger{display:none}
 html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibility:hidden}
-@media(max-width:680px){button.finance-section-trigger{display:flex;flex:none;-webkit-tap-highlight-color:transparent}.pr-tabs.pr-finance-tabs{display:none}}
+@media(max-width:680px){
+  button.finance-section-trigger{display:flex;flex:none;-webkit-tap-highlight-color:transparent}
+  .pr-section-picker:has(> .finance-section-trigger){display:flex;margin-bottom:.55rem}
+  .pr-section-picker .finance-section-trigger{width:auto;min-height:44px;gap:8px;padding-inline:10px}
+  .pr-section-picker .finance-section-trigger::after{content:"Finance sections";font-size:1rem}
+  .pr-tabs.pr-finance-tabs{display:none}
+}
 
 /* Keep Finance search results easy to tap without truncating identity details. */
 .pr-shell .pr-balance-filters .sg-opt,

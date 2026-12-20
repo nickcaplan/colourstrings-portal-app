@@ -1,6 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import {applyTheme, esc, fmtDate, realToday, focusQuiet, headerHtml, installDropdowns, installMenuFocus, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
+import {applyTheme, esc, fmtDate, realToday, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installHeaderNavigation, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
 import './admissions.css';
 import guideText from './admissions-guide.md?raw';
 import assumptionText from './admissions-assumptions.md?raw';
@@ -140,7 +140,7 @@ const base='/explore/admissions/';
 const guidePage=location.pathname===`${base}guide/`;
 let menuOpen=false, menuView:'main'|'switch'|'profile'='main';
 function topHtml(){
-  return headerHtml({logo,session:{name:'Admissions',role:'admissions',userId:'',email:''},open:menuOpen,view:menuView,
+  return headerHtml({logo,homeHref:"/explore/",destinations:[{label:"Admissions",href:base}],session:{name:'Admissions',role:'admissions',userId:'',email:''},open:menuOpen,view:menuView,
     demo:false,guest:true,admissionsExample:true,guide:{href:`${base}guide/`,label:'User guide',sameTab:true}});
 }
 const top=()=>`<div id="ad-top">${topHtml()}</div>`;
@@ -374,7 +374,7 @@ root.ondrop=e=>{
   if(!column||!draggingId||!eligibleDrop(column))return;
   e.preventDefault();const id=draggingId;clearDrag();openMove(id,column.dataset.lane as Lane);
 };
-applyTheme();installMenuFocus();installDropdowns();render();
+applyTheme();installMenuFocus();installHeaderNavigation();installDropdowns();render();
 root.onclick=e=>{
   const node=e.target as Element;
   if(node.closest('#ad-top [data-act=menuclose]')){closeMenu();return;}

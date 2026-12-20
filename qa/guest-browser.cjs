@@ -109,8 +109,8 @@ const server = createServer((q, r) => {
       await p.locator(".hd-avatar").waitFor();
       const menu=p.getByRole('button',{name:'Menu',exact:true});
       if(await menu.isVisible()) await menu.click();
-      await p.getByRole('button',{name:'Registers',exact:true}).waitFor();
-      if(await p.locator('.section-panel[open]').isVisible()) await p.keyboard.press('Escape');
+      await p.locator('#portal-menu').getByRole('link',{name:'Registers',exact:true}).waitFor();
+      await p.keyboard.press('Escape'); await p.locator('#portal-menu').waitFor({state:'hidden'});
       assert.equal(await p.getByText("Onboarding", { exact: true }).count(), 0);
       await p.screenshot({path:`${shots}/${live?"live":"local"}-${w}-${dark?"dark":"light"}-office.png`});
       await p.locator(".hd-avatar").click();

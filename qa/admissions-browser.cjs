@@ -131,7 +131,16 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.locator('.ad-lane').count(),6);
    assert.equal(await page.locator('.ad-lane').evaluateAll(x=>new Set(x.map(e=>e.getBoundingClientRect().top)).size),width>=1280?1:6);
    await verifyLayout();await save('board');
-   assert.ok(await page.evaluate(()=>Math.abs(document.querySelector('#ad-top .hd-logo').getBoundingClientRect().x-document.querySelector('.ad-queue').getBoundingClientRect().x)<=4),'Admissions logo and board share the left rail');
+   const admissionsHeader=await page.locator('#ad-top').evaluate(el=>{
+    const menu=el.querySelector('[data-shared-menu]').getBoundingClientRect();
+    const glyph=el.querySelector('[data-shared-menu] svg').getBoundingClientRect();
+    const home=el.querySelector('.hd-logo').getBoundingClientRect();
+    const board=document.querySelector('.ad-queue').getBoundingClientRect();
+    return {leftAligned:Math.min(Math.abs(menu.x-board.x),Math.abs(glyph.x-board.x))<=4,menuBeforeHome:menu.right<=home.x,
+     sameRow:menu.top<home.bottom&&home.top<menu.bottom,menuTarget:menu.width>=44&&menu.height>=44};
+   });
+   assert.deepEqual(admissionsHeader,{leftAligned:true,menuBeforeHome:true,sameRow:true,menuTarget:true},
+    'Admissions Menu and board share the left rail, with branded Home beside Menu');
    const cardLink=page.locator('[data-card=ADM-101] [data-open]');
    if(compact){
     const firstCard=page.locator('[data-card=ADM-101]');
@@ -305,7 +314,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await page.reload();await heading('Admissions').waitFor();
    }
 
-   const avatar=button('Profile menu for Admissions'), menu=page.getByRole('menu',{name:'Portal view menu'});
+   const avatar=button('Switch view'), menu=page.getByRole('menu',{name:'Portal view menu'});
    const item=name=>menu.getByRole('menuitem',{name,exact:true});
    const focused=locator=>locator.evaluate(el=>el===document.activeElement);
    assert.ok((await avatar.boundingBox()).height>=44);
@@ -346,7 +355,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    }
    if(width===390&&canonical===staging){
      await avatar.click();await item('Switch view').click();await item('Office').click();
-     await button('Account menu for Office').click();await item('Switch view').click();await item('Admissions').click();await heading('Admissions').waitFor();
+     await button('Switch view').click();await item('Switch view').click();await item('Admissions').click();await heading('Admissions').waitFor();
    }
    await avatar.click();await item('User guide').click();await heading('Admissions guide').waitFor();
    await heading('Profile, guide and switch view').waitFor();

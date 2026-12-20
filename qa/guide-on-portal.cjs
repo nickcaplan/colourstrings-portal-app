@@ -88,6 +88,7 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
         await anchor.evaluate(el=>window.scrollBy(0,el.getBoundingClientRect().top-110));
         await p.screenshot({path:path.join(out,`finance-${width}-${theme}-${scale}x.png`)});
       }
+      await p.getByRole('button',{name:'Menu',exact:true}).click();
       await p.getByRole('button',{name:theme==='light'?'Switch to dark mode':'Switch to light mode'}).click();
       assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
       await p.reload();assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');

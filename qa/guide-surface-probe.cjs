@@ -11,8 +11,8 @@ const routes={
   admissions:['board','application','guide'],
 };
 const entry={teacher:'/explore/staff/?role=teacher',office:'/explore/staff/?role=office',parent:'/explore/parents/?role=parent',finance:'/explore/finance/'};
-const nav={teacher:{home:'home',day:'register',timetable:'timetable',notes:'notes'},office:{home:'home',registers:'registers',activity:'activity',people:'people',rooms:'rooms',notes:'notes'},parent:{home:'home',timetable:'timetable',register:'register',reports:'reports',invoices:'invoices'},finance:{balances:'balances',exceptions:'exceptions',reminders:'reminders',deposits:'deposits',extras:'extras',staff:'staff',bursary:'bursary'}};
-const navSelector={teacher:'.ptabs [data-tab]',office:'.ptabs [data-tab]',parent:'.ptabs [data-tab]',finance:'.pr-staging-sections [data-tab]'};
+const sharedRoutes={teacher:['register','timetable','notes','messages'],office:['registers','activity','people','rooms','notes'],
+  parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
 const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','finance/search'];
 function routeFile(root,request){
@@ -40,10 +40,13 @@ async function probe(root,hosted=false){
         const page=await ctx.newPage();
         if(entry[area]){
           await page.goto(origin+entry[area]);await page.locator('.hd-avatar').first().waitFor();
-          // Desktop and mobile markup share the same items. Read the full mobile list, including gated entries and items under More.
-          const renderedNav=await page.locator('dialog.section-panel [data-tab]').evaluateAll(es=>es.map(e=>e.getAttribute('data-tab')));
-          for(const key of renderedNav)assert.ok(nav[area][key],`New Portal navigation item without an inventory entry: ${area}/${key}`);
-          if(area==='office')availability['school-onboarding']=renderedNav.includes('onboarding');
+          // Read the canonical targets from the shared Menu, including small-screen-only entries.
+          const base=entry[area].split('?')[0];
+          const targets=await page.locator('#portal-menu nav a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+          const menu=targets.filter(target=>target.startsWith(base)).map(target=>target.slice(base.length).replace(/\/$/,''));
+          for(const target of targets)assert.ok(target==='/guide/'||target.startsWith(base),`Unexpected cross-role Menu link: ${area}/${target}`);
+          for(const target of menu)assert.ok(sharedRoutes[area].includes(target),`New Portal navigation item without an inventory entry: ${area}/${target}`);
+          if(area==='office')availability['school-onboarding']=menu.includes('onboarding');
         }
         for(const view of views){
           const id=`${area}/${view}`,url=routeFor(area,view==='pupil-page'?'people':view);
@@ -65,7 +68,7 @@ async function probe(root,hosted=false){
           if(area==='admissions')assert.ok(await page.locator({board:'.ad-board',application:'.ad-detail',guide:'.ad-guide'}[view]).isVisible(),id);
           await page.evaluate(()=>document.fonts.ready);
           if(id==='admissions/guide')inApp['/explore/admissions/guide/']=await page.locator('.ad-guide').first().evaluate(e=>e.outerHTML);
-          const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.ptabs button,main nav a,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
+          const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));

@@ -30,7 +30,7 @@ export function installNav(): void {
     const trigger = document.querySelector<HTMLElement>(".section-nav > .section-trigger");
     const head = document.querySelector<HTMLElement>(".cms-head");
     const right = head?.querySelector(".hd-right");
-    if (!trigger || !head || !right) return;
+    if (!trigger || !head || !right || head.classList.contains("portal-shared-head")) return;
     head.prepend(trigger);
     head.classList.add("has-section-nav");
     head.classList.toggle("has-section-nav-many", right.querySelectorAll("button").length >= 5);

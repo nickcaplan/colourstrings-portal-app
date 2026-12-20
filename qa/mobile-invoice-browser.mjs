@@ -36,8 +36,9 @@ try{
   const fit=()=>f.evaluate(el=>document.documentElement.scrollWidth<=innerWidth&&el.scrollWidth<=el.clientWidth);
   const login=async name=>{await q('[name=email]').fill(`${name}@example.co.uk`);await q('[name=password]').fill('demo');await q('form button[type=submit]').click();await p.locator('section .pagetitle').getByText('Invoices',{exact:true}).waitFor();};
   const shot=async n=>{if(shots) await p.screenshot({path:join(shots,`${n}-${width}-${dark?'dark':'light'}${large?'-200':''}.png`),fullPage:true});};
-  if(guest){await p.goto(browserOrigin+'/explore/');await p.getByRole('link',{name:'Parent',exact:true}).click();await p.locator('.hd-avatar').waitFor();const menu=p.getByRole('button',{name:'Menu',exact:true});if(await menu.isVisible()){await menu.click();await p.locator('.section-panel[open]').getByRole('button',{name:'Invoices',exact:true}).click();}else await p.getByRole('button',{name:'Invoices',exact:true}).click();}else {await p.goto(browserOrigin+'/parents/invoices');await login('parent');}
+  if(guest){await p.goto(browserOrigin+'/explore/');await p.getByRole('link',{name:'Parent',exact:true}).click();await p.locator('.hd-avatar').waitFor();const menu=p.getByRole('button',{name:'Menu',exact:true});if(await menu.isVisible()){await menu.click();await p.locator('#portal-menu[open]').getByRole('link',{name:'Invoices',exact:true}).click();}else await p.getByRole('button',{name:'Invoices',exact:true}).click();}else {await p.goto(browserOrigin+'/parents/invoices');await login('parent');}
   const due=f.locator('[data-id="FAM-204"]'), paid=f.locator('[data-id="FAM-117"]');
+  await due.waitFor(); // Shared Menu follows an actual link; wait for its destination to render.
   assert.deepEqual(await f.locator('.invoice-row').evaluateAll(es=>es.map(e=>e.dataset.id)),guest?['FAM-204','FAM-412','FAM-117']:['FAM-204','FAM-117']);await scale();assert.ok(await fit());await shot('list');
   if(width>=600){await due.focus();await p.keyboard.press('Enter');}else await due.tap();
   await f.getByRole('heading',{name:'Autumn term tuition',exact:true}).waitFor();assert.match(await q('.invoice-amount').innerText(),/£162.00\s+due now/);

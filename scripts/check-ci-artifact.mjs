@@ -24,13 +24,12 @@ const origin=`http://127.0.0.1:${server.address().port}`;
 
 const exactButton = (page, name) => page.getByRole('button', {name, exact:true});
 async function openSection(page,name) {
+ if (name==='Home') { await page.getByRole('link',{name:'Colourstrings Music School, Home'}).click(); return; }
  const trigger=exactButton(page,'Menu');
- if (await trigger.isVisible()) {
-  await trigger.click();
-  const dialog=page.locator('.section-panel[open]');
-  await dialog.getByRole('button',{name,exact:true}).click();
-  await dialog.waitFor({state:'hidden'});
- } else await exactButton(page,name).first().click();
+ await trigger.click();
+ const dialog=page.locator('#portal-menu[open]');
+ await dialog.getByRole('link',{name,exact:true}).click();
+ await dialog.waitFor({state:'hidden'});
 }
 
 async function openFinanceSection(page,name) {
@@ -250,23 +249,20 @@ try {
   await f.getByRole('heading',{name:'Finance',exact:true,level:1}).waitFor();
   if(scale>1)await f.evaluate(n=>{document.documentElement.style.fontSize=`${n*100}%`;},scale);
   const menu=exactButton(f,'Menu');
-  if(await menu.isVisible()) {
-   const financeSections=f.locator('.hd-right #pr-section-trigger[data-icon=sections]');
-   await financeSections.waitFor();
-   assert.equal(await financeSections.locator('svg rect').count(),4);
-   assert.equal(await menu.locator('svg rect').count(),0);
-   await menu.press('Enter');
-   const dialog=f.locator('.section-panel[open]');
-   await dialog.getByRole('button',{name:'Notes',exact:true}).waitFor();
-   assert.ok(await dialog.locator('[data-section-choice]').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.querySelector('.tl').scrollWidth<=b.clientWidth&&b.getBoundingClientRect().right<=innerWidth)));
-   await f.keyboard.press('Escape');
-   await dialog.waitFor({state:'hidden'});
-   assert.ok(await menu.evaluate(el=>document.activeElement===el));
-  } else {
-   await f.locator('.office-compact').getByRole('button',{name:'Finance',exact:true}).waitFor();
-   const usableTabWidths=await f.locator('.office-compact > button').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.querySelector('.tl').scrollWidth<=b.clientWidth&&b.getBoundingClientRect().right<=innerWidth));
-   assert.equal(usableTabWidths,true);
-  }
+  await menu.waitFor();
+  assert.equal(await menu.locator('svg rect').count(),0);
+  const financeSections=f.locator('main .pr-section-picker #pr-section-trigger[data-icon=sections]');
+  assert.equal(await financeSections.isVisible(),width<=680);
+  assert.equal(await f.locator('.cms-head #pr-section-trigger').count(),0);
+  if(width<=680)assert.equal(await financeSections.locator('svg rect').count(),4);
+  else await exactButton(f,'Payment exceptions').waitFor();
+  await menu.press('Enter');
+  const dialog=f.locator('#portal-menu[open]');
+  await dialog.getByRole('link',{name:'Notes',exact:true}).waitFor();
+  assert.ok(await dialog.locator('nav a').evaluateAll(items=>items.every(b=>b.offsetHeight>=44&&b.scrollWidth<=b.clientWidth&&b.getBoundingClientRect().right<=innerWidth)));
+  await f.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await menu.evaluate(el=>document.activeElement===el));
   const noOverflow=async()=>{const sizes=await f.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);assert.ok(sizes[0]<=sizes[1],`${width}px: ${sizes.join(' > ')}`);};
   await noOverflow();await snap('finance-balances');
   await f.locator('#pr-ar-filter').selectOption('due');
@@ -367,7 +363,16 @@ try {
   await tc.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():(errors.push('non-loopback tour request'),route.abort()));
   const t=await tc.newPage(); t.on('pageerror',e=>errors.push(e.message)); t.setDefaultTimeout(7000);
   const capture = async name => { const path=process.env.PORTAL_SEARCH_SHOTS;if(path){await mkdir(path,{recursive:true});await t.screenshot({path:`${path}/${name}-${width}-${theme}.png`});} };
-  const checkHeader=async()=>{const bad=await t.locator('.cms-head.has-search').evaluate(h=>{const buttons=[...h.querySelectorAll('.hd-right > button')].filter(x=>x.getClientRects().length);const labels=buttons.map(x=>x.getAttribute('aria-label'));const bounds=buttons.map(x=>x.getBoundingClientRect());const order=labels[0]==='Search'&&(innerWidth>=700||h.firstElementChild?.getAttribute('aria-label')==='Menu');return !order||bounds.some(b=>b.width<40||b.height<40||b.left<0||b.right>innerWidth);});assert.equal(bad,false,`header controls at ${width}px`);};
+  const checkHeader=async()=>{
+    const result=await t.locator('.cms-head.has-search').evaluate(h=>{
+      const menu=h.querySelector('[data-shared-menu]'),home=h.querySelector('.hd-logo');
+      const right=h.querySelector('.hd-right'),search=right.querySelector('[data-act=search]'),account=right.querySelector('[data-act=menu]');
+      const rects=[...h.querySelectorAll('button,a')].filter(x=>x.checkVisibility({visibilityProperty:true})).map(x=>x.getBoundingClientRect());
+      return {order:h.firstElementChild===menu&&menu.nextElementSibling===home&&search.nextElementSibling===account&&right.lastElementChild===account,
+       bounds:rects.every(r=>r.width>=44&&r.height>=44&&r.left>=0&&r.right<=innerWidth)};
+    });
+    assert.deepEqual(result,{order:true,bounds:true},`header controls at ${width}px`);
+  };
   const tsign=async alias=>{await t.locator('[name=email]').fill(alias === "teacher-fixture" ? "teacher-fixture@example.test" : `${alias}@example.co.uk`);await t.locator('input[type=password]').fill('demo');await t.locator('form button[type=submit]').click();await t.locator('.hd-avatar').waitFor();};
   const settle=()=>t.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const bounds=()=>t.evaluate(()=>{const c=document.querySelector('.tour-card');if(!c)return 'no card';const r=c.getBoundingClientRect();
@@ -479,8 +484,12 @@ try {
   await openSection(t,'Register');
   await t.locator('.gcard-head').first().click();
   const themeBefore=await t.evaluate(()=>document.documentElement.dataset.theme??'');
-  await t.locator('[data-act=theme]').click();
+  const topTheme=t.locator('.hd-right [data-act=theme]');
+  const themeInAccount=!(await topTheme.isVisible());
+  if(themeInAccount)await t.locator('.hd-avatar').click();
+  await (themeInAccount?t.locator('.hd-menu [data-act=theme]'):topTheme).click();
   assert.equal(await t.evaluate(()=>document.documentElement.dataset.theme??''),themeBefore,'theme paused during tour');
+  if(themeInAccount){await t.locator('.hd-menu [data-act=theme]').press('Escape');await t.locator('.hd-menu').waitFor({state:'hidden'});}
   await t.locator('.reglist [data-act=status]').first().click();
   assert.equal(await t.locator('.sheet').count(),0,'register marking paused during tour');
   assert.equal(await t.locator('.tour-note').isVisible(),true);

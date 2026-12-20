@@ -2,7 +2,7 @@ import { toggleHeaderTheme } from "@cms/core";
 import { stagingDirectEntry } from "@cms/core";
 import "@cms/core/styles.css";
 import logo from "@cms/core/logo.jpg";
-import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, config } from "@cms/core";
+import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, config } from "@cms/core";
 
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
 const guestChoice = GUEST ? new URLSearchParams(location.search).get("role") : null;
@@ -16,7 +16,7 @@ const SHOW_SWITCH = (import.meta.env.MODE === "demo" || GUEST);
 const root = document.getElementById("app")!;
 applyTheme();
 installDropdowns();
-installNav();
+installNav(); installHeaderNavigation();
 installScrollLock();
 installMenuFocus(); installStripCentre();
 let sheetOpen = false;
@@ -67,6 +67,7 @@ function syncUrl() {
   const want = joinPath(BASE, parentSegs({ tab, profile: profileOpen, teacherId, invoiceId })) + (kidFilter ? "?kid=" + encodeURIComponent(kidFilter) : "");
   if (want !== location.pathname + location.search) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(null, "", want); }
   urlApplied = false;
+  syncHeaderLocation();
 }
 let regTerm = "aut26";
 let notesPage = false, notesKid = "";
@@ -180,11 +181,7 @@ function registerView(vs: RegisterView[]): string {
   }).join("") + "</div>";
 }
 /** Wide-screen header context: the current lesson day. */
-function hdCtx(): string | undefined {
-  if (!store.session()) return undefined;
-  const d = new Date(config.demoDate + "T12:00:00Z");
-  return `${d.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })} ${ordSup(d.getUTCDate())} ${d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" })}`;
-}
+
 function parentTourSteps(): TourStep[] {
   return [
     { title: "Take a tour", body: "A quick look at what you can do here. Nothing you press on the tour sends a message or changes a record. Skip it any time and come back from your menu." },
@@ -202,9 +199,15 @@ function beginParentTour(): void {
 }
 /** /parents/?tour opens Take a tour once signed in. */
 const wantTour = new URLSearchParams(location.search).has("tour");
+function parentDestinations() {
+  return [["timetable", "Timetable"], ["register", "Register"],
+    ...(pReports.length ? [["reports", "Reports"]] : []),
+    ...(sampleBilling && maySeeGuestInvoices() ? [["invoices", "Invoices"]] : []), ["messages", "Messages"]]
+    .map(([route,label]) => ({href:joinPath(BASE,[route]),label}));
+}
 function header(forceOut = false): string {
   return headerHtml({ messages: forceOut ? undefined : { unread: msgUnread(), active: tab === "messages", act: "tab" }, tour: !forceOut && !!store.session(), search: !forceOut,
-    guide: { href: "/guide/", label: "User guide", note: "Covers the current Portal" }, logo, session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, center: forceOut ? undefined : hdCtx(), other: { current: "parents", staffHref: GUEST ? guestRoleLinks.teacher : "/staff/", parentsHref: GUEST ? guestRoleLinks.parent : "/parents/", officeHref: GUEST ? guestRoleLinks.office : "/staff/?as=office" }, views: { current: "parent", options: store.views().map((v) => ({ role: v, label: v === "office" ? "Office" : v === "parent" ? "Parent" : "Teacher" })) } });
+    homeHref: GUEST ? "/explore/" : BASE, destinations: parentDestinations(), guide: { href: "/guide/", label: "User guide", note: "Covers the current Portal" }, logo, session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, other: { current: "parents", staffHref: GUEST ? guestRoleLinks.teacher : "/staff/", parentsHref: GUEST ? guestRoleLinks.parent : "/parents/", officeHref: GUEST ? guestRoleLinks.office : "/staff/?as=office" }, views: { current: "parent", options: store.views().map((v) => ({ role: v, label: v === "office" ? "Office" : v === "parent" ? "Parent" : "Teacher" })) } });
 }
 function signIn(): string {
   return `<div class="wrap"><div class="content"><div class="signin-card"><div class="card">

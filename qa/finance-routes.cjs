@@ -6,7 +6,7 @@ let f=path.resolve(dist,'.'+(pn.endsWith('/')?pn+'index.html':pn));if(!f.startsW
 // Default page is Family balances
 await p.goto(stage+'/explore/finance/');await p.locator('#pr-ar-heading').waitFor();
 // Tab switch changes the URL
-if(width<700){await p.locator('[data-nav=sections]').click();await p.locator('dialog [data-act=finance-section][data-tab=reminders]').click();}else{await p.locator('.section-nav [data-act=finance-section][data-tab=reminders]').first().click();}await p.locator('#pr-reminder').waitFor();
+await p.getByRole('button',{name:'Menu',exact:true}).click();await p.locator('#portal-menu').getByRole('link',{name:'Payment reminders',exact:true}).click();await p.locator('#pr-reminder').waitFor();
 a.equal(new URL(p.url()).pathname,'/explore/finance/reminders/','tab switch updates URL');
 // Back returns to balances
 await p.goBack();await p.locator('#pr-ar-heading').waitFor();a.equal(new URL(p.url()).pathname,'/explore/finance/','back returns to balances');

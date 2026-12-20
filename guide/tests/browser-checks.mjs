@@ -55,96 +55,43 @@ try {
   const page = await ctx.newPage();
   await page.goto(baseURL, { waitUntil: "load" });
 
-  // Simulate a taller header on a phone (including a change while the menu is open).
-  const headerClear = () => page.evaluate(() => {
-    const header = document.querySelector('.topbar').getBoundingClientRect();
-    const nav = document.querySelector('#sidebar').getBoundingClientRect();
-    const first = document.querySelector('#sidebar a').getBoundingClientRect();
-    return nav.top >= header.bottom && first.top >= header.bottom && first.bottom <= nav.bottom;
-  });
-  await page.addStyleTag({ content: '.topbar { padding-block: 33px !important; }' });
-  await page.tap("#nav-toggle");
-  await page.waitForTimeout(200);
-  check("first menu item fully clears a taller header", await headerClear());
-  await page.addStyleTag({ content: '.topbar { padding-block: 39px !important; }' });
-  await page.waitForTimeout(100);
-  check("menu follows a header that grows while open", await headerClear());
-  check("menu opens on tap", await page.$eval("#sidebar", el => el.classList.contains("open") && getComputedStyle(el).display !== "none"));
-  check("page behind is scroll-locked while open", await page.$eval("body", el => getComputedStyle(el).overflow === "hidden"));
-
-  const before = await page.$eval("#sidebar", el => el.scrollTop);
-  await touchSwipe(page, 200, 700, 150);
-  await page.waitForTimeout(250);
-  const after = await page.$eval("#sidebar", el => el.scrollTop);
-  check("menu scrolls with a real touch swipe", after > before + 100, `scrollTop ${before} -> ${after}`);
-
-  // swipe again if needed, then the last Parents link must be reachable and tappable
-  const last = page.locator('#sidebar a', { hasText: "Messages" }).last();
-  const lastInPanel = () => last.evaluate(el => {
-    const r = el.getBoundingClientRect(), panel = el.closest('nav').getBoundingClientRect();
-    return r.top >= panel.top && r.bottom <= panel.bottom && r.bottom <= innerHeight;
-  });
-  if (!(await lastInPanel())) { await touchSwipe(page, 200, 700, 150); await page.waitForTimeout(250); }
-  check("last menu item wholly visible after swiping", await lastInPanel(), await last.textContent());
-  const closeMenu = page.getByRole('button', {name: 'Close the guide menu'});
-  check("drawn X stays visible after swiping", await closeMenu.locator('.menu-close-icon').isVisible() && !(await closeMenu.locator('.menu-open-icon').isVisible()));
-  await closeMenu.tap();
-  check("tap on X closes the scrolled menu and releases page scroll", !(await page.locator('#sidebar').isVisible()) && await page.locator('body').evaluate(el => !el.classList.contains('nav-open')));
-  await page.getByRole('button', {name: 'Open the guide menu'}).tap();
-  check("reopening returns to the first item", await last.evaluate(el => el.closest('nav').scrollTop === 0) && await headerClear());
-  await touchSwipe(page, 200, 700, 150);
-  await page.waitForTimeout(250);
-  await last.tap();
-  await page.waitForTimeout(400);
-  check("tapping a menu page navigates", page.url().includes("parent-messages.html"), page.url());
-  check("menu closed after navigating", await page.$eval("#sidebar", el => !el.classList.contains("open")));
-
-  await page.tap("#nav-toggle");
-  await page.waitForTimeout(150);
-  const reopened = await page.$eval("#sidebar", el => el.classList.contains("open"));
-  await page.tap("#nav-toggle");
-  await page.waitForTimeout(150);
-  const closed = await page.$eval("#sidebar", el => !el.classList.contains("open"));
-  check("menu reopens and closes", reopened && closed);
-
-  // --- 2. Theme toggle on phone: drawn icons, both modes, persistence
-  const moonVisible = () => page.$eval("#theme-toggle .icon-moon", el => getComputedStyle(el).display !== "none");
-  const sunVisible = () => page.$eval("#theme-toggle .icon-sun", el => getComputedStyle(el).display !== "none");
-  check("light mode shows the moon icon", await moonVisible() && !(await sunVisible()));
-  check("no character fallback in the button", (await page.$eval("#theme-toggle", el => el.textContent.trim())) === "");
-  await page.tap("#theme-toggle");
-  await page.waitForTimeout(150);
-  check("tap switches to dark with the sun icon", (await page.$eval("html", el => el.getAttribute("data-theme"))) === "dark" && await sunVisible() && !(await moonVisible()));
-  await page.reload({ waitUntil: "load" });
-  check("theme persists across reload", (await page.$eval("html", el => el.getAttribute("data-theme"))) === "dark");
-  // --- 3b. Search suggestions as you type (keyboard on the same phone profile)
-  await page.goto(baseURL, { waitUntil: "load" });
-  await page.click("#nav-search");
-  await page.locator("#nav-search").pressSequentially("absen", { delay: 20 });
-  await page.waitForTimeout(200);
-  check("suggestions appear as you type", await page.$eval("#search-suggestions", el => !el.hidden && el.querySelectorAll(".suggestion").length > 0));
-  const firstSug = await page.$eval("#search-suggestions .suggestion .sug-title", el => el.textContent);
-  check("best suggestion matches the query", /absence/i.test(firstSug), firstSug);
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
-  await page.waitForTimeout(400);
-  check("keyboard Enter opens the highlighted suggestion", page.url().includes("parent-home.html"), page.url());
-  await page.click("#nav-search");
-  await page.locator("#nav-search").pressSequentially("regis", { delay: 20 });
-  await page.waitForTimeout(200);
-  const sugCount = await page.$eval("#search-suggestions", el => el.querySelectorAll(".suggestion").length);
-  check("register query offers several pages", sugCount >= 2, sugCount + " suggestions");
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(100);
-  check("Escape closes the suggestions", await page.$eval("#search-suggestions", el => el.hidden));
-
-  // touch tap on a suggestion
-  await page.click("#nav-search");
-  await page.locator("#nav-search").pressSequentially("room", { delay: 20 });
-  await page.waitForTimeout(200);
-  await page.tap("#search-suggestions .suggestion >> nth=0");
-  await page.waitForTimeout(400);
-  check("tapping a suggestion navigates", /office-rooms|teacher-timetable|parent-timetable/.test(page.url()), page.url());
+  const menu = page.getByRole('dialog',{name:'Menu'}), search = page.getByRole('dialog',{name:'Search'});
+  const openMenu = () => page.tap('#nav-toggle');
+  const openSearch = () => page.tap('#search-toggle');
+  await openMenu();
+  check('phone has a full-height modal menu', await menu.evaluate(el=>el.matches(':modal')&&el.offsetHeight===innerHeight));
+  check('page behind is scroll-locked while open', await page.locator('html').evaluate(el=>getComputedStyle(el).overflow==='hidden'));
+  await menu.getByRole('link',{name:'Parents',exact:true}).tap();
+  await page.waitForURL('**/parent-home.html');
+  check('phone link focuses the destination heading', await page.locator('main h1').evaluate(el=>el===document.activeElement));
+  await page.goBack();
+  check('Back returns to content rather than reopening Menu', !await menu.isVisible());
+  await openMenu();
+  await menu.getByRole('button',{name:'Close'}).tap();
+  await menu.waitFor({state:'hidden'});
+  check('explicit Close returns focus', await page.locator('#nav-toggle').evaluate(el=>el===document.activeElement));
+  await openMenu();
+  await page.tap('#theme-toggle');
+  check('tap switches to dark', (await page.locator('html').getAttribute('data-theme'))==='dark');
+  await page.reload({waitUntil:'load'});
+  check('theme persists across reload', (await page.locator('html').getAttribute('data-theme'))==='dark');
+  await openSearch();
+  const query = page.locator('#nav-search');
+  check('phone Search initially focuses the field and suggests pages', await query.evaluate(el=>el===document.activeElement) && await search.getByRole('option').count()===4);
+  await query.pressSequentially('absen',{delay:20});
+  const firstSug = await search.getByRole('option').first().locator('.sug-title').textContent();
+  check('best suggestion matches the query', /absence/i.test(firstSug), firstSug);
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  await page.waitForURL('**/parent-home.html');
+  check('keyboard Enter opens the highlighted suggestion', !await search.isVisible());
+  await openSearch(); await query.fill('regis');
+  check('register query offers several pages', await search.getByRole('option').count()>=2);
+  await page.keyboard.press('Escape'); await search.waitFor({state:'hidden'});
+  check('Escape closes Search and restores focus', await page.locator('#search-toggle').evaluate(el=>el===document.activeElement));
+  await openSearch(); await query.fill('room');
+  await search.getByRole('option').first().tap();
+  await page.waitForURL(/office-rooms|teacher-timetable|parent-timetable/);
+  check('tapping a suggestion navigates', !await search.isVisible());
 
   // --- 3c. Guide readers must follow the same public build these steps describe.
   const publicChooser = "https://colourstrings-portal.pages.dev/explore/";
@@ -172,7 +119,8 @@ try {
   await page.reload({ waitUntil: "load" });
   const brandIs = (view, mode) => view.locator(`.brand-${mode}`).evaluate((el, mode) => el.complete && el.naturalWidth > 0 && el.getBoundingClientRect().width > 0 && el.parentElement.querySelector(`.brand-${mode === "dark" ? "light" : "dark"}`).getBoundingClientRect().width === 0, mode);
   check("mobile shows the dark logo after reload", await brandIs(page, "dark"));
-  await page.tap("#theme-toggle");
+  await openMenu(); await page.tap("#theme-toggle");
+  await menu.getByRole('button',{name:'Close'}).tap(); await menu.waitFor({state:'hidden'});
   check("mobile switches back to the light logo", await brandIs(page, "light"));
   await page.goto(new URL('teacher-register.html', baseURL).href);
   const figure = page.locator('.guide-shot').first();
@@ -186,13 +134,14 @@ try {
   check("phone can switch to the desktop screenshot", await activeImage(figure.locator('.shot-desktop'), 'desktop-light') && !(await figure.locator('.shot-mobile').isVisible()));
   await figure.locator('[data-shot-view="mobile"]').tap();
   check("phone can switch back to the mobile screenshot", await activeImage(figure.locator('.shot-mobile'), 'mobile-light'));
-  await page.tap('#theme-toggle');
+  await openMenu(); await page.tap('#theme-toggle');
+  await menu.getByRole('button',{name:'Close'}).tap(); await menu.waitFor({state:'hidden'});
   check("theme switch picks the dark phone capture", await activeImage(figure.locator('.shot-mobile'), 'mobile-dark'));
   await figure.locator('[data-shot-view="desktop"]').tap();
   check("theme switch picks the dark desktop capture", await activeImage(figure.locator('.shot-desktop'), 'desktop-dark'));
   await page.goto(new URL('getting-started.html', baseURL).href);
   const chooser = page.locator('.guide-shot').filter({ has: page.getByAltText(/Explore Colourstrings/) });
-  check("Getting started shows the chooser and separate account-menu figure", await chooser.count() === 1 && await page.locator('.guide-shot').filter({ has: page.getByAltText(/account menu showing/) }).count() === 1);
+  check("Getting started shows the chooser and separate account-menu figure", await chooser.count() === 1 && await page.locator('.guide-shot').filter({ has: page.getByAltText(/Switch view panel showing/) }).count() === 1);
   check("chooser guide lists all five roles", (await page.locator('main .steps').first().innerText()).includes('Teacher, Office, Finance, Parent or Admissions'));
   check("chooser mobile image decodes", await activeImage(chooser.locator('.shot-mobile'), 'mobile-dark'));
   await chooser.locator('[data-shot-view="desktop"]').tap();
@@ -226,15 +175,14 @@ try {
   const ctxDesk = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
   const pk = await ctxDesk.newPage();
   await pk.goto(baseURL, { waitUntil: "load" });
-  check("desktop shows the sidebar without the hamburger",
-    (await pk.$eval("#nav-toggle", el => getComputedStyle(el).display === "none")) &&
-    (await pk.$eval("#sidebar", el => getComputedStyle(el).display !== "none")));
-  await pk.fill("#nav-search", "absence");
-  await pk.waitForTimeout(150);
-  const hits = await pk.$$eval("#sidebar a", as => as.filter(a => getComputedStyle(a).display !== "none" && a.closest("li").offsetParent !== null).length);
-  check("search filters the menu", hits > 0 && hits < 6, `${hits} visible entries`);
-  check("desktop loads the light logo", await brandIs(pk, "light"));
-  await pk.click("#theme-toggle");
+  check('desktop shows chapter contents and the Menu', await pk.locator('#sidebar').isVisible() && await pk.locator('#nav-toggle').isVisible());
+  await pk.click('#search-toggle');
+  await pk.fill('#nav-search','absence');
+  check('desktop Search finds matching pages without editing the local chapter list', await pk.getByRole('option').count()>0 && await pk.locator('#sidebar a').count()===2);
+  await pk.keyboard.press('Escape');
+  check('desktop loads the light logo',await brandIs(pk,'light'));
+  await pk.click('#nav-toggle'); await pk.click('#theme-toggle');
+  await pk.getByRole('dialog',{name:'Menu'}).getByRole('button',{name:'Close'}).click();
   await pk.reload({ waitUntil: "load" });
   check("desktop shows the dark logo after reload", await brandIs(pk, "dark"));
   await pk.goto(new URL('teacher-register.html', baseURL).href);

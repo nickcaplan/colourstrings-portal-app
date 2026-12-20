@@ -1,4 +1,4 @@
-import { focusQuiet, navHtml, type HeaderSearchItem } from '@cms/core';
+import { focusQuiet, type HeaderSearchItem } from '@cms/core';
 import { Receivables } from './receivables';
 import { PaymentReminders } from './paymentReminders';
 import { Deposits } from './deposits';
@@ -52,9 +52,7 @@ export class OfficeFinance {
       if (stagingLayout) {
         const main = container.querySelector('main')!;
         main.querySelector('.pr-section-picker')!.remove();
-        const previousNav = main.querySelector('.pr-finance-tabs')!;
-        previousNav.outerHTML = `<div class="pr-workspace">${navHtml(views.map(([key,label]) => ({key,label,act:'finance-section'})), this.view, 'ptabs pr-staging-sections', 'Finance views')}<div class="pr-panel"></div></div>`;
-        main.querySelector(':scope > .pr-panel')!.remove();
+        main.querySelector('.pr-finance-tabs')!.remove();
       }
       const target = container.querySelector<HTMLElement>('.pr-panel')!;
       for (const button of Array.from(container.querySelectorAll<HTMLButtonElement>('[data-finance-view]'))) button.onclick = () => {
@@ -64,15 +62,6 @@ export class OfficeFinance {
         paint();
         navigate?.(next);
         focusQuiet(container.querySelector<HTMLElement>(`[data-finance-view="${next}"]`));
-      };
-      for (const button of Array.from(container.querySelectorAll<HTMLButtonElement>('[data-act=finance-section]'))) button.onclick = () => {
-        const next = views.find(([id]) => id === button.dataset.tab)?.[0];
-        if (!allowed() || !next) return;
-        this.view = next;
-        container.closest('.wrap')?.parentElement?.querySelector('.cms-head > .section-trigger')?.remove();
-        paint();
-        navigate?.(next);
-        focusCurrent();
       };
       const select = container.querySelector<HTMLSelectElement>('#pr-section');
       if (select) select.onchange = event => {
@@ -92,7 +81,6 @@ export class OfficeFinance {
         if (!allowed()) return;
         this.reminders.selectInvoice(id);
         this.view = 'reminders';
-        if (stagingLayout) container.closest('.wrap')?.parentElement?.querySelector('.cms-head > .section-trigger')?.remove();
         paint();
         navigate?.('reminders');
         focusQuiet(container.querySelector<HTMLElement>('#pr-reminder'));

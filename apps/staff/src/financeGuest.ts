@@ -1,6 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installNav, installScrollLock, MockStore, rememberGuestRole, stagingDirectEntry, toggleHeaderSearch, toggleHeaderTheme } from '@cms/core';
+import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installHeaderNavigation, syncHeaderLocation, installNav, installScrollLock, MockStore, rememberGuestRole, stagingDirectEntry, toggleHeaderSearch, toggleHeaderTheme } from '@cms/core';
 import { installFinancePdfPreview } from './financePdfPreview';
 import { FinanceMessages } from './financeMessages';
 import { OfficeFinance } from './officeFinance';
@@ -19,6 +19,7 @@ if (url.searchParams.get('role') === 'finance') {
 }
 applyTheme();
 installMenuFocus();
+installHeaderNavigation();
 installDropdowns();
 installScrollLock();
 if (direct) { installNav(); installFinancePdfPreview(root); }
@@ -28,20 +29,23 @@ const viewFromPath = () => location.pathname.match(/^\/explore\/finance\/([a-z]+
 const pathForView = (view: string) => view === 'balances' ? '/explore/finance/' : `/explore/finance/${view}/`;
 const navigateToView = (view: string) => {
   if (location.pathname !== pathForView(view)) history.pushState(null, '', pathForView(view));
+  syncHeaderLocation();
 };
 function topHtml() {
   const account = currentAccount();
-  return headerHtml({ logo, session: account ? { userId: account, name: 'Finance', role: 'finance', email: '' } : null,
+  return headerHtml({ logo, homeHref:'/explore/', destinations: [
+    {label:'Finance',href:pathForView('balances')}, {label:'Extras invoices',href:pathForView('extras')},
+    {label:'Staff invoices',href:pathForView('staff')}, {label:'Bursary report',href:pathForView('bursary')},
+    {label:'Payment exceptions',href:pathForView('exceptions')}, {label:'Payment reminders',href:pathForView('reminders')},
+    {label:'Deposits',href:pathForView('deposits')},
+  ], session: account ? { userId: account, name: 'Finance', role: 'finance', email: '' } : null,
     open: menuOpen && !!account, view: menuView, demo: false, guest: true, search: direct,
     messages: inbox ? {unread:inbox.unread,active:messagesOpen,act:'finance-messages'} : undefined,
     notices: inbox ? {items:inbox.notices,open:bellOpen,showLog:false} : undefined });
 }
 function updateHeader() {
   const top = root.querySelector<HTMLElement>('#finance-top');
-  const section = top?.querySelector('.section-trigger');
   if (top) top.innerHTML = topHtml();
-  if (section) top?.querySelector('.cms-head')?.prepend(section);
-  if (section) top?.querySelector('.cms-head')?.classList.add('has-section-nav');
 }
 function render() {
   const account = currentAccount();
