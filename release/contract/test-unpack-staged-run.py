@@ -26,7 +26,7 @@ def wrap(directory, archive, proof=None, extras=False):
 class ReviewExtraction(unittest.TestCase):
     def test_negative_and_review_archive(self):
         for body, valid in [(None, True), ('deploy/../outside', False), ('deploy/explore/portal-runtime.json', False),
-                            ('deploy/explore/_routes.json', False), ('deploy/guide/portal-runtime.json', False), ('deploy/guide/_worker.js', False), ('deploy/explore/item.js', False)]:
+                            ('deploy/explore/_routes.json', False), ('deploy/guide/portal-runtime.json', False), ('deploy/guide/_worker.js', False), ('deploy/explore/item.js', False), ('deploy/favicon.ico', True), ('deploy/not-the-favicon.ico', False)]:
             with self.subTest(body=body), tempfile.TemporaryDirectory() as scratch:
                 directory = Path(scratch)
                 stream = io.BytesIO()
@@ -43,7 +43,7 @@ class ReviewExtraction(unittest.TestCase):
                         item = tarfile.TarInfo(body)
                         item.type = tarfile.SYMTYPE if body.endswith('item.js') else tarfile.REGTYPE
                         item.linkname = 'outside'
-                        archive.addfile(item)
+                        archive.addfile(item, io.BytesIO() if item.isfile() else None)
                 wrap(directory, stream.getvalue())
                 if valid:
                     parser.unpack(directory)

@@ -300,7 +300,7 @@ try{
         const scroll=window[method];
         window[method]=function(...args){window.chapterProbe.windowScroll++;return scroll.apply(window,args);};
       }
-      window.addEventListener('wheel',e=>{if(e.isTrusted&&e.deltaY!==0)window.chapterProbe.wheel++;},{passive:true});
+      window.addEventListener('wheel',e=>{if(e.isTrusted&&e.deltaY!==0&&e.target.closest?.('main'))window.chapterProbe.wheel++;},{passive:true});
     });
     const settled=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     await pinned();
@@ -329,29 +329,27 @@ try{
     await page.setViewportSize({width:1000,height:850});
     await page.reload();await pinned();await settled();
     await observeChapterInputs();
-    const wheelStart=await page.evaluate(()=>{
-      const heading=document.querySelector('#family-balances').getBoundingClientRect();
-      const x=heading.left+heading.width/2, y=heading.top+heading.height/2;
+    const wheelTarget=await page.evaluate(()=>{
+      // Move the fixture away from the pinned heading without sending any
+      // opt-out input. Headless Chrome can deliver a trusted wheel but decline
+      // its default viewport scroll; that must not mask the Guide's response.
+      const previous=window.scrollY;
+      document.scrollingElement.scrollTo({top:previous+300,behavior:'instant'});
+      if(window.scrollY<=previous+1)throw new Error('Could not position the article away from its pinned heading');
+      const main=document.querySelector('main').getBoundingClientRect();
+      const x=main.left+main.width/2, y=innerHeight/2;
       if(!document.elementFromPoint(x,y)?.closest('main'))throw new Error('Wheel target is not the Guide article');
-      return {x,y,scrollY};
+      return {x,y};
     });
-    await page.mouse.move(wheelStart.x,wheelStart.y);
-    // Browser/runner wheel displacement can be quantized or animated. Require
-    // trusted input and actual article movement, not an arbitrary pixel count.
-    let observedWheel;
-    for(let attempt=0;attempt<4;attempt++){
-      await page.mouse.wheel(0,300);
-      await settled();
-      observedWheel=await page.evaluate(()=>({wheel:window.chapterProbe.wheel,scrollY}));
-      if(observedWheel.wheel>0 && observedWheel.scrollY>wheelStart.scrollY+1)break;
-    }
-    await page.waitForFunction(y=>window.chapterProbe.wheel>0&&window.scrollY>y+1,wheelStart.scrollY,{timeout:3000});
+    await page.mouse.move(wheelTarget.x,wheelTarget.y);
+    await page.mouse.wheel(0,300);
+    await page.waitForFunction(()=>window.chapterProbe.wheel>0,null,{timeout:5000});
     await zoom(2);await settled();
     const afterWheel=await page.evaluate(()=>window.chapterProbe);
     assert.ok(afterWheel.wheel>0);
     assert.equal(afterWheel.alignment,0,'Guide attempted to re-pin the chapter after trusted wheel scrolling');
     assert.equal(afterWheel.windowScroll,0,'Guide attempted to scroll the window after trusted wheel scrolling');
-    console.log('Native Chrome page zoom preserved explicit anchors on live zoom and reload; height-only changes, active search and deliberate scrolling did not snap back.');
+    console.log('Native Chrome zoom preserved explicit chapters; while search or a trusted article-wheel opt-out was active the Guide made no pin or scroll call.');
 
   } finally{await native.close();}
 } finally {await browser?.close();await new Promise(r=>server.close(r));if(profile)await fs.rm(profile,{force:true,recursive:true});}

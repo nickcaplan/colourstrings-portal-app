@@ -24,7 +24,7 @@ async function walk(directory='') {
   for(const item of await readdir(join(root,directory), {withFileTypes:true})) {
     const path=join(directory,item.name);
     if(item.isDirectory()) await walk(path);
-    else if(/^(?:explore|guide)\//.test(path) || path==='demo-data.js') paths.push(path);
+    else if(/^(?:explore|guide)\//.test(path) || path==='demo-data.js' || path==='favicon.ico') paths.push(path);
     else assert.ok(['404.html','_headers','_redirects'].includes(path), `Unverified file ${path}`);
   }
 }

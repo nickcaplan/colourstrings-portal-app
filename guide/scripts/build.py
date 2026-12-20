@@ -92,6 +92,7 @@ PAGE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title} · Colourstrings Portal guide</title>
 <meta name="description" content="{desc}">
+<link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="stylesheet" href="assets/styles.css?v={stamp}">
 <script src="assets/theme.js?v={stamp}"></script>
 </head>

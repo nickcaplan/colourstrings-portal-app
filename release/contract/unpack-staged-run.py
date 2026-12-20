@@ -37,7 +37,7 @@ def unpack(directory):
             require(0 < len(name) <= 240 and all(re.fullmatch(r'[a-zA-Z0-9_][a-zA-Z0-9_.-]*', p) for p in parts)
                     and parts[0] == 'deploy' and name not in seen and len(seen) < 1000, 'Invalid/duplicate tar path')
             seen.add(name)
-            known_file = (len(parts) == 2 and parts[1] in {'_headers', '_redirects', '404.html', 'demo-data.js'}) or (
+            known_file = (len(parts) == 2 and parts[1] in {'_headers', '_redirects', '404.html', 'demo-data.js', 'favicon.ico'}) or (
                 len(parts) >= 3 and parts[1] == 'explore' and not parts[-1] in {'_headers', '_redirects', '_routes.json', 'portal-runtime.json', '_worker.js'}
                 and re.search(r'\.(?:html|js|mjs|css|jpg|svg|json|png|pdf|ico|wasm|webmanifest|webp|woff2)$', parts[-1]))
             if len(parts) >= 3 and parts[1] == 'guide':
