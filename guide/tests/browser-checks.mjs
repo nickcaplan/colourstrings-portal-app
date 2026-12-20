@@ -147,18 +147,25 @@ try {
   check("tapping a suggestion navigates", /office-rooms|teacher-timetable|parent-timetable/.test(page.url()), page.url());
 
   // --- 3c. Guide readers must follow the same public build these steps describe.
-  const publicChooser = new URL("/explore/", baseURL).href;
+  const publicChooser = "https://colourstrings-portal.pages.dev/explore/";
   const portalPages = ["index.html", "getting-started.html", "teacher-register.html", "office-dashboard.html", "parent-home.html", "teacher-invoices.html", "parent-invoices.html", "office-finance.html"];
   const linkProbe = await ctx.newPage();
   for (const file of portalPages) {
     await linkProbe.goto(new URL(file, baseURL).href);
-    const { footer, body } = await linkProbe.$$eval('main a[href^="/explore/"]', links => ({
-      footer: links.filter(a => a.closest('footer')).map(a => a.href),
-      body: links.filter(a => !a.closest('footer') && new URL(a.href).pathname !== '/explore/admissions/guide/').map(a => a.href),
-    }));
+    const { footer, body, admissions } = await linkProbe.$$eval('main a[href]', links => {
+      const explore = links.filter(a => new URL(a.href).pathname.startsWith('/explore/'));
+      const isAdmissions = a => new URL(a.href).pathname === '/explore/admissions/guide/';
+      return {
+        footer: explore.filter(a => a.closest('footer')).map(a => a.href),
+        body: explore.filter(a => !a.closest('footer') && !isAdmissions(a)).map(a => a.href),
+        admissions: explore.filter(isAdmissions).map(a => a.href),
+      };
+    });
     check(`${file} uses the checked Explore site`,
       footer.length === 1 && footer[0] === publicChooser && body.length > 0 && body.every(u => u === publicChooser),
       [...footer, ...body].join(", "));
+    if (file === "getting-started.html") check("Admissions guide uses the canonical Portal host",
+      admissions.length === 1 && admissions[0] === publicChooser + "admissions/guide/", admissions.join(", "));
   }
   await linkProbe.close();
 
