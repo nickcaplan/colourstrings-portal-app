@@ -3,6 +3,10 @@
 import hashlib, html, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Public Portal entry points use the friendly host. Immutable Pages hosts serve
+# the Guide but deliberately do not activate the signed-out Explore app.
+PORTAL_EXPLORE = "https://colourstrings-portal.pages.dev/explore/"
+PORTAL_ADMISSIONS_GUIDE = PORTAL_EXPLORE + "admissions/guide/"
 # Deterministic cache key: regenerating at the same source must not rewrite the pages.
 asset_sources = [pathlib.Path(__file__), *(ROOT / "assets" / name for name in ("styles.css", "app.js", "theme.js"))]
 STAMP = hashlib.sha256(b"".join(source.read_bytes() for source in asset_sources)).hexdigest()[:12]
@@ -116,7 +120,7 @@ PAGE = """<!DOCTYPE html>
   </nav>
   <main>
 {body}
-    <footer class="page-footer">Portal: <a href="/explore/">explore without signing in</a></footer>
+    <footer class="page-footer">Portal: <a href="{portal_explore}">explore without signing in</a></footer>
   </main>
 </div>
 <script src="assets/search-index.js?v={stamp}"></script>
@@ -206,7 +210,7 @@ PAGES["index.html"] = dict(
   <a class="card" href="parent-home.html"><h3>Parents and carers</h3><p>Your child's lessons, attendance, reports, absence reports and messages.</p></a>
 </div>
 <h2>Try the portal</h2>
-<p>You can <a href="/explore/">explore the portal without signing in</a>: choose Teacher, Office, Finance, Parent or Admissions. This access is not connected to school records.</p>
+<p>You can <a href="{PORTAL_EXPLORE}">explore the portal without signing in</a>: choose Teacher, Office, Finance, Parent or Admissions. This access is not connected to school records.</p>
 <h2>How this guide works</h2>
 {steps([
   "Find your task in the menu on the left (or the menu button on your phone), or use the search box at the top.",
@@ -224,7 +228,7 @@ PAGES["getting-started.html"] = dict(
 <p class="lede">Open the Portal without signing in. School accounts and records are not available through this access.</p>
 <h2>Explore the portal</h2>
 {steps([
-  "Open the <a href='/explore/'>Explore Colourstrings</a> and choose a role: <strong>Teacher</strong>, <strong>Office</strong>, <strong>Finance</strong>, <strong>Parent</strong> or <strong>Admissions</strong>.",
+  f"Open the <a href='{PORTAL_EXPLORE}'>Explore Colourstrings</a> and choose a role: <strong>Teacher</strong>, <strong>Office</strong>, <strong>Finance</strong>, <strong>Parent</strong> or <strong>Admissions</strong>.",
   "To look around as someone else, open the account menu at the top right and choose <strong>Switch view</strong>, then choose a role.",
 ])}
 {shot("explore-colourstrings.png", "Explore Colourstrings with Teacher, Office, Finance, Parent and Admissions choices")}
@@ -245,7 +249,7 @@ PAGES["getting-started.html"] = dict(
 <ul>
   <li><strong>Switch view</strong>: choose Teacher, Office, Finance, Parent or Admissions. In the Teacher view, you can also choose another teacher.</li>
   <li><strong>Take a tour</strong> &mdash; a quick guided look at the controls. Nothing you press changes a record.</li>
-  <li>In Teacher, Office and Parent, <strong>User guide</strong> opens this guide. In Admissions, it opens the <a href="/explore/admissions/guide/">Admissions guide</a> in the same tab. For Finance, use <a href="office-finance.html">Finance: invoices and reminders</a> here.</li>
+  <li>In Teacher, Office and Parent, <strong>User guide</strong> opens this guide. In Admissions, it opens the <a href="{PORTAL_ADMISSIONS_GUIDE}">Admissions guide</a> in the same tab. For Finance, use <a href="office-finance.html">Finance: invoices and reminders</a> here.</li>
   <li>On the Admissions board, choose <strong>Move</strong> to see the available actions. On a phone, the lane heading supplies the stage unless the card has a more specific status. A short received date appears on the card. Open the application for its reference and full received date.</li>
 </ul>
 <h2>Dark mode and notifications</h2>
@@ -265,7 +269,7 @@ PAGES["teacher-register.html"] = dict(
 <p class="lede">Your register lists every lesson you teach that day, in time order. Mark each pupil as you go, or all at once.</p>
 <h2>Open the register</h2>
 {steps([
-  "Open the portal as a teacher (choose <strong>Teacher</strong> on the <a href='/explore/'>explore page</a>) and choose <strong>Register</strong> in the menu. Today's register opens straight away.",
+  f"Open the portal as a teacher (choose <strong>Teacher</strong> on the <a href='{PORTAL_EXPLORE}'>explore page</a>) and choose <strong>Register</strong> in the menu. Today's register opens straight away.",
   "Use the date chips at the top to move between days. <strong>Earlier</strong> shows days you still need to finish; future days are marked <strong>Future</strong>.",
 ])}
 {shot("teacher-register.png", "A teacher's register for Saturday 12th December, with a row per lesson")}
@@ -372,7 +376,7 @@ PAGES["office-dashboard.html"] = dict(
 <h1>The office dashboard</h1>
 <p class="lede">The office home page answers &ldquo;what needs my attention today?&rdquo; at a glance.</p>
 {steps([
-  "Open the portal as the office (choose <strong>Office</strong> on the <a href='/explore/'>explore page</a>). The dashboard opens straight away.",
+  f"Open the portal as the office (choose <strong>Office</strong> on the <a href='{PORTAL_EXPLORE}'>explore page</a>). The dashboard opens straight away.",
   "The four cards at the top count today's registers done, absences reported by parents, cancelled dates and emails logged.",
   "Below, <strong>Registers still to finish</strong> lists each teacher and how far they have got. Choose <strong>Open registers</strong> to jump to the registers overview.",
 ])}
@@ -476,7 +480,7 @@ PAGES["parent-home.html"] = dict(
 <p class="lede">Home shows your children's next lessons and any absences recorded in this browser.</p>
 <h2>See next lessons</h2>
 {steps([
-  "Open the portal as a parent (choose <strong>Parent</strong> on the <a href='/explore/'>explore page</a>). Home opens on its own.",
+  f"Open the portal as a parent (choose <strong>Parent</strong> on the <a href='{PORTAL_EXPLORE}'>explore page</a>). Home opens on its own.",
   "If you have more than one child, use the child chips at the top (<strong>All children</strong> or one child's name) to filter everything you see. Your choice follows you across sections.",
 ])}
 {shot("parent-home.png", "The parent home page with next lessons and child chips")}
@@ -561,7 +565,7 @@ PAGES["teacher-invoices.html"] = dict(
 <h1>Submit a staff invoice</h1>
 <p class="lede">Open Staff invoice from Teacher Home. The submission stays in this browser and is not sent to Finance.</p>
 {steps([
-  "Open the <a href='/explore/'>Portal</a> and choose <strong>Teacher</strong>.",
+  f"Open the <a href='{PORTAL_EXPLORE}'>Portal</a> and choose <strong>Teacher</strong>.",
   "On <strong>Home</strong>, scroll to <strong>Staff invoice</strong>. Choose a <strong>Pay period</strong>.",
   "Choose <strong>Submit invoice</strong> and note the reference in the confirmation. There is no file to upload.",
   "To see the same submission in the review queue, go back to the chooser and select <strong>Finance</strong> in the same browser. See <a href='office-finance.html#staff-invoices'>Review staff invoices</a>.",
@@ -574,7 +578,7 @@ PAGES["office-finance.html"] = dict(
     desc="Review staff invoices, check instalments and record a reminder in this browser.",
     body=f"""
 <h1>Finance: invoices and reminders</h1>
-<p class="lede">Open the <a href="/explore/">public portal</a> and choose <strong>Finance</strong> to review invoices or prepare a reminder. Nothing is sent or paid, and changes stay in this browser.</p>
+<p class="lede">Open the <a href="{PORTAL_EXPLORE}">public portal</a> and choose <strong>Finance</strong> to review invoices or prepare a reminder. Nothing is sent or paid, and changes stay in this browser.</p>
 <h2 id="staff-invoices">Review staff invoices</h2>
 {steps([
   "Open <strong>Staff invoices</strong> (under the <strong>menu button</strong> on a phone). Set <strong>Show pay period</strong> to the period the teacher selected.",
@@ -613,7 +617,7 @@ PAGES["parent-invoices.html"] = dict(
 <h1>View invoices</h1>
 <p class="lede">The Parent view shows invoices and their payment status. No payment can be taken.</p>
 {steps([
-  "Open the <a href='/explore/'>Portal</a> and choose <strong>Parent</strong>, then <strong>Invoices</strong>.",
+  f"Open the <a href='{PORTAL_EXPLORE}'>Portal</a> and choose <strong>Parent</strong>, then <strong>Invoices</strong>.",
   "Choose an invoice to see what is due now or whether it is paid. On a phone, open <strong>Details</strong> to see the breakdown.",
   "Choose <strong>Ask Finance</strong> to try writing a question about the invoice. <strong>Save message</strong> keeps it in this browser and does not notify Finance.",
 ])}
@@ -640,6 +644,7 @@ def main():
     for name, page in PAGES.items():
         out = PAGE.format(
             stamp=STAMP,
+            portal_explore=PORTAL_EXPLORE,
             title=html.escape(page["title"]),
             desc=html.escape(page["desc"]),
             nav=nav_html(name),

@@ -4,6 +4,9 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const hosted=process.argv.includes('--hosted');
 const origin='https://colourstrings-portal-staging.pages.dev';
+const publicPortal='https://colourstrings-portal.pages.dev';
+const immutable=['https://1a2b3c4d.colourstrings-portal.pages.dev','https://1a2b3c4d.colourstrings-portal-staging.pages.dev'];
+const portalPaths=new Set(['/explore/','/explore/admissions/guide/']);
 const root=path.resolve(process.env.PORTAL_CANDIDATE||'deploy');
 const out=process.env.PORTAL_GUIDE_SHOTS;
 const mime={'.ico':'image/x-icon','.html':'text/html','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.json':'application/json'};
@@ -18,7 +21,11 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
       const blocked=[],errors=[];
       await ctx.route('**/*',r=>{
         const req=r.request(),u=new URL(req.url());
-        if(u.origin!==origin||req.method()!=='GET'){blocked.push(req.method());return r.abort();}
+        if (req.method()==='GET'&&u.origin===publicPortal&&portalPaths.has(u.pathname)&&req.isNavigationRequest()&&!u.search) {
+          return hosted?r.continue():r.fulfill({status:302,headers:{Location:origin+u.pathname}});
+        }
+        const immutableGuide=!hosted&&immutable.includes(u.origin)&&(u.pathname.startsWith('/guide/')||u.pathname==='/favicon.ico');
+        if((u.origin!==origin&&!immutableGuide)||req.method()!=='GET'){blocked.push(`${req.method()} ${u.origin}${u.pathname}`);return r.abort();}
         if(hosted)return r.continue();
         let name=u.pathname;
         if(name.endsWith('/'))name+='index.html';
@@ -41,8 +48,15 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
       }));
       assert.deepEqual([...icons[0].slice(0,4)],[0,0,1,0]);
       assert.deepEqual(icons[0],icons[1]);assert.deepEqual(icons[0],icons[2]);
-      const back=p.locator('footer a[href="/explore/"]');assert.equal(await back.count(),1);
-      await back.click();await p.waitForURL(origin+'/explore/');
+      const returnToPortal=async(link,route,heading)=>{
+        assert.equal(await link.count(),1);
+        assert.equal(await link.getAttribute('href'),publicPortal+route);
+        const canonical=p.waitForRequest(req=>req.isNavigationRequest()&&req.url()===publicPortal+route);
+        await link.click(); await canonical; await p.waitForURL(origin+route);
+        await p.getByRole('heading',{name:heading,exact:true}).waitFor();
+        assert.equal(await p.getByText(/This view is unavailable/).count(),0);
+      };
+      await returnToPortal(p.locator('footer a'),'/explore/','Explore Colourstrings');
       assert.equal(await p.locator('link[rel="icon"][sizes="any"]').getAttribute('href'),'/explore/staff/favicon.ico');
       const teacher=p.getByRole('link',{name:'Teacher',exact:true});await teacher.click();
       await p.locator('.hd-avatar').click();const item=p.getByRole('menuitem',{name:/User guide/});
@@ -68,8 +82,18 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
       await p.getByRole('button',{name:theme==='light'?'Switch to dark mode':'Switch to light mode'}).click();
       assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
       await p.reload();assert.equal(await p.locator('html').getAttribute('data-theme'),theme==='light'?'dark':'light');
+      if(width===390){
+        for (const guideOrigin of hosted?[origin]:[origin,...immutable]) {
+          await p.goto(guideOrigin+'/guide/teacher-register');
+          await returnToPortal(p.getByRole('link',{name:'explore page',exact:true}),'/explore/','Explore Colourstrings');
+          await p.goto(guideOrigin+'/guide/');
+          await returnToPortal(p.getByRole('link',{name:'explore the portal without signing in',exact:true}),'/explore/','Explore Colourstrings');
+          await p.goto(guideOrigin+'/guide/getting-started');
+          await returnToPortal(p.getByRole('link',{name:'Admissions guide',exact:true}),'/explore/admissions/guide/','Admissions guide');
+        }
+      }
       assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
-      console.log(`PASS same-origin Guide, app return, menus, deep link, theme and screenshots at ${width}px / ${scale*100}%`);
+      console.log(`PASS Guide, canonical Portal return, menus, deep link, theme and screenshots at ${width}px / ${scale*100}%`);
       await ctx.close();
     }
   }finally{await browser.close();}

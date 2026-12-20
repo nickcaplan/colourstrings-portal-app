@@ -14,7 +14,10 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fail = [];
-const warn = [];
+const publicPortalLinks = new Set([
+  'https://colourstrings-portal.pages.dev/explore/',
+  'https://colourstrings-portal.pages.dev/explore/admissions/guide/',
+]);
 
 // 1. routes covered by the screen map
 const routes = fs.readFileSync(path.join(root, "docs/portal-routes.txt"), "utf8")
@@ -37,10 +40,16 @@ for (const p of pages) {
   if (/checked on \d{1,2} [a-z]+ \d{4}|other screenshots may show an earlier version|<aside class="status">/i.test(html))
     fail.push(`${p}: dated verification block should not be visible in the guide`);
   if (!/<link rel="icon" href="\/favicon\.ico" sizes="any">/.test(html)) fail.push(`${p}: missing the Portal favicon`);
-  for (const m of html.matchAll(/href="([^"#]+)"/g)) {
-    const href = m[1].split("?")[0];
-    if (href === "/explore/" || href === "/explore/admissions/guide/" || href === "/favicon.ico") continue;
-    if (!fs.existsSync(path.join(root, href))) fail.push(`${p}: broken link ${m[1]}`);
+  const hrefs = [...html.matchAll(/href=(["'])([^"'#]+)\1/g)].map(m => m[2]);
+  if (!hrefs.includes('https://colourstrings-portal.pages.dev/explore/'))
+    fail.push(`${p}: missing canonical Explore link`);
+  for (const href of hrefs) {
+    if (href === '/favicon.ico' || publicPortalLinks.has(href)) continue;
+    if (href.startsWith('/explore') || /^https?:/.test(href)) {
+      fail.push(`${p}: Portal link does not use the approved canonical destination: ${href}`);
+      continue;
+    }
+    if (!fs.existsSync(path.join(root, href.split('?')[0]))) fail.push(`${p}: broken link ${href}`);
   }
   for (const [img] of html.matchAll(/<img[^>]+src="assets\/shots\/[^>]+>/g)) {
     if (!/\bwidth="[1-9]\d*"/.test(img) || !/\bheight="[1-9]\d*"/.test(img))
