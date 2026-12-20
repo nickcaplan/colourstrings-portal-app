@@ -33,6 +33,42 @@ const activate = async (page, button) => {
   await button.evaluate(el => el.focus({preventScroll:true}));
   await page.keyboard.press('Enter');
 };
+async function menuControls(menu, theme) {
+  const close = menu.getByRole('button',{name:'Close',exact:true});
+  const other = theme==='dark' ? 'light' : 'dark';
+  const toggle = menu.getByRole('button',{name:`Switch to ${other} mode`,exact:true});
+  const bounds = await Promise.all([toggle.boundingBox(),close.boundingBox()]);
+  assert(bounds.every(b=>b.width>=44&&b.height>=44));
+  assert(bounds[0].x+bounds[0].width<=bounds[1].x);
+  for (const control of [toggle,close]) {
+    const offset = await control.evaluate(button=>{
+      const b=button.getBoundingClientRect(),g=[...button.querySelectorAll('svg')].find(icon=>icon.checkVisibility()).getBoundingClientRect();
+      return [Math.abs(b.x+b.width/2-g.x-g.width/2),Math.abs(b.y+b.height/2-g.y-g.height/2)];
+    });
+    assert(offset.every(delta=>delta<=0.5),`Menu glyph centre is off by ${offset.join(', ')}px`);
+  }
+  assert(await focusIs(close));
+  assert.equal(await close.locator('svg').count(),1);
+  assert.equal(await close.textContent(),'');
+  assert(await menu.locator('nav a').evaluateAll(rows => rows.every(row=>{
+    const r=row.getBoundingClientRect();
+    const text=row.children[1];
+    const glyphs = [row.children[0],row.children[2]].filter(holder=>holder.checkVisibility());
+    const centered = glyphs.every(holder=>{
+      const b=holder.getBoundingClientRect(),g=holder.querySelector('svg[aria-hidden="true"]').getBoundingClientRect();
+      return Math.abs(b.x+b.width/2-g.x-g.width/2)<=0.5 && Math.abs(b.y+b.height/2-g.y-g.height/2)<=0.5;
+    });
+    return centered && r.height>=44 && text.scrollWidth<=text.clientWidth+1;
+  })));
+  assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await toggle.focus(); await toggle.press('Enter');
+  const back = menu.getByRole('button',{name:`Switch to ${theme} mode`,exact:true});
+  assert(await focusIs(back));
+  assert(await menu.evaluate(el=>el.open));
+  assert.equal(await menu.evaluate(el=>el.ownerDocument.documentElement.dataset.theme),other);
+  await back.press('Enter');
+  assert.equal(await menu.evaluate(el=>el.ownerDocument.documentElement.dataset.theme),theme);
+}
 async function dismissCases(page,{menu,menuButton,search,searchButton,input,phone}) {
   const address = page.url();
   const scrolled = await page.evaluate(() => { window.scrollTo({top:440,behavior:'instant'}); return scrollY; });
@@ -102,6 +138,7 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         assert.equal(await g.menu.locator('nav a[aria-current=page]').textContent(),'Teachers');
         assert.equal(await g.menu.locator('a[href*="dashboard"]').count(),1,'only the local Guide office landing refers to its dashboard chapter');
         await shot(page,`guide-menu-${tag}`);
+        await menuControls(g.menu,theme);
         await g.menu.getByRole('button',{name:'Close'}).click(); await notOpen(g.menu);
         await page.waitForFunction(() => document.activeElement.id === 'nav-toggle');
         await g.searchButton.click(); await g.search.getByRole('listbox').waitFor();
@@ -134,6 +171,7 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         assert.deepEqual(labels.slice(0,4),['Finance','Extras invoices','Staff invoices','Bursary report']);
         assert(!labels.some(label => /dashboard|sign out|profile/i.test(label)));
         await shot(page,`portal-finance-menu-${tag}`);
+        await menuControls(p.menu,theme);
         await p.menu.getByRole('button',{name:'Close'}).click(); await notOpen(p.menu);
         await page.waitForFunction(() => document.activeElement.matches('[data-shared-menu]'));
         await p.searchButton.click(); await p.search.getByRole('listbox').waitFor();
@@ -152,6 +190,8 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         await p.menuButton.click();
         assert.equal(await p.menu.getByRole('link',{name:'Finance',exact:true}).count(),0);
         assert.equal(await p.menu.getByRole('link',{name:'Register',exact:true}).count(),1);
+        await shot(page,`portal-teacher-menu-${tag}`);
+        await menuControls(p.menu,theme);
         assert.deepEqual(blocked,[]); assert.deepEqual(errors,[]);
         console.log(`PASS ${tag}: Portal Guide and Portal layout, native history, search, focus, and role gating`);
       } finally { await context.close(); }

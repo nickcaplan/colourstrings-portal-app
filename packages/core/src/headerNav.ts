@@ -1,4 +1,5 @@
 import { esc } from './format';
+import { icon, type IconName } from './icons';
 import { tourReadOnly } from './tourState';
 import { closeNavigationPanel, followNavigationLink, navigationLinkSelected, openNavigationPanel, rememberNavigationFocus, restoreNavigationFocus } from './shared-navigation.js';
 
@@ -13,16 +14,22 @@ function position(href: string): 'within' | 'page' | '' {
   return target && current.startsWith(`${target}/`) ? 'within' : '';
 }
 
-const li = ({href,label}: HeaderDestination): string => {
+const menuIcons: Record<string,IconName> = {
+  Home:'home', Register:'register', Registers:'register', Timetable:'calendar', Notes:'note', Messages:'mail',
+  Activity:'activity', People:'people', Rooms:'room', Onboarding:'invite', Reports:'report', Finance:'invoice',
+  Invoices:'invoice', 'Extras invoices':'invoice', 'Staff invoices':'invoice', 'Bursary report':'report',
+  'Payment exceptions':'report', 'Payment reminders':'mail', Deposits:'invoice', Admissions:'invite', 'User guide':'guide',
+};
+const li = ({href,label}: HeaderDestination, inMenu = false): string => {
   const selected = position(href);
-  return `<li><a href="${esc(href)}"${selected === 'page' ? ' aria-current="page"' : selected === 'within' ? ' class="within"' : ''}>${esc(label)}</a></li>`;
+  return `<li><a href="${esc(href)}"${selected === 'page' ? ' aria-current="page"' : selected === 'within' ? ' class="within"' : ''}>${inMenu ? `<span class="portal-menu-symbol">${icon(menuIcons[label] ?? 'guide')}</span><span>${esc(label)}</span><span class="portal-menu-arrow">${icon('arrow')}</span>` : esc(label)}</a></li>`;
 };
 
-export function headerNavigation(destinations: HeaderDestination[], support: HeaderDestination[]): { button: string; shortcuts: string; panel: string } {
+export function headerNavigation(destinations: HeaderDestination[], support: HeaderDestination[], themeControl: string): { button: string; shortcuts: string; panel: string } {
   return {
     button: '<button type="button" class="hd-icon" data-shared-menu aria-label="Menu" title="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="portal-menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>',
-    shortcuts: destinations.length ? `<nav class="portal-shortcuts" aria-label="Portal navigation"><ul>${destinations.slice(0,4).map(li).join('')}</ul></nav>` : '',
-    panel: `<dialog id="portal-menu" class="portal-search-modal portal-menu" aria-labelledby="portal-menu-title"><div class="portal-search-top"><h2 id="portal-menu-title">Menu</h2><button class="notebtn sec" type="button" data-shared-close>Close</button></div><nav aria-label="Portal navigation"><ul>${[...destinations,...support].map(li).join('')}</ul></nav></dialog>`,
+    shortcuts: destinations.length ? `<nav class="portal-shortcuts" aria-label="Portal navigation"><ul>${destinations.slice(0,4).map(item=>li(item)).join('')}</ul></nav>` : '',
+    panel: `<dialog id="portal-menu" class="portal-search-modal portal-menu" aria-labelledby="portal-menu-title"><div class="portal-search-top"><h2 id="portal-menu-title">Menu</h2><div class="portal-menu-controls">${themeControl}<button class="portal-menu-control" type="button" data-shared-close aria-label="Close" title="Close">${icon('close')}</button></div></div><nav aria-label="Portal navigation"><ul>${[...destinations,...support].map(item=>li(item,true)).join('')}</ul></nav></dialog>`,
   };
 }
 
@@ -90,7 +97,7 @@ export function installHeaderNavigation(): void {
     const button = event.target.closest<HTMLElement>('[data-shared-menu]');
     if (button) {
       const panel = document.querySelector<HTMLDialogElement>('#portal-menu');
-      if (panel) openNavigationPanel(panel,button,{findTrigger:() => document.querySelector('[data-shared-menu]')});
+      if (panel) openNavigationPanel(panel,button,{initial:panel.querySelector<HTMLElement>('[data-shared-close]'),findTrigger:() => document.querySelector('[data-shared-menu]')});
       return;
     }
     const panel = event.target.closest<HTMLDialogElement>('#portal-menu');

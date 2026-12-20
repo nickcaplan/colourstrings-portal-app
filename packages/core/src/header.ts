@@ -108,7 +108,8 @@ export function headerHtml(o: HeaderOpts): string {
   const thisHome = location.pathname.replace(/\/$/, '') === new URL(o.homeHref, location.href).pathname.replace(/\/$/, '');
   const homeControl = `<a class="hd-logo" href="${esc(o.homeHref)}" aria-label="Colourstrings Music School, Home"${thisHome ? ' aria-current="page"' : ''}>${logo}</a>`;
   const support = [{href:o.admissionsExample && o.guide ? o.guide.href : '/guide/', label:'User guide'}];
-  const nav = headerNavigation(s ? o.destinations ?? [] : [], support);
+  const themeControl = `<button type="button" class="portal-menu-control" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>`;
+  const nav = headerNavigation(s ? o.destinations ?? [] : [], support, themeControl);
   return `<div class="cms-head portal-shared-head${search ? " has-search" : ""}">${nav.button}${homeControl}${nav.shortcuts}${right}</div>${nav.panel}<p class="portal-crumb" hidden></p>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
 
 }
