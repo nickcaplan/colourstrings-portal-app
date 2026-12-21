@@ -105,6 +105,11 @@ function localAsset(route) {
         const arrow=guide.locator('.explore-guide-arrow');
         assert.equal(await arrow.getAttribute('aria-hidden'),'true');
         assert.equal(await arrow.locator('path').getAttribute('d'),await links.first().locator('.explore-role-arrow path').getAttribute('d'),'Internal Guide navigation uses the same forward arrow as the roles');
+        const bookSlot=await guide.locator('.explore-guide-symbol').boundingBox();
+        const bookBox=await guide.locator('.explore-guide-symbol svg').boundingBox();
+        const roleIconBox=await links.first().locator('.explore-role-symbol svg').boundingBox();
+        const centerX=rect=>rect.x+rect.width/2;
+        assert.ok(bookSlot&&bookBox&&roleIconBox&&Math.abs(centerX(bookBox)-centerX(bookSlot))<1&&Math.abs(centerX(bookBox)-centerX(roleIconBox))<1,'The Guide book is centred in its slot and has the same centreline as the role icons');
         const lastRoleArrow=await links.last().locator('.explore-role-arrow').boundingBox();
         const arrowBox=await arrow.boundingBox(), labelBox=await guide.locator('.explore-guide-label').boundingBox();
         assert.ok(arrowBox&&labelBox&&lastRoleArrow&&arrowBox.x>=labelBox.x+labelBox.width&&Math.abs(arrowBox.y+arrowBox.height/2-labelBox.y-labelBox.height/2)<1&&Math.abs(arrowBox.x-lastRoleArrow.x)<1,'The forward arrow stays on the label row and aligns with the role arrows');

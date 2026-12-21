@@ -1351,8 +1351,8 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 .explore-welcome .explore-role-list{margin:16px 0 0;gap:7px}
 .explore-guide-link{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:52px;margin-top:12px;padding:8px 12px;border:1px solid var(--explore-panel-edge);border-radius:10px;background:color-mix(in srgb,var(--explore-panel) 65%,var(--surface));color:var(--ink);font-size:1rem;font-weight:650;line-height:1.25;text-decoration:none}
 .explore-guide-label{min-width:0;overflow-wrap:anywhere}
-.explore-guide-symbol{display:grid;place-items:center;color:var(--explore-accent)}
-.explore-guide-symbol .bi{width:20px;height:20px}
+.explore-guide-symbol{width:36px;display:grid;place-items:center;color:var(--explore-accent)}
+.explore-guide-symbol .bi{width:20px;height:20px;margin:0}
 .explore-guide-arrow{width:20px;height:20px;color:var(--explore-accent)}
 .explore-guide-link:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
 .explore-guide-link:hover,.explore-guide-link:active{border-color:var(--explore-accent);background:var(--explore-panel);text-decoration:none}
@@ -1384,6 +1384,7 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
   .explore-welcome .explore-role-text strong{font-size:1.1875rem}
   .explore-welcome .explore-role{grid-template-columns:29px minmax(0,1fr) 16px;gap:6px;padding-inline:8px}
   .explore-role-symbol{width:29px;height:29px}
+  .explore-guide-symbol{width:29px}
   .explore-role-arrow,.explore-guide-arrow{width:16px;height:16px}
   .explore-guide-link{grid-template-columns:29px minmax(0,1fr) 16px;gap:6px;padding-inline:8px}
 }

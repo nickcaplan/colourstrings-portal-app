@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "coverage": "8b2a1b0abb83ee2efae7cb186c2578399dd7e68ac3c6be201931c83b593c366c",
+  "coverage": "91111a10c0dc7b85fc0e5bb169f85b271b177714db6297c8db36c2ccdea815a3",
   "files": {
     "assets/app.js": "fd0a0f4f5f6587a1d7486db0c4f7a846fa4ce3a1ad0ba22684014114801ed900",
     "assets/logo-dark.png": "0b18c74464d65f78c423ef3a601dbea94d438ccb1a3754a5d0ca062fb38f50bc",
@@ -17,8 +17,8 @@
     "assets/shots/current/account-menu--mobile-light.webp": "3f3632a80c8c57dcf8c6494ba1a8c7acf9c8fd0f6dbaa6283170cf0e9a666bc1",
     "assets/shots/current/explore-colourstrings--desktop-dark.webp": "eb6eee16a85626795fbbd036b533f63a9d7e661d1aaafed8a18950907bcaf069",
     "assets/shots/current/explore-colourstrings--desktop-light.webp": "9604ffc7b37669c9bc6627be81eada7525de368e198d6f93f6bf1ab349b1418e",
-    "assets/shots/current/explore-colourstrings--mobile-dark.webp": "76611ed794d3c47a5c94cc487e990f6ede2e1ebf5cc39cca2bb92e9a50ef85af",
-    "assets/shots/current/explore-colourstrings--mobile-light.webp": "206deae24743186404c1e795a4be6f8ec5ef61f673d01b74c0e1fbf94cc23b3a",
+    "assets/shots/current/explore-colourstrings--mobile-dark.webp": "0aba4c1df46fac1909047ab20b4012f8a830b81732aebc18a8d405dbe63560a0",
+    "assets/shots/current/explore-colourstrings--mobile-light.webp": "77a6472e65bbc9e68a0fd6e96a728d3070bc1b9f1579f4cac9dc04012a2b746e",
     "assets/shots/current/finance-controls--desktop-dark.webp": "04c2940979aec72c726b91c92ac93d3bf3ad533ba694f7eaa6fb551a8f441269",
     "assets/shots/current/finance-controls--desktop-light.webp": "a64f2f2811c9b2223510419e4b593ed11db181d9c95c2e7c8a02d92cde287352",
     "assets/shots/current/finance-controls--mobile-dark.webp": "87a2110e2ee17da604bc85074f9133f68f42743e9f2f72fef7d703506751485d",
