@@ -61,6 +61,7 @@ async function probe(root,hosted=false){
             const links=await page.locator('.guest-roles a').evaluateAll(es=>es.map(e=>new URL(e.href).pathname));
             assert.deepEqual(links,['/explore/staff/','/explore/staff/','/explore/finance/','/explore/parents/','/explore/admissions/'],'Unexpected role inventory');
             availability['school-login']=await page.locator('input[type=password]').count()>0;
+            assert.equal(await page.locator('.explore-guide-link').getAttribute('href'),'/guide/','Explore Guide stays local');
           }
           if(area==='finance')assert.ok(new URL(page.url()).pathname.startsWith(`/explore/finance/${view==='balances'?'':view}`),id);
           if(id==='office/people'){assert.ok(await page.getByRole('button',{name:'Add pupil',exact:true}).isVisible());assert.ok(await page.getByRole('button',{name:'Add teacher',exact:true}).isVisible());}
@@ -74,7 +75,7 @@ async function probe(root,hosted=false){
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
           });
           if(id==='admissions/guide')inApp['/explore/admissions/guide/']=await page.locator('.ad-guide').first().evaluate(e=>e.outerHTML);
-          const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
+          const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,.explore-guide-link,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));

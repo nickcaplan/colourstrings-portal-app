@@ -46,12 +46,11 @@ export function guestEntryHtml(welcome = false): string {
       <h1>Explore <span>Colour<wbr>strings</span></h1>
       <p class="explore-intro">Choose a role to get started.</p>
     </div>
-    <div class="explore-choices">
-      <nav class="guest-roles explore-role-list" aria-label="Choose a role">
-        ${roles.map((role) => exploreRole(role, guestRoleLinks[role], label(role), guestRoleIcons[role])).join('')}
-        ${admissionsGuestAvailable() ? exploreRole('admissions', '/explore/admissions/', 'Admissions', 'invite') : ''}
-      </nav>
-    </div>
+    <nav class="guest-roles explore-role-list" aria-label="Choose a role">
+      ${roles.map((role) => exploreRole(role, guestRoleLinks[role], label(role), guestRoleIcons[role])).join('')}
+      ${admissionsGuestAvailable() ? exploreRole('admissions', '/explore/admissions/', 'Admissions', 'invite') : ''}
+    </nav>
+    <a class="explore-guide-link" href="/guide/">User guide</a>
   </main>`;
   return `<main class="wrap"><div class="content"><div class="signin-card"><div class="card">
     <h1 class="signin-title">Explore the Portal</h1>

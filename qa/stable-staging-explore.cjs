@@ -50,8 +50,19 @@ function localAsset(route) {
         const title=p.getByRole('heading',{name:'Explore Colourstrings',exact:true});
         await title.waitFor();
         assert.ok(await p.getByText('Choose a role to get started.',{exact:true}).isVisible());
+        assert.equal(await p.locator('[data-shared-menu], #portal-menu').count(),0,'The chooser has no menu or hidden menu panel');
+        const home=p.getByRole('link',{name:'Colourstrings Music School, Home',exact:true});
+        assert.equal(await home.getAttribute('href'),fixedPath);
+        assert.equal(await home.getAttribute('aria-current'),'page');
+        assert.ok(await home.isVisible());
+        const themeButton=p.getByRole('button',{name:colorScheme==='dark'?'Switch to light mode':'Switch to dark mode',exact:true});
+        assert.ok(await themeButton.isVisible());
         const roles=p.getByRole('navigation',{name:'Choose a role'});
         const links=roles.getByRole('link');
+        const guide=p.getByRole('link',{name:'User guide',exact:true});
+        assert.equal(await guide.getAttribute('href'),'/guide/');
+        assert.equal(await guide.getAttribute('target'),null);
+        assert.equal(await roles.getByRole('link',{name:'User guide',exact:true}).count(),0);
         assert.equal(await links.count(),roleList.length);
         for (const [index,name] of roleList.entries()) {
           const item=roles.getByRole('link',{name,exact:true});
@@ -90,6 +101,23 @@ function localAsset(route) {
         for(const item of layout) assert.ok(item.height>=44&&item.lines===1&&item.hasDescription&&item.contained&&item.onScreen,`${width}px ${colorScheme} ${scale}x text: ${JSON.stringify(item)}`);
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
         if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
+        const guideBox=await guide.boundingBox(), firstBox=await links.first().boundingBox(), lastBox=await links.last().boundingBox();
+        assert.ok(guideBox&&guideBox.width>=44&&guideBox.height>=44&&Math.abs(guideBox.x-firstBox.x)<1,'Guide link has a 44px target at the role column edge');
+        assert.ok(guideBox.y>=lastBox.y+lastBox.height && guideBox.y-lastBox.y-lastBox.height<=12,'Guide sits directly below the last role');
+        if(width>=900){
+          const hero=await p.locator('.explore-overview').boundingBox();
+          assert.ok(Math.abs(hero.y+hero.height-lastBox.y-lastBox.height)<1,'Desktop hero aligns to the role list, not the Guide link');
+        }
+        if(role==='Teacher'){
+          await links.last().focus();
+          await p.keyboard.press('Tab');
+          assert.ok(await guide.evaluate(node=>node===document.activeElement&&node.matches(':focus-visible')),'Guide follows the roles in keyboard order');
+          await themeButton.click();
+          assert.equal(await p.locator('html').getAttribute('data-theme'),colorScheme==='dark'?'light':'dark');
+          await p.getByRole('button',{name:colorScheme==='dark'?'Switch to dark mode':'Switch to light mode',exact:true}).click();
+          assert.equal(await p.locator('html').getAttribute('data-theme'),colorScheme);
+          await p.evaluate(()=>scrollTo(0,0));
+        }
         if (role==='Teacher' && process.env.PORTAL_EXPLORE_PROOF) {
           fs.mkdirSync(process.env.PORTAL_EXPLORE_PROOF,{recursive:true});
           await p.screenshot({path:path.join(process.env.PORTAL_EXPLORE_PROOF,`staging-explore-${width}-${colorScheme}-${scale}x.png`)});
