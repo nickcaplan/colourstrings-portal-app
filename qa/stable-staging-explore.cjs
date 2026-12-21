@@ -62,6 +62,8 @@ function localAsset(route) {
         const guide=p.getByRole('link',{name:'User guide',exact:true});
         assert.equal(await guide.getAttribute('href'),'/guide/');
         assert.equal(await guide.getAttribute('target'),null);
+        assert.equal(await guide.getAttribute('aria-describedby'),'explore-guide-detail');
+        assert.equal(await guide.locator('#explore-guide-detail').innerText(),'How to use the Portal');
         assert.equal(await roles.getByRole('link',{name:'User guide',exact:true}).count(),0);
         assert.equal(await links.count(),roleList.length);
         for (const [index,name] of roleList.entries()) {
@@ -115,6 +117,10 @@ function localAsset(route) {
         assert.ok(arrowBox&&labelBox&&lastRoleArrow&&arrowBox.x>=labelBox.x+labelBox.width&&Math.abs(arrowBox.y+arrowBox.height/2-labelBox.y-labelBox.height/2)<1&&Math.abs(arrowBox.x-lastRoleArrow.x)<1,'The forward arrow stays on the label row and aligns with the role arrows');
         assert.equal(await guide.evaluate(node=>getComputedStyle(node).textDecorationLine),'none','Guide uses an arrow, not an underline');
         assert.ok(guideBox&&guideBox.height>=44&&Math.abs(guideBox.x-firstBox.x)<1&&Math.abs(guideBox.width-firstBox.width)<1,'Guide is a full-width 44px target aligned with the role list');
+        const typeStyle=n=>{const c=getComputedStyle(n);return [c.fontSize,c.fontWeight,c.lineHeight,c.color];};
+        assert.deepEqual(await guide.locator('#explore-guide-title').evaluate(typeStyle),await links.first().locator('strong').evaluate(typeStyle),'Guide title matches role title styling');
+        assert.deepEqual(await guide.locator('#explore-guide-detail').evaluate(typeStyle),await links.first().locator('.explore-role-text span').evaluate(typeStyle),'Guide subheading matches role descriptions');
+        if(scale===1)assert.ok(Math.abs(guideBox.height-lastBox.height)<1,'The Guide box with its subheading matches standard role height');
         const guideGap=guideBox.y-lastBox.y-lastBox.height;
         assert.ok(guideGap>=10&&guideGap<=16,'A small gap separates the Guide box from the last role');
         assert.notEqual(await guide.evaluate(n=>getComputedStyle(n).backgroundColor),await links.last().evaluate(n=>getComputedStyle(n).backgroundColor),'Guide styling is distinct from the role cards');
