@@ -50,8 +50,21 @@ function localAsset(route) {
         const title=p.getByRole('heading',{name:'Explore Colourstrings',exact:true});
         await title.waitFor();
         assert.ok(await p.getByText('Choose a role to get started.',{exact:true}).isVisible());
+        assert.equal(await p.locator('[data-shared-menu], #portal-menu').count(),0,'The chooser has no menu or hidden menu panel');
+        const home=p.getByRole('link',{name:'Colourstrings Music School, Home',exact:true});
+        assert.equal(await home.getAttribute('href'),fixedPath);
+        assert.equal(await home.getAttribute('aria-current'),'page');
+        assert.ok(await home.isVisible());
+        const themeButton=p.getByRole('button',{name:colorScheme==='dark'?'Switch to light mode':'Switch to dark mode',exact:true});
+        assert.ok(await themeButton.isVisible());
         const roles=p.getByRole('navigation',{name:'Choose a role'});
         const links=roles.getByRole('link');
+        const guide=p.getByRole('link',{name:'User guide',exact:true});
+        assert.equal(await guide.getAttribute('href'),'/guide/');
+        assert.equal(await guide.getAttribute('target'),null);
+        assert.equal(await guide.getAttribute('aria-describedby'),'explore-guide-detail');
+        assert.equal(await guide.locator('#explore-guide-detail').innerText(),'How to use the Portal');
+        assert.equal(await roles.getByRole('link',{name:'User guide',exact:true}).count(),0);
         assert.equal(await links.count(),roleList.length);
         for (const [index,name] of roleList.entries()) {
           const item=roles.getByRole('link',{name,exact:true});
@@ -90,6 +103,54 @@ function localAsset(route) {
         for(const item of layout) assert.ok(item.height>=44&&item.lines===1&&item.hasDescription&&item.contained&&item.onScreen,`${width}px ${colorScheme} ${scale}x text: ${JSON.stringify(item)}`);
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
         if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
+        const guideBox=await guide.boundingBox(), firstBox=await links.first().boundingBox(), lastBox=await links.last().boundingBox();
+        const arrow=guide.locator('.explore-guide-arrow');
+        assert.equal(await arrow.getAttribute('aria-hidden'),'true');
+        assert.equal(await arrow.locator('path').getAttribute('d'),await links.first().locator('.explore-role-arrow path').getAttribute('d'),'Internal Guide navigation uses the same forward arrow as the roles');
+        const bookSlot=await guide.locator('.explore-guide-symbol').boundingBox();
+        const bookBox=await guide.locator('.explore-guide-symbol svg').boundingBox();
+        const roleIconBox=await links.first().locator('.explore-role-symbol svg').boundingBox();
+        const centerX=rect=>rect.x+rect.width/2;
+        assert.ok(bookSlot&&bookBox&&roleIconBox&&Math.abs(centerX(bookBox)-centerX(bookSlot))<1&&Math.abs(centerX(bookBox)-centerX(roleIconBox))<1,'The Guide book is centred in its slot and has the same centreline as the role icons');
+        const lastRoleArrow=await links.last().locator('.explore-role-arrow').boundingBox();
+        const arrowBox=await arrow.boundingBox(), labelBox=await guide.locator('.explore-guide-label').boundingBox();
+        assert.ok(arrowBox&&labelBox&&lastRoleArrow&&arrowBox.x>=labelBox.x+labelBox.width&&Math.abs(arrowBox.y+arrowBox.height/2-labelBox.y-labelBox.height/2)<1&&Math.abs(arrowBox.x-lastRoleArrow.x)<1,'The forward arrow stays on the label row and aligns with the role arrows');
+        assert.equal(await guide.evaluate(node=>getComputedStyle(node).textDecorationLine),'none','Guide uses an arrow, not an underline');
+        assert.ok(guideBox&&guideBox.height>=44&&Math.abs(guideBox.x-firstBox.x)<1&&Math.abs(guideBox.width-firstBox.width)<1,'Guide is a full-width 44px target aligned with the role list');
+        const typeStyle=n=>{const c=getComputedStyle(n);return [c.fontSize,c.fontWeight,c.lineHeight,c.color];};
+        assert.deepEqual(await guide.locator('#explore-guide-title').evaluate(typeStyle),await links.first().locator('strong').evaluate(typeStyle),'Guide title matches role title styling');
+        assert.deepEqual(await guide.locator('#explore-guide-detail').evaluate(typeStyle),await links.first().locator('.explore-role-text span').evaluate(typeStyle),'Guide subheading matches role descriptions');
+        const guideMin=await guide.evaluate(n=>getComputedStyle(n).minHeight);
+        const roleMin=await links.first().evaluate(n=>getComputedStyle(n).minHeight);
+        assert.equal(guideMin,roleMin,'Guide and roles use the same minimum card height');
+        if(scale===1){
+          const heights=layout.map(item=>item.height);
+          assert.ok(Math.max(...heights)-Math.min(...heights)<1,'The standard-height roles remain equal to each other');
+          if(width>=900&&!admissionsExpected){
+            // With fewer rows the generic desktop fixture stretches its role grid
+            // to the hero. The Guide occupies its own row below that grid.
+            assert.ok(Math.abs(guideBox.height-parseFloat(roleMin))<1,'The separate Guide keeps its standard height if the generic desktop role grid stretches');
+          }else{
+            assert.ok(Math.abs(guideBox.height-lastBox.height)<1,'The Guide box matches the standard role height on phones and the five-role Staging desktop');
+          }
+        }
+        const guideGap=guideBox.y-lastBox.y-lastBox.height;
+        assert.ok(guideGap>=10&&guideGap<=16,'A small gap separates the Guide box from the last role');
+        assert.notEqual(await guide.evaluate(n=>getComputedStyle(n).backgroundColor),await links.last().evaluate(n=>getComputedStyle(n).backgroundColor),'Guide styling is distinct from the role cards');
+        if(width>=900){
+          const hero=await p.locator('.explore-overview').boundingBox();
+          assert.ok(Math.abs(hero.y+hero.height-lastBox.y-lastBox.height)<1,'Desktop hero aligns to the role list, not the Guide link');
+        }
+        if(role==='Teacher'){
+          await links.last().focus();
+          await p.keyboard.press('Tab');
+          assert.ok(await guide.evaluate(node=>node===document.activeElement&&node.matches(':focus-visible')),'Guide follows the roles in keyboard order');
+          await themeButton.click();
+          assert.equal(await p.locator('html').getAttribute('data-theme'),colorScheme==='dark'?'light':'dark');
+          await p.getByRole('button',{name:colorScheme==='dark'?'Switch to dark mode':'Switch to light mode',exact:true}).click();
+          assert.equal(await p.locator('html').getAttribute('data-theme'),colorScheme);
+          await p.evaluate(()=>scrollTo(0,0));
+        }
         if (role==='Teacher' && process.env.PORTAL_EXPLORE_PROOF) {
           fs.mkdirSync(process.env.PORTAL_EXPLORE_PROOF,{recursive:true});
           await p.screenshot({path:path.join(process.env.PORTAL_EXPLORE_PROOF,`staging-explore-${width}-${colorScheme}-${scale}x.png`)});

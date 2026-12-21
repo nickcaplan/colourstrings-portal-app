@@ -30,11 +30,13 @@ const exploreDescriptions = {
   admissions: 'Enquiries, trials and offers',
 } as const;
 
+const exploreForwardArrow = (className: string) => `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>`;
+
 function exploreRole(role: keyof typeof exploreDescriptions, href: string, label: string, symbol: IconName): string {
   return `<a class="explore-role" href="${esc(href)}" aria-labelledby="explore-${role}" aria-describedby="explore-${role}-detail">
     <span class="explore-role-symbol">${icon(symbol)}</span>
     <span class="explore-role-text"><strong id="explore-${role}">${label}</strong><span id="explore-${role}-detail">${exploreDescriptions[role]}</span></span>
-    <svg class="explore-role-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    ${exploreForwardArrow('explore-role-arrow')}
   </a>`;
 }
 
@@ -46,12 +48,15 @@ export function guestEntryHtml(welcome = false): string {
       <h1>Explore <span>Colour<wbr>strings</span></h1>
       <p class="explore-intro">Choose a role to get started.</p>
     </div>
-    <div class="explore-choices">
-      <nav class="guest-roles explore-role-list" aria-label="Choose a role">
-        ${roles.map((role) => exploreRole(role, guestRoleLinks[role], label(role), guestRoleIcons[role])).join('')}
-        ${admissionsGuestAvailable() ? exploreRole('admissions', '/explore/admissions/', 'Admissions', 'invite') : ''}
-      </nav>
-    </div>
+    <nav class="guest-roles explore-role-list" aria-label="Choose a role">
+      ${roles.map((role) => exploreRole(role, guestRoleLinks[role], label(role), guestRoleIcons[role])).join('')}
+      ${admissionsGuestAvailable() ? exploreRole('admissions', '/explore/admissions/', 'Admissions', 'invite') : ''}
+    </nav>
+    <a class="explore-guide-link" href="/guide/" aria-labelledby="explore-guide-title" aria-describedby="explore-guide-detail">
+      <span class="explore-guide-symbol">${icon('guide')}</span>
+      <span class="explore-guide-label explore-role-text"><strong id="explore-guide-title">User guide</strong><span id="explore-guide-detail">How to use the Portal</span></span>
+      ${exploreForwardArrow('explore-guide-arrow')}
+    </a>
   </main>`;
   return `<main class="wrap"><div class="content"><div class="signin-card"><div class="card">
     <h1 class="signin-title">Explore the Portal</h1>

@@ -27,6 +27,8 @@ export interface HeaderOpts {
   /** Test-site extras (switch person, other app, reset data). The live build passes false. */
   demo: boolean;
   guest?: boolean;
+  /** The Explore chooser links directly to the Guide below the roles. */
+  exploreChooser?: boolean;
   /** Test site only: a Staff / Parents toggle between the two apps. */
   other?: { current: "staff" | "office" | "parents"; staffHref: string; parentsHref: string; officeHref: string; /** Staff app: Staff and Office switch in place (buttons) instead of linking. */ inPlace?: boolean };
   accounts?: MenuAccount[];
@@ -109,7 +111,7 @@ export function headerHtml(o: HeaderOpts): string {
   const homeControl = `<a class="hd-logo" href="${esc(o.homeHref)}" aria-label="Colourstrings Music School, Home"${thisHome ? ' aria-current="page"' : ''}>${logo}</a>`;
   const support = [{href:o.admissionsExample && o.guide ? o.guide.href : '/guide/', label:'User guide'}];
   const themeControl = `<button type="button" class="portal-menu-control" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>`;
-  const nav = headerNavigation(s ? o.destinations ?? [] : [], support, themeControl);
+  const nav = o.exploreChooser ? { button: '', shortcuts: '', panel: '' } : headerNavigation(s ? o.destinations ?? [] : [], support, themeControl);
   return `<div class="cms-head portal-shared-head${search ? " has-search" : ""}">${nav.button}${homeControl}${nav.shortcuts}${right}</div>${nav.panel}<p class="portal-crumb" hidden></p>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
 
 }

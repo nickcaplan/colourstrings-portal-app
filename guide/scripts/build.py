@@ -291,10 +291,10 @@ PAGES["getting-started.html"] = dict(
   f"Open the <a href='{PORTAL_EXPLORE}'>Explore Colourstrings</a> and choose a role: <strong>Teacher</strong>, <strong>Office</strong>, <strong>Finance</strong>, <strong>Parent</strong> or <strong>Admissions</strong>.",
   "To look around as someone else, open <strong>Switch view</strong> at the top right, then choose <strong>Switch view</strong> in the panel, then choose a role.",
 ])}
-{shot("explore-colourstrings.png", "Explore Colourstrings with Teacher, Office, Finance, Parent and Admissions choices")}
+{shot("explore-colourstrings.png", "Explore Colourstrings with Teacher, Office, Finance, Parent and Admissions choices and the User guide link below them")}
 <h2>Find a section</h2>
 {steps([
-  "Choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page.",
+  "After choosing a role, choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page.",
   "Choose a section. The list closes and the page opens at full width.",
   "To close the list without changing sections, choose <strong>Close</strong>, press <kbd>Escape</kbd> or use Back.",
 ])}
@@ -309,12 +309,12 @@ PAGES["getting-started.html"] = dict(
 <ul>
   <li><strong>Switch view</strong>: choose Teacher, Office, Finance, Parent or Admissions. In the Teacher view, you can also choose another teacher.</li>
   <li><strong>Take a tour</strong> &mdash; a quick guided look at the controls. Nothing you press changes a record.</li>
-  <li>In Teacher, Office and Parent, <strong>User guide</strong> opens this guide. In Admissions, it opens the <a href="{PORTAL_ADMISSIONS_GUIDE}">Admissions guide</a> in the same tab. For Finance, use <a href="office-finance.html">Finance: invoices and reminders</a> here.</li>
+  <li>On the Explore landing page, choose <strong>User guide</strong> below the role choices. In Teacher, Office and Parent, <strong>User guide</strong> opens this guide from the Switch view panel. In Admissions, it opens the <a href="{PORTAL_ADMISSIONS_GUIDE}">Admissions guide</a> in the same tab. For Finance, use <a href="office-finance.html">Finance: invoices and reminders</a> here.</li>
   <li>On the Admissions board, choose <strong>Move</strong> to see the available actions. On a phone, the lane heading supplies the stage unless the card has a more specific status. A short received date appears on the card. Open the application for its reference and full received date.</li>
 </ul>
 <h2>Dark mode and notifications</h2>
 <ul>
-  <li>Open <strong>Menu</strong> and select the sun or moon beside the close button. On a computer, the theme button is also in the Portal header. The Portal remembers your choice.</li>
+  <li>On the Explore landing page, use the sun or moon in the header. After choosing a role, use <strong>Menu</strong> and select the sun or moon beside the close button. On a computer, the theme button is also in the Portal header. The Portal remembers your choice.</li>
   <li>Staff see a bell with notifications, for example when a parent reports an absence.</li>
 </ul>
 <h2>When the school goes live: signing in</h2>

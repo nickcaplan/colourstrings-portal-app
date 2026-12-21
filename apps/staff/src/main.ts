@@ -629,7 +629,7 @@ function staffDestinations() {
 }
 function header(forceOut = false): string {
   return headerHtml({
-    logo, homeHref: GUEST ? "/explore/" : BASE, destinations: staffDestinations(), session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST,
+    logo, homeHref: GUEST ? "/explore/" : BASE, destinations: staffDestinations(), session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, exploreChooser: GUEST_CHOOSER,
     other: { current: store.session()?.role === "office" ? "office" : "staff", staffHref: GUEST ? guestRoleLinks.teacher : "/staff/", parentsHref: GUEST ? guestRoleLinks.parent : "/parents/", officeHref: GUEST ? guestRoleLinks.office : "/staff/?as=office", inPlace: true }, accounts: store.demoAccounts().filter((a) => a.role !== "office"), canSwitch: true,
     views: { current: store.session()?.role ?? "", options: store.views().map((v) => ({ role: v, label: v === "office" ? "Office" : v === "parent" ? "Parent" : "Teacher" })) },
     messages: !forceOut && store.session()?.role === "teacher" ? { unread: tmUnread(), active: tView === "messages", act: "ttab" } : undefined,

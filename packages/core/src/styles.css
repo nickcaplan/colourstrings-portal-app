@@ -1341,14 +1341,20 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 }
 
 /* Explore: carry the mark’s orange into the title on the welcome page. */
-.explore-welcome{--explore-panel:#fff2df;--explore-panel-edge:#e7d1b6;--explore-accent:#843505;max-width:1200px;margin-inline:auto;padding:12px 16px 36px;display:grid;min-width:0;gap:16px}
+.explore-welcome{--explore-panel:#fff2df;--explore-panel-edge:#e7d1b6;--explore-accent:#843505;max-width:1200px;margin-inline:auto;padding:12px 16px 36px;display:grid;min-width:0;row-gap:0}
 :root[data-theme="dark"] .explore-welcome{--explore-panel:#281e19;--explore-panel-edge:#614737;--explore-accent:#ffc088}
-.explore-overview,.explore-choices{min-width:0}
+.explore-overview,.explore-role-list{min-width:0}
 .explore-overview{position:relative;isolation:isolate;overflow:clip;padding:18px 16px 20px;background:var(--explore-panel);border:1px solid var(--explore-panel-edge);border-radius:16px;container-type:inline-size}
 .explore-overview h1{position:relative;font-family:var(--serif);font-weight:600;font-size:2.625rem;line-height:1.02;letter-spacing:-.045em;max-width:100%;margin:0;overflow-wrap:anywhere}
 .explore-overview h1 span{display:block;color:var(--explore-accent)}
 .explore-intro{position:relative;font-size:1.125rem;line-height:1.36;color:var(--ink);margin:.5em 0 0}
-.explore-welcome .explore-role-list{margin:0;gap:7px}
+.explore-welcome .explore-role-list{margin:16px 0 0;gap:7px}
+.explore-guide-link{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;align-items:center;gap:10px;min-height:63px;margin-top:12px;padding:8px 12px;border:1px solid var(--explore-panel-edge);border-radius:10px;background:color-mix(in srgb,var(--explore-panel) 65%,var(--surface));color:var(--ink);text-decoration:none}
+.explore-guide-symbol{width:36px;display:grid;place-items:center;color:var(--explore-accent)}
+.explore-guide-symbol .bi{width:20px;height:20px;margin:0}
+.explore-guide-arrow{width:20px;height:20px;color:var(--explore-accent)}
+.explore-guide-link:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
+.explore-guide-link:hover,.explore-guide-link:active{border-color:var(--explore-accent);background:var(--explore-panel);text-decoration:none}
 .explore-welcome .explore-role{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px;align-items:center;justify-content:stretch;padding:8px 12px;background:var(--surface);border:1px solid var(--line2);border-radius:10px;color:var(--ink);min-height:63px}
 .explore-welcome .explore-role:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
 .explore-welcome .explore-role:hover{background:var(--surface2);border-color:var(--blue-ink)}
@@ -1365,18 +1371,21 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
   .explore-overview h1{max-width:none}
 }
 @media(min-width:900px){
-  .explore-welcome{padding:30px 24px 56px;grid-template-columns:minmax(0,.96fr) minmax(0,1fr);gap:clamp(20px,2.8vw,40px);align-items:stretch}
+  .explore-welcome{padding:30px 24px 56px;grid-template-columns:minmax(0,.96fr) minmax(0,1fr);column-gap:clamp(20px,2.8vw,40px);align-items:stretch}
   .explore-overview{padding:46px 32px 124px}
   .explore-overview h1{font-size:4.5rem}
   .explore-intro{font-size:1.25rem;margin-top:.75em}
-  .explore-welcome .explore-role-list{gap:8px}
+  .explore-welcome .explore-role-list{margin:0;gap:8px}
+  .explore-guide-link{grid-column:2;grid-template-columns:42px minmax(0,1fr) 20px;gap:14px;min-height:75px;padding:12px 16px}
   .explore-welcome .explore-role{padding:12px 16px;min-height:75px;grid-template-columns:42px minmax(0,1fr) 20px;gap:14px}
 }
 @media(max-width:359px){
   .explore-welcome .explore-role-text strong{font-size:1.1875rem}
   .explore-welcome .explore-role{grid-template-columns:29px minmax(0,1fr) 16px;gap:6px;padding-inline:8px}
   .explore-role-symbol{width:29px;height:29px}
-  .explore-role-arrow{width:16px;height:16px}
+  .explore-guide-symbol{width:29px}
+  .explore-role-arrow,.explore-guide-arrow{width:16px;height:16px}
+  .explore-guide-link{grid-template-columns:29px minmax(0,1fr) 16px;gap:6px;padding-inline:8px}
 }
 
 /* One role-scoped Portal bar. The account/switch-view button remains independent. */
