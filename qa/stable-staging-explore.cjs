@@ -102,6 +102,12 @@ function localAsset(route) {
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
         if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
         const guideBox=await guide.boundingBox(), firstBox=await links.first().boundingBox(), lastBox=await links.last().boundingBox();
+        const arrow=guide.locator('svg');
+        assert.equal(await arrow.getAttribute('aria-hidden'),'true');
+        assert.equal(await arrow.locator('path').getAttribute('d'),await links.first().locator('.explore-role-arrow path').getAttribute('d'),'Internal Guide navigation uses the same forward arrow as the roles');
+        const arrowBox=await arrow.boundingBox(), labelBox=await guide.locator('span').boundingBox();
+        assert.ok(arrowBox&&labelBox&&arrowBox.x>labelBox.x+labelBox.width&&Math.abs(arrowBox.y+arrowBox.height/2-labelBox.y-labelBox.height/2)<1,'The arrow stays beside the label at all tested text sizes');
+        assert.equal(await guide.evaluate(node=>getComputedStyle(node).textDecorationLine),'none','Guide uses an arrow, not an underline');
         assert.ok(guideBox&&guideBox.width>=44&&guideBox.height>=44&&Math.abs(guideBox.x-firstBox.x)<1,'Guide link has a 44px target at the role column edge');
         assert.ok(guideBox.y>=lastBox.y+lastBox.height && guideBox.y-lastBox.y-lastBox.height<=12,'Guide sits directly below the last role');
         if(width>=900){

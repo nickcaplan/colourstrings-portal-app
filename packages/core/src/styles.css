@@ -1349,9 +1349,10 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 .explore-overview h1 span{display:block;color:var(--explore-accent)}
 .explore-intro{position:relative;font-size:1.125rem;line-height:1.36;color:var(--ink);margin:.5em 0 0}
 .explore-welcome .explore-role-list{margin:16px 0 0;gap:7px}
-.explore-guide-link{display:inline-flex;align-items:center;justify-self:start;min-height:44px;min-width:44px;margin-top:4px;color:var(--blue-ink);font-size:1rem;font-weight:600;text-decoration:underline;text-underline-offset:.16em}
-.explore-guide-link:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px;border-radius:4px}
-.explore-guide-link:hover{text-decoration-thickness:2px}
+.explore-guide-link{display:inline-flex;align-items:center;gap:.4em;justify-self:start;min-height:44px;min-width:44px;margin-top:4px;color:var(--blue-ink);font-size:1rem;font-weight:600;white-space:nowrap;text-decoration:none;border-radius:10px}
+.explore-guide-arrow{width:1.15em;height:1.15em;flex:none}
+.explore-guide-link:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
+.explore-guide-link:hover,.explore-guide-link:active{background:var(--blue-soft);text-decoration:none}
 .explore-welcome .explore-role{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px;align-items:center;justify-content:stretch;padding:8px 12px;background:var(--surface);border:1px solid var(--line2);border-radius:10px;color:var(--ink);min-height:63px}
 .explore-welcome .explore-role:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
 .explore-welcome .explore-role:hover{background:var(--surface2);border-color:var(--blue-ink)}
