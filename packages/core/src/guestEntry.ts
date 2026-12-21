@@ -52,7 +52,7 @@ export function guestEntryHtml(welcome = false): string {
       ${roles.map((role) => exploreRole(role, guestRoleLinks[role], label(role), guestRoleIcons[role])).join('')}
       ${admissionsGuestAvailable() ? exploreRole('admissions', '/explore/admissions/', 'Admissions', 'invite') : ''}
     </nav>
-    <a class="explore-guide-link" href="/guide/"><span>User guide</span>${exploreForwardArrow('explore-guide-arrow')}</a>
+    <a class="explore-guide-link" href="/guide/"><span class="explore-guide-symbol">${icon('guide')}</span><span class="explore-guide-label">User guide</span>${exploreForwardArrow('explore-guide-arrow')}</a>
   </main>`;
   return `<main class="wrap"><div class="content"><div class="signin-card"><div class="card">
     <h1 class="signin-title">Explore the Portal</h1>

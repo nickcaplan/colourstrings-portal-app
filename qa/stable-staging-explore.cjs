@@ -102,14 +102,17 @@ function localAsset(route) {
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
         if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);
         const guideBox=await guide.boundingBox(), firstBox=await links.first().boundingBox(), lastBox=await links.last().boundingBox();
-        const arrow=guide.locator('svg');
+        const arrow=guide.locator('.explore-guide-arrow');
         assert.equal(await arrow.getAttribute('aria-hidden'),'true');
         assert.equal(await arrow.locator('path').getAttribute('d'),await links.first().locator('.explore-role-arrow path').getAttribute('d'),'Internal Guide navigation uses the same forward arrow as the roles');
-        const arrowBox=await arrow.boundingBox(), labelBox=await guide.locator('span').boundingBox();
-        assert.ok(arrowBox&&labelBox&&arrowBox.x>labelBox.x+labelBox.width&&Math.abs(arrowBox.y+arrowBox.height/2-labelBox.y-labelBox.height/2)<1,'The arrow stays beside the label at all tested text sizes');
+        const lastRoleArrow=await links.last().locator('.explore-role-arrow').boundingBox();
+        const arrowBox=await arrow.boundingBox(), labelBox=await guide.locator('.explore-guide-label').boundingBox();
+        assert.ok(arrowBox&&labelBox&&lastRoleArrow&&arrowBox.x>=labelBox.x+labelBox.width&&Math.abs(arrowBox.y+arrowBox.height/2-labelBox.y-labelBox.height/2)<1&&Math.abs(arrowBox.x-lastRoleArrow.x)<1,'The forward arrow stays on the label row and aligns with the role arrows');
         assert.equal(await guide.evaluate(node=>getComputedStyle(node).textDecorationLine),'none','Guide uses an arrow, not an underline');
-        assert.ok(guideBox&&guideBox.width>=44&&guideBox.height>=44&&Math.abs(guideBox.x-firstBox.x)<1,'Guide link has a 44px target at the role column edge');
-        assert.ok(guideBox.y>=lastBox.y+lastBox.height && guideBox.y-lastBox.y-lastBox.height<=12,'Guide sits directly below the last role');
+        assert.ok(guideBox&&guideBox.height>=44&&Math.abs(guideBox.x-firstBox.x)<1&&Math.abs(guideBox.width-firstBox.width)<1,'Guide is a full-width 44px target aligned with the role list');
+        const guideGap=guideBox.y-lastBox.y-lastBox.height;
+        assert.ok(guideGap>=10&&guideGap<=16,'A small gap separates the Guide box from the last role');
+        assert.notEqual(await guide.evaluate(n=>getComputedStyle(n).backgroundColor),await links.last().evaluate(n=>getComputedStyle(n).backgroundColor),'Guide styling is distinct from the role cards');
         if(width>=900){
           const hero=await p.locator('.explore-overview').boundingBox();
           assert.ok(Math.abs(hero.y+hero.height-lastBox.y-lastBox.height)<1,'Desktop hero aligns to the role list, not the Guide link');
