@@ -120,7 +120,20 @@ function localAsset(route) {
         const typeStyle=n=>{const c=getComputedStyle(n);return [c.fontSize,c.fontWeight,c.lineHeight,c.color];};
         assert.deepEqual(await guide.locator('#explore-guide-title').evaluate(typeStyle),await links.first().locator('strong').evaluate(typeStyle),'Guide title matches role title styling');
         assert.deepEqual(await guide.locator('#explore-guide-detail').evaluate(typeStyle),await links.first().locator('.explore-role-text span').evaluate(typeStyle),'Guide subheading matches role descriptions');
-        if(scale===1)assert.ok(Math.abs(guideBox.height-lastBox.height)<1,'The Guide box with its subheading matches standard role height');
+        const guideMin=await guide.evaluate(n=>getComputedStyle(n).minHeight);
+        const roleMin=await links.first().evaluate(n=>getComputedStyle(n).minHeight);
+        assert.equal(guideMin,roleMin,'Guide and roles use the same minimum card height');
+        if(scale===1){
+          const heights=layout.map(item=>item.height);
+          assert.ok(Math.max(...heights)-Math.min(...heights)<1,'The standard-height roles remain equal to each other');
+          if(width>=900&&!admissionsExpected){
+            // With fewer rows the generic desktop fixture stretches its role grid
+            // to the hero. The Guide occupies its own row below that grid.
+            assert.ok(Math.abs(guideBox.height-parseFloat(roleMin))<1,'The separate Guide keeps its standard height if the generic desktop role grid stretches');
+          }else{
+            assert.ok(Math.abs(guideBox.height-lastBox.height)<1,'The Guide box matches the standard role height on phones and the five-role Staging desktop');
+          }
+        }
         const guideGap=guideBox.y-lastBox.y-lastBox.height;
         assert.ok(guideGap>=10&&guideGap<=16,'A small gap separates the Guide box from the last role');
         assert.notEqual(await guide.evaluate(n=>getComputedStyle(n).backgroundColor),await links.last().evaluate(n=>getComputedStyle(n).backgroundColor),'Guide styling is distinct from the role cards');
