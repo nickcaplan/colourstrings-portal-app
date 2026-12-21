@@ -23,11 +23,11 @@ export function choseGuestRole(role: keyof typeof guestRoleLinks): boolean {
 export function choseGuestParent(): boolean { return choseGuestRole('parent'); }
 
 const exploreDescriptions = {
-  teacher: 'Take a register and see your timetable.',
-  office: 'Manage registers, people and rooms.',
-  finance: 'Check family balances, invoices and payments.',
-  parent: 'See your child’s timetable and invoices.',
-  admissions: 'Follow enquiries, trials and offers.',
+  teacher: 'Registers and timetable',
+  office: 'Registers, people and rooms',
+  finance: 'Balances, invoices and payments',
+  parent: 'Your child’s timetable and invoices',
+  admissions: 'Enquiries, trials and offers',
 } as const;
 
 function exploreRole(role: keyof typeof exploreDescriptions, href: string, label: string, symbol: IconName): string {
@@ -43,8 +43,7 @@ export function guestEntryHtml(welcome = false): string {
   const label = (role: string) => role[0].toUpperCase() + role.slice(1);
   if (welcome) return `<main class="explore-welcome">
     <div class="explore-overview">
-      <div class="explore-accent" aria-hidden="true"></div>
-      <h1>Explore Colourstrings</h1>
+      <h1>Explore <span>Colour<wbr>strings</span></h1>
       <p class="explore-intro">Choose a role to get started.</p>
     </div>
     <div class="explore-choices">
