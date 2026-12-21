@@ -1340,35 +1340,42 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
  .hd-item.hd-theme-menu-responsive{display:flex;min-height:44px}
 }
 
-/* Editorial welcome at /explore/ only. Role landing pages keep their own shell. */
-.explore-welcome{max-width:1200px;margin-inline:auto;padding:12px 16px 36px;display:grid;min-width:0;gap:18px}
+/* Explore: carry the mark’s orange into the title on the welcome page. */
+.explore-welcome{--explore-panel:#fff2df;--explore-panel-edge:#e7d1b6;--explore-accent:#843505;max-width:1200px;margin-inline:auto;padding:12px 16px 36px;display:grid;min-width:0;gap:16px}
+:root[data-theme="dark"] .explore-welcome{--explore-panel:#281e19;--explore-panel-edge:#614737;--explore-accent:#ffc088}
 .explore-overview,.explore-choices{min-width:0}
-.explore-overview{padding:10px 0 4px;container-type:inline-size}
-.explore-accent{width:49px;height:3px;border-radius:2px;background:var(--blue-ink);margin:0 0 12px}
-.explore-overview h1{font-family:var(--serif);font-weight:600;font-size:min(2.5rem,18.7cqi);line-height:1.04;letter-spacing:-.045em;text-wrap:balance;margin:0}
-.explore-intro{font-size:1.125rem;line-height:1.4;color:var(--ctl);margin:.55em 0 0}
-.explore-welcome .explore-role-list{margin:0;gap:8px}
-.explore-welcome .explore-role{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px;align-items:center;justify-content:stretch;padding:10px 12px;background:var(--surface);border:1px solid var(--line2);border-radius:10px;color:var(--ink);min-height:64px}
+.explore-overview{position:relative;isolation:isolate;overflow:clip;padding:18px 16px 20px;background:var(--explore-panel);border:1px solid var(--explore-panel-edge);border-radius:16px;container-type:inline-size}
+.explore-overview h1{position:relative;font-family:var(--serif);font-weight:600;font-size:2.625rem;line-height:1.02;letter-spacing:-.045em;max-width:100%;margin:0;overflow-wrap:anywhere}
+.explore-overview h1 span{display:block;color:var(--explore-accent)}
+.explore-intro{position:relative;font-size:1.125rem;line-height:1.36;color:var(--ink);margin:.5em 0 0}
+.explore-welcome .explore-role-list{margin:0;gap:7px}
+.explore-welcome .explore-role{display:grid;grid-template-columns:36px minmax(0,1fr) 20px;gap:10px;align-items:center;justify-content:stretch;padding:8px 12px;background:var(--surface);border:1px solid var(--line2);border-radius:10px;color:var(--ink);min-height:63px}
 .explore-welcome .explore-role:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
 .explore-welcome .explore-role:hover{background:var(--surface2);border-color:var(--blue-ink)}
 .explore-welcome .explore-role:active{background:var(--blue-soft)}
 .explore-role-symbol{width:36px;height:36px;display:grid;place-items:center;border-radius:8px;background:var(--blue-soft);color:var(--blue-ink)}
 .explore-role-symbol .bi{width:20px;height:20px}
-.explore-welcome .explore-role-text{display:grid;grid-template-columns:minmax(0,1fr);gap:.16em;min-width:0;font-size:1rem;line-height:1.28;color:var(--ctl);overflow-wrap:normal}
-.explore-role-text strong{font-size:1.1875rem;line-height:1.15;color:var(--ink)}
+.explore-welcome .explore-role-text{display:grid;grid-template-columns:minmax(0,1fr);gap:.14em;min-width:0;font-size:1rem;line-height:1.25;color:var(--ctl);overflow-wrap:normal}
+.explore-role-text strong{font-size:1.25rem;line-height:1.12;color:var(--ink)}
 .explore-welcome .explore-role-text span{overflow-wrap:break-word}
 .explore-role-arrow{width:20px;height:20px;color:var(--blue-ink)}
-@media(min-width:900px){
-  .explore-welcome{padding:44px 24px 56px;grid-template-columns:minmax(0,.76fr) minmax(0,1fr);gap:clamp(40px,6vw,90px);align-items:start}
-  .explore-overview{padding-top:24px}
-  .explore-overview h1{font-size:min(4.125rem,18.7cqi);text-wrap:balance;max-width:12ch}
-  .explore-intro{font-size:1.25rem}
-  .explore-welcome .explore-role{padding:12px 16px;min-height:72px}
+/* Give enlarged text more room on narrow screens. */
+@container (max-width:12em){
+  .explore-overview h1,.explore-intro{margin-inline:-8px}
+  .explore-overview h1{max-width:none}
 }
-
+@media(min-width:900px){
+  .explore-welcome{padding:30px 24px 56px;grid-template-columns:minmax(0,.96fr) minmax(0,1fr);gap:clamp(20px,2.8vw,40px);align-items:stretch}
+  .explore-overview{padding:46px 32px 124px}
+  .explore-overview h1{font-size:4.5rem}
+  .explore-intro{font-size:1.25rem;margin-top:.75em}
+  .explore-welcome .explore-role-list{gap:8px}
+  .explore-welcome .explore-role{padding:12px 16px;min-height:75px;grid-template-columns:42px minmax(0,1fr) 20px;gap:14px}
+}
 @media(max-width:359px){
-  .explore-welcome .explore-role{grid-template-columns:26px minmax(0,1fr) 16px;gap:7px;padding-inline:8px}
-  .explore-role-symbol{width:26px;height:26px}
+  .explore-welcome .explore-role-text strong{font-size:1.1875rem}
+  .explore-welcome .explore-role{grid-template-columns:29px minmax(0,1fr) 16px;gap:6px;padding-inline:8px}
+  .explore-role-symbol{width:29px;height:29px}
   .explore-role-arrow{width:16px;height:16px}
 }
 
