@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "coverage": "67ca34e02ff6826c72853a6e3f019cb4e05cc58ed82711cca0333f5341deb138",
+  "coverage": "b0b579b4adb8390226455ac7f7fbdc28cfb0d857ba02b30f3ed9bf64ccafcfdd",
   "files": {
     "assets/app.js": "fd0a0f4f5f6587a1d7486db0c4f7a846fa4ce3a1ad0ba22684014114801ed900",
     "assets/logo-dark.png": "0b18c74464d65f78c423ef3a601dbea94d438ccb1a3754a5d0ca062fb38f50bc",
@@ -15,10 +15,10 @@
     "assets/shots/current/account-menu--desktop-light.webp": "e077f7a57215455eafd4fcb16d1b928847aad2fa4b85dd54740bd8037870ac58",
     "assets/shots/current/account-menu--mobile-dark.webp": "ee1019f16d523d711cd80426a7950bd9e65df91a802d171b1c401b9b88ab3239",
     "assets/shots/current/account-menu--mobile-light.webp": "3f3632a80c8c57dcf8c6494ba1a8c7acf9c8fd0f6dbaa6283170cf0e9a666bc1",
-    "assets/shots/current/explore-colourstrings--desktop-dark.webp": "13f16c8532e8bbb18dda00a5c2a1a94ed9dc8fdc5047b3fcb69519dacbc88c01",
-    "assets/shots/current/explore-colourstrings--desktop-light.webp": "e0d3b2071a74ea17ab8330a8ab08cfa3b04206fc9cce9bc8ff16700d689d5c8f",
-    "assets/shots/current/explore-colourstrings--mobile-dark.webp": "fbc127488616623f4a0aae5a04fd8331fb6567cdd132c86deb470ca57ffe1fb5",
-    "assets/shots/current/explore-colourstrings--mobile-light.webp": "b499c699ae871bdc27f43ae9e13af1b8ca7a029a6ef3a3f783f7f8e8ddb66b05",
+    "assets/shots/current/explore-colourstrings--desktop-dark.webp": "c09eb33b3bc7eaccc4af7915923ef0a8aaac777e0b3a7d3519cfac67a1f016e7",
+    "assets/shots/current/explore-colourstrings--desktop-light.webp": "2b36fc53007f6c2ce5bcbbd2f4d9f72f0726e1760722db32064a66f7f70e801f",
+    "assets/shots/current/explore-colourstrings--mobile-dark.webp": "489a596b68efdcaec0fe814fd52d935acbaeadcee2de4db0b68bd8ce7426b38a",
+    "assets/shots/current/explore-colourstrings--mobile-light.webp": "7b869e01a62017a75a91d1f0b2074e2d7b0f6d8ac5364d988187df00702b7825",
     "assets/shots/current/finance-controls--desktop-dark.webp": "04c2940979aec72c726b91c92ac93d3bf3ad533ba694f7eaa6fb551a8f441269",
     "assets/shots/current/finance-controls--desktop-light.webp": "a64f2f2811c9b2223510419e4b593ed11db181d9c95c2e7c8a02d92cde287352",
     "assets/shots/current/finance-controls--mobile-dark.webp": "87a2110e2ee17da604bc85074f9133f68f42743e9f2f72fef7d703506751485d",

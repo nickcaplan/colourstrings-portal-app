@@ -83,6 +83,10 @@ function localAsset(route) {
             bounds:[left,right],labelRects:labelRects.map(r=>[r.left,r.right]),detailRects:detailRects.map(r=>[r.left,r.right]),onScreen:rect.left>=0&&rect.right<=innerWidth};
         }));
         assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Horizontal overflow at ${width}px and ${scale}x text`);
+        if(width===320&&scale===1){
+          const heights=layout.map(item=>item.height);
+          assert.ok(Math.max(...heights)-Math.min(...heights)<1,`Explore choices should have equal heights at 320px and standard text: ${heights.join(', ')}`);
+        }
         for(const item of layout) assert.ok(item.height>=44&&item.lines===1&&item.hasDescription&&item.contained&&item.onScreen,`${width}px ${colorScheme} ${scale}x text: ${JSON.stringify(item)}`);
         assert.equal(await p.locator('input[type=password], .hd-avatar').count(),0);
         if (role !== 'Admissions') assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(key=>key.includes('session')).length),role==='Teacher'?0:1);

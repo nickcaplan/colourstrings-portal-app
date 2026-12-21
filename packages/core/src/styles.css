@@ -1374,7 +1374,7 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 }
 @media(max-width:359px){
   .explore-welcome .explore-role-text strong{font-size:1.1875rem}
-  .explore-welcome .explore-role{grid-template-columns:29px minmax(0,1fr) 16px;gap:8px;padding-inline:8px}
+  .explore-welcome .explore-role{grid-template-columns:29px minmax(0,1fr) 16px;gap:6px;padding-inline:8px}
   .explore-role-symbol{width:29px;height:29px}
   .explore-role-arrow{width:16px;height:16px}
 }

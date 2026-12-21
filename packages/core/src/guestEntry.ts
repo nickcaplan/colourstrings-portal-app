@@ -25,8 +25,8 @@ export function choseGuestParent(): boolean { return choseGuestRole('parent'); }
 const exploreDescriptions = {
   teacher: 'Registers and timetable',
   office: 'Registers, people and rooms',
-  finance: 'Balances, invoices and payments',
-  parent: 'Your child’s timetable and invoices',
+  finance: 'Balances, invoices, payments',
+  parent: 'Child’s timetable and invoices',
   admissions: 'Enquiries, trials and offers',
 } as const;
 

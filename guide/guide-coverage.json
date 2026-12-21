@@ -151,7 +151,7 @@
     },
     "explore-colourstrings": {
       "feature": "explore/chooser",
-      "surface": "4a46cdf19f980dfcc32dd75085d06d095eb3850cf3f9ecd266061ae5fea3af71"
+      "surface": "841159e31407a6ac5fdcb3a0c140abd3a860e8bfeea07e814ea68a526e272508"
     },
     "section-menu": {
       "feature": "teacher/home",
@@ -242,5 +242,5 @@
       "surface": "535108113f7951646d5b742da7eb1e15895bed39a59e87d4886ecf1e3c87c85d"
     }
   },
-  "appSource": "e2e193c70755b82b614e5ef006e4d2d2c4491b8b9cc5d4f93a2299b50edddbff"
+  "appSource": "480be4b64a2d669f066e7edf4383aa59bfad4c0844354be8c207d21fd97e652b"
 }
