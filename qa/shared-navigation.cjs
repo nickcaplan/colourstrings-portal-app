@@ -95,7 +95,15 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
   assert(await search.getByRole('listbox').isVisible());
   await input.fill('zzq-no-match');
   assert.match(await search.getByRole('status').textContent(),/no (matching|results)/i);
-  await search.getByRole('button',{name:'Close',exact:true}).click();
+  const close = search.getByRole('button',{name:'Close',exact:true});
+  assert(await close.evaluate(button => {
+    const svg = button.querySelector('svg[aria-hidden="true"]');
+    if (!svg || button.textContent.trim()) return false;
+    const b = button.getBoundingClientRect(), g = svg.getBoundingClientRect();
+    return b.width >= 44 && b.height >= 44 &&
+      Math.abs(b.x+b.width/2-g.x-g.width/2) <= .5 && Math.abs(b.y+b.height/2-g.y-g.height/2) <= .5;
+  }), 'Search dismisses with a centred, named X and a 44px touch target');
+  await close.click();
   await notOpen(search);
   await page.waitForFunction(el => document.activeElement === el,await searchButton.elementHandle());
   assert.equal(page.url(),address); await page.waitForFunction(y => window.scrollY === y,scrolled);

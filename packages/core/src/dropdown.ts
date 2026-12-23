@@ -1,3 +1,4 @@
+import { icon } from "./icons";
 // Styled replacement for the browser's own <select> picker.
 // The <select> stays in the page (so forms and change handlers keep working); we stop the
 // native picker opening and show our own list instead, then set the value and fire "change".
@@ -126,7 +127,7 @@ function show(sel: HTMLSelectElement): void {
   const title = sectionPicker ? (sel.selectedOptions[0]?.textContent?.trim() || "Finance") : (triggerLabel.get(sel) ?? labelOf(sel));
   panel.setAttribute("aria-label", title);
   const opts = Array.from(sel.options);
-  panel.innerHTML = `<div class="dd-head">${sectionPicker ? '<h2 class="dd-title"></h2>' : '<span class="dd-title"></span>'}<button type="button" class="dd-close">Close</button></div><div class="dd-list" role="listbox" aria-label=""></div>${sectionPicker ? `<div class="dd-brand"><img src="${logoDark}" alt="Colourstrings Music School"></div>` : ''}`;
+  panel.innerHTML = `<div class="dd-head">${sectionPicker ? '<h2 class="dd-title"></h2>' : '<span class="dd-title"></span>'}<button type="button" class="dd-close overlay-close" aria-label="Close">${icon("close")}</button></div><div class="dd-list" role="listbox" aria-label=""></div>${sectionPicker ? `<div class="dd-brand"><img src="${logoDark}" alt="Colourstrings Music School"></div>` : ''}`;
   (panel.querySelector(".dd-title") as HTMLElement).textContent = title;
   const list = panel.querySelector(".dd-list") as HTMLElement;
   list.setAttribute("aria-label", title);

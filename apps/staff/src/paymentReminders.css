@@ -112,7 +112,7 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
   .dd-finance[data-finance-section-picker] { position:fixed; inset:0 auto 0 0; transform:none; box-sizing:border-box; width:min(340px,calc(100vw - 44px)); height:100dvh; max-height:100dvh; max-width:none; border-radius:0; padding:max(22px,env(safe-area-inset-top)) 16px max(22px,env(safe-area-inset-bottom)); display:flex; flex-direction:column; background:#142849; color:#F4F4F6; box-shadow:10px 0 28px rgba(0,0,0,.25); }
   .dd-finance[data-finance-section-picker] .dd-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; min-height:44px; padding:0 0 20px; border-bottom:1px solid rgba(222,231,244,.18); }
   .dd-finance[data-finance-section-picker] .dd-title { margin:0; flex:1 1 min-content; min-inline-size:min-content; max-inline-size:100%; overflow-wrap:normal; word-break:normal; color:#FFF; font-family:var(--serif); font-size:1.5rem; font-weight:700; line-height:1.15; }
-  .dd-finance[data-finance-section-picker] .dd-close { flex:none; margin-inline-start:auto; width:auto; height:auto; min-width:44px; min-height:44px; padding:.3em .75em!important; border:1px solid rgba(222,231,244,.72)!important; border-radius:12px!important; background:transparent!important; color:#FFF!important; font-size:.9375rem; font-weight:650; }
+  .dd-finance[data-finance-section-picker] .dd-close { flex:none; margin-inline-start:auto; width:44px; min-height:44px; padding:0!important; border:1px solid rgba(222,231,244,.72)!important; border-radius:12px!important; background:transparent!important; color:#FFF!important; font-size:.9375rem; font-weight:650; }
   .dd-finance[data-finance-section-picker] .dd-close:hover { background:rgba(255,255,255,.08)!important; }
   .dd-finance[data-finance-section-picker] .dd-list { flex:1; min-height:0; margin-top:12px; padding:0; overflow-y:auto; }
   .dd-finance[data-finance-section-picker] .dd-opt { min-height:52px; line-height:1.2; border:0; border-bottom:1px solid rgba(222,231,244,.16); border-radius:0; background:transparent; color:#F4F4F6; padding:0 10px; font-size:1rem; font-weight:400; }
@@ -124,7 +124,6 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
   .dd-finance[data-finance-section-picker] .dd-brand img { display:block; width:min(132px,100%); height:auto; }
 }
 @media(max-width:340px){
-  .dd-finance[data-finance-section-picker] .dd-close{padding-inline:.45em!important;flex:none}
 }
 /* In short landscape give the title and Close room beside each other;
    scroll only the options so the header and footer stay in view. */

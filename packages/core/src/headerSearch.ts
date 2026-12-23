@@ -1,3 +1,4 @@
+import { icon } from "./icons";
 import { closeNavigationPanel, openNavigationPanel } from "./shared-navigation.js";
 import { installSuggest, type SuggestItem } from "./suggest";
 
@@ -18,7 +19,7 @@ export function toggleHeaderSearch(trigger: HTMLElement, load: () => HeaderSearc
   panel.className = 'portal-search portal-search-modal';
   panel.setAttribute('aria-labelledby', 'portal-search-title');
   const inputHtml = '<input class="field" id="portal-query" type="search" autocomplete="off" maxlength="80">';
-  const closeHtml = '<button class="notebtn sec" type="button" data-act="searchclose">Close</button>';
+  const closeHtml = `<button class="notebtn sec overlay-close" type="button" data-act="searchclose" aria-label="Close">${icon("close")}</button>`;
   panel.innerHTML = `<div class="portal-search-top"><h2 id="portal-search-title">Search<span class="portal-search-title-detail"> the Portal</span></h2>${closeHtml}</div><div class="portal-search-row">${inputHtml}</div><p id="portal-suggestion-label" class="portal-suggestion-label" hidden>Suggested pages</p>`;
   panel.insertAdjacentHTML('beforeend', '<div class="sg-box" id="portal-options" hidden></div><p class="portal-search-status" role="status" hidden></p>');
   header.after(panel);

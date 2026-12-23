@@ -25,7 +25,7 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
       assert.ok(await dialog.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight&&r.right<=innerWidth;}));
       assert.ok(await dialog.getByRole('button',{name:'Close'}).evaluate(e=>e.offsetWidth>=44&&e.offsetHeight>=44));
       if(process.env.SHOTS){fs.mkdirSync(process.env.SHOTS,{recursive:true});await p.screenshot({path:path.join(process.env.SHOTS,`open-filter-${width}.png`)});}
-      await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.textContent),'Close');
+      await p.keyboard.press('Tab');assert.equal(await p.evaluate(()=>document.activeElement?.getAttribute('aria-label')),'Close');
       await p.keyboard.press('Shift+Tab');await p.keyboard.press('ArrowDown');await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
       assert.equal(await p.locator('#pr-ar-filter').inputValue(),'due'); await p.locator('#pr-ar-results li').first().waitFor(); assert.ok(await p.locator('#pr-ar-results button[data-ar-open]').count()>0);
       assert.equal(await p.evaluate(()=>document.activeElement?.id),'pr-ar-filter-trigger');
