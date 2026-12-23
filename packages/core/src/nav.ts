@@ -1,3 +1,4 @@
+import { icon } from "./icons";
 import logoDark from "./logo-dark.svg";
 
 /** Keep the desktop tabs and offer their same, flat section list on smaller screens. */
@@ -13,7 +14,7 @@ export function navHtml(items: NavItem[], active: string, cls: string, label: st
   const title = current?.label ?? label;
   return `<div class="tabwrap section-nav"><div class="${esc(cls)}" aria-label="${esc(label)}">${desktop.map(i => btn(i, active)).join("")}${more.length ? `<button type="button" class="navmore${more.some(i=>i.key===active) ? " on" : ""}" aria-haspopup="true" aria-expanded="false" data-nav="more"><span class="tl">More</span></button>` : ""}</div>${more.length ? `<div class="tabmore" hidden>${more.map(i => btn(i, active)).join("")}</div>` : ""}
     <button type="button" class="hd-icon section-trigger" data-nav="sections" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu" title="Menu"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>
-    <dialog class="section-panel" aria-label="${esc(title)}"><div class="section-panel-head"><h2>${esc(title)}</h2><button type="button" class="notebtn sec" data-nav="close">Close</button></div><nav class="section-panel-list" aria-label="${esc(label)}">${items.map(i => btn(i, active, true)).join("")}</nav><div class="section-panel-foot"><img src="${logoDark}" alt="Colourstrings Music School"></div></dialog>
+    <dialog class="section-panel" aria-label="${esc(title)}"><div class="section-panel-head"><h2>${esc(title)}</h2><button type="button" class="notebtn sec overlay-close" data-nav="close" aria-label="Close">${icon("close")}</button></div><nav class="section-panel-list" aria-label="${esc(label)}">${items.map(i => btn(i, active, true)).join("")}</nav><div class="section-panel-foot"><img src="${logoDark}" alt="Colourstrings Music School"></div></dialog>
     ${current ? `<h2 tabindex="-1" class="section-announcement">${esc(current.label)}</h2>` : ''}</div>`;
 }
 /** Focus the visible page heading when present, or the section's announcement when it has no heading. */

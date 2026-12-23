@@ -9,8 +9,8 @@ When a portal release changes one of these screens, update its guide page and re
 | --- | --- | --- |
 | Explore Colourstrings (`/explore/`, no sign-in; Teacher, Office, Finance, Parent and Admissions; separate User guide box with a book and forward arrow below the role choices) | getting-started.html | 21 Dec 2026 |
 | Account menu: Switch view, Take a tour, User guide; Admissions has a role-only Profile | getting-started.html | 12 Dec 2026 |
-| Portal search (Teacher, Office and Parent): suggested pages in the desktop modal and full-screen phone panel | getting-started.html | 14 Dec 2026 |
-| Shared Menu: current section, close and theme controls | getting-started.html | 20 Dec 2026 |
+| Portal and Guide search: suggested pages, icon-only X dismisses without navigation | getting-started.html | 23 Dec 2026 |
+| Shared Menu: current section, X and theme controls | getting-started.html | 23 Dec 2026 |
 | Notifications bell | getting-started.html | 11 Dec 2026 |
 | Profile (`/staff/profile`, `/parents/profile`) — not reachable in the no-login preview | not covered for now | 11 Dec 2026 |
 
@@ -40,7 +40,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
 | Rooms (`/staff/rooms`) | office-rooms.html | 11 Dec 2026 |
 | Report progress in Office Notes (`/staff/reports` legacy route) | office-reports.html | 11 Dec 2026 |
-| Finance: family balances, payment exceptions, payment reminders, deposits, extras invoices, staff invoices and bursary report (`/explore/finance/`) | office-finance.html | 18 Dec 2026; Family balances search, status and Totals rechecked 19 Dec 2026 |
+| Finance: family balances, payment exceptions, payment reminders, deposits, extras invoices, staff invoices and bursary report (`/explore/finance/`) | office-finance.html | 18 Dec 2026; Family balances search, status and Totals rechecked 19 Dec 2026; overlay dismissal rechecked 23 Dec 2026 |
 
 ## Parents app
 

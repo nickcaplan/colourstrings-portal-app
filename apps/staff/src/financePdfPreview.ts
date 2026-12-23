@@ -1,4 +1,4 @@
-import { focusQuiet } from '@cms/core';
+import { focusQuiet, icon } from '@cms/core';
 
 /** Only render locally generated invoice bytes; never load a URL or uploaded file. */
 export function installFinancePdfPreview(root: HTMLElement) {
@@ -12,7 +12,7 @@ export function installFinancePdfPreview(root: HTMLElement) {
     const panel = document.createElement('dialog');
     panel.className = 'finance-pdf-dialog';
     panel.setAttribute('aria-labelledby', 'finance-pdf-title');
-    panel.innerHTML = '<header><h2 id="finance-pdf-title">Invoice preview</h2><button type="button" class="notebtn sec">Close</button></header><div class="finance-pdf-body"><p role="status">Opening invoice…</p><canvas hidden></canvas><details class="finance-pdf-text" hidden><summary>Read invoice text</summary><pre></pre></details></div><footer></footer>';
+    panel.innerHTML = `<header><h2 id="finance-pdf-title">Invoice preview</h2><button type="button" class="notebtn sec overlay-close" aria-label="Close">${icon("close")}</button></header><div class="finance-pdf-body"><p role="status">Opening invoice…</p><canvas hidden></canvas><details class="finance-pdf-text" hidden><summary>Read invoice text</summary><pre></pre></details></div><footer></footer>`;
     const download = document.createElement('a');
     download.className = 'notebtn sec';
     download.href = trigger.href;

@@ -169,7 +169,7 @@ PAGE = """<!DOCTYPE html>
   <nav aria-label="Guide navigation"><ul class="guide-panel-links">{menu}</ul></nav>
 </dialog>
 <dialog id="guide-search" class="guide-panel" aria-labelledby="guide-search-title">
-  <div class="guide-panel-head"><h2 id="guide-search-title">Search</h2><button type="button" data-nav-close>Close</button></div>
+  <div class="guide-panel-head"><h2 id="guide-search-title">Search</h2><button type="button" class="guide-menu-control" data-nav-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
   <input id="nav-search" type="search" placeholder="Search the guide" aria-label="Search the guide" role="combobox" aria-autocomplete="list" aria-expanded="true" aria-controls="search-suggestions" autocomplete="off">
   <p id="search-status" role="status"></p>
   <ul id="search-suggestions" role="listbox" aria-label="Matching pages" class="guide-panel-links"></ul>
@@ -296,12 +296,12 @@ PAGES["getting-started.html"] = dict(
 {steps([
   "After choosing a role, choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page.",
   "Choose a section. The list closes and the page opens at full width.",
-  "To close the list without changing sections, choose <strong>Close</strong>, press <kbd>Escape</kbd> or use Back.",
+  "To close the list without changing sections, choose <strong>X</strong>, press <kbd>Escape</kbd> or use Back.",
 ])}
 <p>On a computer, frequently used sections also appear between the school logo and Search.</p>
 {shot("section-menu.png", "The Teacher Menu on a phone and on a computer")}
 <h2>Search the Portal</h2>
-<p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>Close</strong> to return to your page.</p>
+<p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
 <h2>Switch view and get help</h2>
 <p>In Explore, choose Switch view at the top right. This opens the example controls without signing in.</p>
@@ -647,7 +647,7 @@ PAGES["office-finance.html"] = dict(
 ])}
 {shot("finance-review.png", "The Staff invoices section showing the pay-period filters and review queue")}
 {tip("Marking an invoice reviewed does not approve or make a payment.")}
-<p>Choose <strong>Menu</strong> at the top left to see every Finance section. Choose a section to open it, or use <strong>Close</strong>, <kbd>Escape</kbd> or Back to stay where you are. On a computer, some Finance sections are also in the header.</p>
+<p>Choose <strong>Menu</strong> at the top left to see every Finance section. Choose a section to open it, or use <strong>X</strong>, <kbd>Escape</kbd> or Back to stay where you are. On a computer, some Finance sections are also in the header.</p>
 {shot("finance-sections.png", "Finance section navigation", mobile_alt="Phone: Finance sections in the full-screen Menu", desktop_alt="Desktop: Finance sections in the centred Menu")}
 <h2 id="payment-exceptions">Filter payment exceptions</h2>
 <p>Open <strong>Payment exceptions</strong> (under the <strong>menu button</strong> on a phone). Choose <strong>Unmatched</strong>, <strong>Possible duplicate</strong> or <strong>Returned</strong> to narrow the list. Choose <strong>All exceptions</strong> to see it all again. On a phone, open a row to see its bank reference and date.</p>

@@ -1444,3 +1444,7 @@ html.shared-panel-open{overflow:hidden}
   .portal-menu nav a{grid-template-columns:36px minmax(0,1fr);gap:9px}
   .portal-menu-arrow{display:none}
 }
+
+/* The visible X stays centred without shrinking its button. */
+button.overlay-close{display:grid;place-items:center;flex:none;inline-size:44px;min-block-size:44px!important;padding:0!important}
+button.overlay-close .bi{width:20px;height:20px;margin:0}
