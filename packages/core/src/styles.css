@@ -1480,3 +1480,11 @@ html:has(.hd-menu.menu-fit-controlled){overflow:hidden}
 .hd-menu.menu-fit-controlled > :not(.menu-fit-measure){flex-shrink:0}
 .hd-menu.menu-fit-compact :is(.hd-item,.hd-row,.hd-back){padding-block:3px}
 .hd-menu.menu-fit-controlled .hd-lbl{overflow-wrap:anywhere}
+
+/* Back steps up to the parent view; the separate X dismisses the switcher. */
+.hd-switch-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:stretch;gap:4px;flex:none}
+.hd-menu .hd-switch-head .hd-back{margin:0}
+.hd-switch-close{display:grid;place-items:center;inline-size:44px;min-block-size:44px;padding:0;align-self:center;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);cursor:pointer}
+.hd-switch-close:hover{background:var(--surface3);border-color:var(--line2)}
+.hd-switch-close:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
+.hd-menu.menu-fit-controlled .hd-item:focus-visible{outline-offset:-2px}

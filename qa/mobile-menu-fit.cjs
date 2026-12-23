@@ -65,9 +65,22 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
   const back = menu.getByRole('button',{name:previous});
   assert(all.length > 0,name);
   if (expectPaging) assert(await forward.isVisible(),`${name} needs pages`);
-  let pages = 0;
+  const close = menu.getByRole('menuitem',{name:'Close account switcher'});
+  const closeBounds = name.includes('-switch-') ? await close.boundingBox() : null;
+  if (name.includes('-switch-')) {
+    assert(closeBounds && closeBounds.width >= 44 && closeBounds.height >= 44,name);
+    assert.equal(await close.textContent(),'');
+    assert.equal(await close.locator('svg[aria-hidden=true]').count(),1);
+  }
+  let pagerBounds = null, pages = 0;
   for (;;) {
     await geometry(menu,name);
+    if (closeBounds) assert.deepEqual(await close.boundingBox(),closeBounds,`${name} keeps X in place`);
+    if (await forward.isVisible()) {
+      const position = await forward.boundingBox();
+      if (pagerBounds) assert.deepEqual(position,pagerBounds,`${name} keeps paging controls in place`);
+      pagerBounds = position;
+    }
     observed.push(...await labels(menu.locator(`${selector}:visible`)));
     pages++;
     if (shot && shots && pages === 1) await page.waitForTimeout(300);
@@ -113,7 +126,20 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
           await account.getByRole('menuitem',{name:'Switch view',exact:true}).tap();
           await inspect(p,account,'.hd-item:not(.hd-back)',`${role}-switch-${tag}`,['Teacher','Office'].includes(role),role==='Teacher'&&w===320&&scale===200&&theme==='dark');
           await account.getByRole('menuitem',{name:'Back',exact:true}).tap();
-          await account.locator('[data-act=menuswitch]').waitFor();
+          const switchView = account.getByRole('menuitem',{name:'Switch view',exact:true});
+          await switchView.waitFor();
+          assert(await switchView.evaluate(el => document.activeElement===el),'Back steps up to the open account menu');
+          await switchView.tap();
+          const forward = account.getByRole('button',{name:next});
+          if (await forward.isVisible()) await forward.tap();
+          await account.getByRole('menuitem',{name:'Close account switcher'}).tap();
+          await account.waitFor({state:'hidden'});
+          const avatar = p.locator('.hd-avatar');
+          await p.waitForFunction(el => document.activeElement===el,await avatar.elementHandle());
+          await avatar.tap(); await switchView.tap();
+          if (await forward.isVisible()) await forward.tap();
+          await p.keyboard.press('Escape'); await account.waitFor({state:'hidden'});
+          await p.waitForFunction(el => document.activeElement===el,await avatar.elementHandle());
         }
         console.log(`PASS ${tag}: Portal role navigation, Guide, account menus and all switcher items`);
       } finally { await ctx.close(); }
