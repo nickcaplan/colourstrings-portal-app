@@ -294,7 +294,7 @@ PAGES["getting-started.html"] = dict(
 {shot("explore-colourstrings.png", "Explore Colourstrings with Teacher, Office, Finance, Parent and Admissions choices and the User guide link below them")}
 <h2>Find a section</h2>
 {steps([
-  "After choosing a role, choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page.",
+  "After choosing a role, choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page. If arrows appear at the bottom, use them to see the other sections.",
   "Choose a section. The list closes and the page opens at full width.",
   "To close the list without changing sections, choose <strong>X</strong>, press <kbd>Escape</kbd> or use Back.",
 ])}

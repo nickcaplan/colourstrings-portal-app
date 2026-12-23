@@ -1,4 +1,4 @@
-import {openNavigationPanel, closeNavigationPanel, followNavigationLink, navigationLinkSelected, rememberNavigationFocus, restoreNavigationFocus} from './shared-navigation.js';
+import {fitMobileMenu,openNavigationPanel, closeNavigationPanel, followNavigationLink, navigationLinkSelected, rememberNavigationFocus, restoreNavigationFocus} from './shared-navigation.js';
 
 const header = document.querySelector('.topbar');
 const shortcuts = document.querySelector('.guide-shortcuts');
@@ -94,7 +94,11 @@ header.addEventListener('click',event => {
   const link = event.target.closest('a[href]');
   if (link && navigationLinkSelected(event) && link.href !== location.href) rememberNavigationFocus(new URL(link.href));
 });
-menuButton.addEventListener('click',() => openNavigationPanel(menu,menuButton,{initial:menu.querySelector('[data-nav-close]')}));
+menuButton.addEventListener('click',() => {
+  let unfit;
+  const opened = openNavigationPanel(menu,menuButton,{initial:menu.querySelector('[data-nav-close]'),onClose:() => unfit?.()});
+  if (opened) unfit = fitMobileMenu(menu,menu.querySelector('.guide-panel-links'));
+});
 searchButton.addEventListener('click',() => {
   input.value = '';
   renderResults();

@@ -8,3 +8,4 @@ export function navigationLinkSelected(event: MouseEvent): boolean;
 export function rememberNavigationFocus(url: URL): void;
 export function restoreNavigationFocus(): void;
 export function followNavigationLink(event: MouseEvent, panel: HTMLDialogElement, link: HTMLAnchorElement, inApp?: (url: URL) => boolean): Promise<void>;
+export function fitMobileMenu(panel: HTMLElement, list: Element, exclude?: string): () => void;

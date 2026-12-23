@@ -69,3 +69,7 @@ Real email sending; real accounts and data; real billing and payments; teacher-t
 
 - Welcome, Getting started, Teacher messages/reports/invoices, Office reports/registers, Finance, Parent reports/invoices and Not live yet use plain language about where edits are saved and which services are unavailable. Finance reminder steps are paired with the Portal copy PR; do not publish the guide ahead of that change.
 - The Admissions guide remains in the Portal and is linked from Getting started.
+
+### Phone navigation
+
+The shared Portal and Guide menus fit without scrolling. If compact spacing still cannot fit every item, the drawer shows arrows to turn pages. Search results and long content on a Guide page are separate from menus.
