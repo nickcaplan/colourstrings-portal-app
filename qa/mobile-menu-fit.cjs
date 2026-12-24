@@ -58,7 +58,7 @@ async function swipe(page,menu) {
 }
 async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
   await menu.waitFor();
-  const labels = loc => loc.evaluateAll(items => items.map(item => `${item.getAttribute('href') ?? item.getAttribute('data-act')} ${item.textContent.trim()}`));
+  const labels = loc => loc.evaluateAll(items => items.filter(item=>getComputedStyle(item).display!=='none'||item.hasAttribute('data-menu-other-page')).map(item => `${item.getAttribute('href') ?? item.getAttribute('data-act')} ${item.textContent.trim()}`));
   const all = await labels(menu.locator(selector));
   const observed = [];
   const forward = menu.getByRole('button',{name:next});
@@ -81,7 +81,9 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
       if (pagerBounds) assert.deepEqual(position,pagerBounds,`${name} keeps paging controls in place`);
       pagerBounds = position;
     }
-    observed.push(...await labels(menu.locator(`${selector}:visible`)));
+    const destinations = await labels(menu.locator(`${selector}:visible`));
+    assert(destinations.length > 0,`${name} page ${pages+1} must have a destination`);
+    observed.push(...destinations);
     pages++;
     if (shot && shots && pages === 1) await page.waitForTimeout(300);
     if (shot && shots) await page.screenshot({path:path.join(shots,`${name}-${pages}.png`)});
@@ -95,14 +97,16 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
   if (pages > 1) {
     await back.focus(); await back.press('Enter'); await geometry(menu,name);
     assert.equal(await menu.getByRole('status').textContent(),`${pages-1} of ${pages}`);
+    for (let remaining=pages-2;remaining>0;remaining--) await back.press('Enter');
   }
 }
 (async()=>{
   const browser = await chromium.launch();
   if (shots) fs.mkdirSync(shots,{recursive:true});
   try {
-    for (const [w,h] of [[320,568],[390,844]]) for (const scale of [100,200]) for (const theme of ['light','dark']) {
-      const tag = `${w}-${scale}-${theme}`;
+    const settings = [[320,568,100],[320,568,200],[390,844,100],[390,844,200],[568,320,200],[568,235,200],[932,430,200]];
+    for (const [w,h,scale] of settings.filter(([w,h])=>!process.env.MENU_FIT_ONLY || `${w}x${h}`===process.env.MENU_FIT_ONLY)) for (const theme of ['light','dark']) {
+      const tag = `${w}-${scale}-${theme}${h===235?'-short':''}`;
       const ctx = await browser.newContext({viewport:{width:w,height:h},isMobile:true,hasTouch:true,colorScheme:theme,serviceWorkers:'block'});
       await attach(ctx);
       if (scale === 200) await ctx.addInitScript(() => {
@@ -112,11 +116,13 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
       const p = await ctx.newPage(); p.setDefaultTimeout(4000);
       try {
         for (const [role,route] of [['Finance','/explore/finance/'],['Office','/explore/staff/?role=office'],['Teacher','/explore/staff/?role=teacher'],['Parent','/explore/parents/'],['Admissions','/explore/admissions/'],['Guide','/guide/getting-started']]) {
+          if (w>h && !['Finance','Office','Teacher','Guide'].includes(role)) continue;
+          if (h<260 && !['Teacher','Office'].includes(role)) continue;
           const res = await p.goto(origin+route); assert.equal(res.status(),200);
           const toggle = p.getByRole('button',{name:'Menu',exact:true});
           const menu = p.getByRole('dialog',{name:'Menu',exact:true});
           await toggle.tap();
-          await inspect(p,menu,'nav a',`${role}-menu-${tag}`,role==='Finance'&&w===320&&scale===200,w===320&&scale===200&&theme==='dark'&&['Finance','Guide'].includes(role));
+          await inspect(p,menu,'nav a',`${role}-menu-${tag}`,role==='Finance'&&[320,932].includes(w)&&scale===200,[320,932].includes(w)&&scale===200&&theme==='dark'&&['Finance','Guide'].includes(role));
           await p.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
           await p.waitForFunction(el=>document.activeElement===el,await toggle.elementHandle());
           if (role==='Guide') continue;
@@ -124,7 +130,8 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
           const account = p.locator('.hd-menu[role="menu"]');
           await inspect(p,account,'.hd-item',`${role}-account-${tag}`);
           await account.getByRole('menuitem',{name:'Switch view',exact:true}).tap();
-          await inspect(p,account,'.hd-item:not(.hd-back)',`${role}-switch-${tag}`,['Teacher','Office'].includes(role),role==='Teacher'&&w===320&&scale===200&&theme==='dark');
+          if (h===235) assert.equal(await account.locator('[data-menu-heading-folded]').count(),1,'fold the redundant heading when it cannot fit with its first destination');
+          await inspect(p,account,'.hd-item:not(.hd-back)',`${role}-switch-${tag}`,['Teacher','Office'].includes(role),role==='Teacher'&&[320,568].includes(w)&&scale===200&&theme==='dark');
           await account.getByRole('menuitem',{name:'Back',exact:true}).tap();
           const switchView = account.getByRole('menuitem',{name:'Switch view',exact:true});
           await switchView.waitFor();
@@ -141,7 +148,7 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
           await p.keyboard.press('Escape'); await account.waitFor({state:'hidden'});
           await p.waitForFunction(el => document.activeElement===el,await avatar.elementHandle());
         }
-        console.log(`PASS ${tag}: Portal role navigation, Guide, account menus and all switcher items`);
+        console.log(`PASS ${w}×${h}/${scale}%/${theme}: Portal role navigation, Guide, account menus and all switcher items`);
       } finally { await ctx.close(); }
     }
   } finally { await browser.close(); }

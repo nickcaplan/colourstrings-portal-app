@@ -179,7 +179,7 @@ export function restoreNavigationFocus() {
 
 // The same fit rule is used by the Portal, Guide and account menu. Items keep
 // their DOM identity, labels and destinations; only the current page is shown.
-const mobileMenu = '(max-width: 699px), (max-width: 920px) and (max-height: 520px) and (pointer: coarse)';
+const mobileMenu = '(max-width: 699px), (max-height: 520px) and (pointer: coarse)';
 export function fitMobileMenu(panel, list, exclude = '') {
   const layout = window.matchMedia(mobileMenu);
   const viewport = window.visualViewport;
@@ -221,7 +221,10 @@ export function fitMobileMenu(panel, list, exclude = '') {
   marker.setAttribute('aria-hidden','true');
   panel.append(pager,marker);
   const items = () => [...list.children].filter(item => item !== pager && item !== marker && (!exclude || !item.matches(exclude)));
-  const clearItems = () => items().forEach(item => item.removeAttribute('data-menu-other-page'));
+  const clearItems = () => items().forEach(item => {
+    item.removeAttribute('data-menu-other-page');
+    item.removeAttribute('data-menu-heading-folded');
+  });
   function showPage() {
     pages.flat().forEach(item => item.toggleAttribute('data-menu-other-page',!pages[current].includes(item)));
     const text = `${current + 1} of ${pages.length}`;
@@ -251,22 +254,33 @@ export function fitMobileMenu(panel, list, exclude = '') {
     if (!last || fits()) { singlePage(); return; }
     panel.classList.add('menu-fit-compact');
     if (fits()) { singlePage(); return; }
-    const first = visible[0].getBoundingClientRect();
-    const content = visible.map(item => {
+    const measure = rows => rows.map(item => {
       const r = item.getBoundingClientRect();
       return {item,top:r.top,bottom:r.bottom};
     });
     // Reserve the actual footer height and its gap before choosing any breaks.
     pager.hidden = false;
-    const budget = bottom() - first.top - pager.getBoundingClientRect().height - px(getComputedStyle(panel).rowGap) - 6;
+    const limit = bottom() - pager.getBoundingClientRect().height - px(getComputedStyle(panel).rowGap) - 6;
+    let content = measure(visible);
+    const budget = limit - content[0].top;
+    for (const [i,row] of content.entries()) {
+      if (row.item.hasAttribute('data-menu-keep-with-next') && (!content[i+1] || content[i+1].bottom - row.top > budget)) {
+        // The name and role remain on each destination. A redundant section
+        // heading must never occupy its own screen when the pair cannot fit.
+        row.item.setAttribute('data-menu-heading-folded','');
+      }
+    }
+    content = measure(visible.filter(item => !item.hasAttribute('data-menu-heading-folded')));
     pages = [];
-    let page = [], start = first.top;
+    let page = [], start = content[0]?.top ?? limit;
+    const pageBudget = limit - start;
     for (const [i,row] of content.entries()) {
       const end = row.item.hasAttribute('data-menu-keep-with-next') ? (content[i+1]?.bottom ?? row.bottom) : row.bottom;
-      if (page.length && end - start > budget) { pages.push(page); page = []; start = row.top; }
+      if (page.length && end - start > pageBudget) { pages.push(page); page = []; start = row.top; }
       page.push(row.item);
     }
     if (page.length) pages.push(page);
+    if (pages.length < 2) { pager.hidden = true; singlePage(); return; }
     current = Math.max(0,pages.findIndex(group => group.includes(anchor)));
     showPage();
     if (active instanceof HTMLElement && !active.matches(':focus') && active.getClientRects().length) focus(active);

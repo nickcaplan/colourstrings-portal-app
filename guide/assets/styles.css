@@ -221,3 +221,5 @@ mark { background: var(--mark-bg); border-radius: 3px; padding: 0 1px; }
 #guide-menu .menu-fit-step[aria-disabled="true"]{opacity:.55;cursor:default}
 #guide-menu.menu-fit-compact .guide-menu-arrow svg{width:16px;height:16px}
 #guide-menu.menu-fit-controlled:has(.menu-fit-pager:not([hidden])) nav{flex:1}
+
+.menu-fit-controlled [data-menu-heading-folded]{display:none!important}

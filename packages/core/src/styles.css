@@ -1488,3 +1488,8 @@ html:has(.hd-menu.menu-fit-controlled){overflow:hidden}
 .hd-switch-close:hover{background:var(--surface3);border-color:var(--line2)}
 .hd-switch-close:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
 .hd-menu.menu-fit-controlled .hd-item:focus-visible{outline-offset:-2px}
+.menu-fit-controlled [data-menu-heading-folded]{display:none!important}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
+  .hd-menu.menu-fit-controlled{top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
+  .hd-menu.menu-fit-controlled:has(.menu-fit-pager:not([hidden])){height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
+}
