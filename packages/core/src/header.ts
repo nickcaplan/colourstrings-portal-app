@@ -1,3 +1,4 @@
+import { fitMobileMenu } from './shared-navigation.js';
 import { headerNavigation, type HeaderDestination } from "./headerNav";
 import { esc, fmtDate } from "./format";
 import logoDark from "./logo-dark.svg";
@@ -143,8 +144,8 @@ function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): st
   }).join("") : "";
   let body: string;
   if (o.view === "switch") {
-    body = `<button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">${oneSwitcher ? "Back" : "Switch person"}</span></button>
-      ${guestRoles}${oneSwitcher && o.accounts?.length ? '<div class="hd-switch-label">Teachers</div>' : ""}
+    body = `<div class="hd-switch-head" role="group" aria-label="Account switcher controls"><button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">Back</span></button><button type="button" role="menuitem" class="hd-switch-close" data-act="menuclose" aria-label="Close account switcher" title="Close account switcher">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
+      ${guestRoles}${oneSwitcher && o.accounts?.length ? '<div class="hd-switch-label" data-menu-keep-with-next>Teachers</div>' : ""}
       ${(o.accounts ?? []).map((a) => `<button type="button" role="menuitem" class="hd-item hd-row${a.email === s.email ? " cur" : ""}" data-act="switchto" data-email="${esc(a.email)}"${a.email === s.email ? ' aria-current="true"' : ""}><span class="hd-ic">${person}</span><span class="hd-lbl">${esc(a.name)}<small>${esc(a.label ?? roleLabel(a.role))}</small></span>${a.email === s.email ? `<span class="hd-chev hd-tick">${svg('<path d="M5 12l5 5 9-10"/>')}</span>` : ""}</button>`).join("")}`;
   } else if (o.view === "profile" && o.guest && o.admissionsExample && s.role === "admissions") {
     body = `<button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">Back</span></button><div class="hd-who"><strong>Profile</strong><small>Role: Admissions</small></div>`;
@@ -165,12 +166,22 @@ function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): st
 /** Keyboard: when the account menu opens (or changes page), focus its first row. When it closes, focus goes back to the avatar. */
 export function installMenuFocus(): void {
   let last: string | null = null;
+  let fitted: HTMLElement | null = null;
+  let unfit: (() => void) | undefined;
   const check = () => {
     const menu = document.querySelector<HTMLElement>(".hd-menu");
+    const account = menu?.classList.contains('hd-notes') ? null : menu;
+    if (account !== fitted) {
+      unfit?.(); fitted = account;
+      unfit = account ? fitMobileMenu(account,account,'.hd-switch-head,.hd-back') : undefined;
+    }
     const key = menu ? (menu.dataset.view ?? "main") : null;
     const lost = document.activeElement === document.body || !document.activeElement;
-    if (menu && (key !== last || lost)) { const f = Array.from(menu.querySelectorAll<HTMLElement>(".hd-item:not([disabled])")).find(item => item.getClientRects().length > 0); if (f) f.focus(); else menu.focus(); }
-    else if (!menu && last !== null && lost) document.querySelector<HTMLElement>(last === "notes" ? ".hd-bell" : ".hd-avatar")?.focus();
+    if (menu && (key !== last || lost)) {
+      const drillIn = last === "switch" && key === "main" ? menu.querySelector<HTMLElement>('[data-act="menuswitch"]') : null;
+      const first = Array.from(menu.querySelectorAll<HTMLElement>(".hd-item:not([disabled])")).find(item => item.getClientRects().length > 0);
+      (drillIn?.getClientRects().length ? drillIn : first ?? menu).focus({preventScroll:true});
+    } else if (!menu && last !== null && lost) document.querySelector<HTMLElement>(last === "notes" ? ".hd-bell" : ".hd-avatar")?.focus({preventScroll:true});
     last = key;
   };
   new MutationObserver(check).observe(document.body, { childList: true, subtree: true });

@@ -176,3 +176,125 @@ export function restoreNavigationFocus() {
     if (id) heading.scrollIntoView({block:'start',behavior:'instant'});
   } catch { /* preserving a route never depends on browser storage */ }
 }
+
+// The same fit rule is used by the Portal, Guide and account menu. Items keep
+// their DOM identity, labels and destinations; only the current page is shown.
+const mobileMenu = '(max-width: 699px), (max-height: 520px) and (pointer: coarse)';
+export function fitMobileMenu(panel, list, exclude = '') {
+  const layout = window.matchMedia(mobileMenu);
+  const viewport = window.visualViewport;
+  const events = new AbortController();
+  const options = {signal:events.signal};
+  let pages = [], current = 0, frame;
+  const pager = document.createElement('div');
+  pager.className = 'menu-fit-pager';
+  pager.hidden = true;
+  const step = (label, direction) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'menu-fit-step';
+    button.setAttribute('aria-label',label);
+    const glyph = document.createElement('span');
+    glyph.setAttribute('aria-hidden','true');
+    glyph.textContent = direction === -1 ? '‹' : '›';
+    button.append(glyph);
+    button.addEventListener('click',() => {
+      const next = current + direction;
+      if (next < 0 || next >= pages.length) return;
+      current = next;
+      showPage();
+      for (const item of pages[current]) {
+        const control = item.matches('a[href],button:not([disabled])') ? item : item.querySelector('a[href],button:not([disabled])');
+        if (control) { focus(control); break; }
+      }
+    },options);
+    return button;
+  };
+  const back = step('Previous menu page',-1);
+  const next = step('Next menu page',1);
+  const status = document.createElement('span');
+  status.setAttribute('role','status');
+  status.setAttribute('aria-atomic','true');
+  pager.append(back,status,next);
+  const marker = document.createElement('span');
+  marker.className = 'menu-fit-measure';
+  marker.setAttribute('aria-hidden','true');
+  panel.append(pager,marker);
+  const items = () => [...list.children].filter(item => item !== pager && item !== marker && (!exclude || !item.matches(exclude)));
+  const clearItems = () => items().forEach(item => {
+    item.removeAttribute('data-menu-other-page');
+    item.removeAttribute('data-menu-heading-folded');
+  });
+  function showPage() {
+    pages.flat().forEach(item => item.toggleAttribute('data-menu-other-page',!pages[current].includes(item)));
+    const text = `${current + 1} of ${pages.length}`;
+    if (status.textContent !== text) status.textContent = text;
+    back.setAttribute('aria-disabled',String(current === 0));
+    next.setAttribute('aria-disabled',String(current === pages.length - 1));
+  }
+  function fit() {
+    if (!panel.isConnected || !panel.getClientRects().length) return;
+    const active = document.activeElement;
+    const anchor = items().find(item => item.contains(active)) ?? pages[current]?.[0];
+    const singlePage = () => {
+      pages = []; current = 0;
+      if (pager.contains(active)) focus(anchor?.matches('a[href],button:not([disabled])') ? anchor : anchor?.querySelector('a[href],button:not([disabled])'));
+    };
+    clearItems();
+    pager.hidden = true;
+    panel.classList.toggle('menu-fit-controlled',layout.matches);
+    panel.classList.remove('menu-fit-compact');
+    if (!layout.matches) { singlePage(); return; }
+    const px = value => parseFloat(value) || 0;
+    const bottom = () => Math.min(panel.getBoundingClientRect().bottom,(viewport?.offsetTop ?? 0)+(viewport?.height ?? innerHeight))
+      - px(getComputedStyle(panel).paddingBottom) - px(getComputedStyle(panel).borderBottomWidth);
+    const visible = items().filter(item => item.getClientRects().length);
+    const last = visible.at(-1);
+    const fits = () => last.getBoundingClientRect().bottom + (list === panel ? 0 : px(getComputedStyle(list).paddingBottom)) <= bottom() + .25;
+    if (!last || fits()) { singlePage(); return; }
+    panel.classList.add('menu-fit-compact');
+    if (fits()) { singlePage(); return; }
+    const measure = rows => rows.map(item => {
+      const r = item.getBoundingClientRect();
+      return {item,top:r.top,bottom:r.bottom};
+    });
+    // Reserve the actual footer height and its gap before choosing any breaks.
+    pager.hidden = false;
+    const limit = bottom() - pager.getBoundingClientRect().height - px(getComputedStyle(panel).rowGap) - 6;
+    let content = measure(visible);
+    const budget = limit - content[0].top;
+    for (const [i,row] of content.entries()) {
+      if (row.item.hasAttribute('data-menu-keep-with-next') && (!content[i+1] || content[i+1].bottom - row.top > budget)) {
+        // The name and role remain on each destination. A redundant section
+        // heading must never occupy its own screen when the pair cannot fit.
+        row.item.setAttribute('data-menu-heading-folded','');
+      }
+    }
+    content = measure(visible.filter(item => !item.hasAttribute('data-menu-heading-folded')));
+    pages = [];
+    let page = [], start = content[0]?.top ?? limit;
+    const pageBudget = limit - start;
+    for (const [i,row] of content.entries()) {
+      const end = row.item.hasAttribute('data-menu-keep-with-next') ? (content[i+1]?.bottom ?? row.bottom) : row.bottom;
+      if (page.length && end - start > pageBudget) { pages.push(page); page = []; start = row.top; }
+      page.push(row.item);
+    }
+    if (page.length) pages.push(page);
+    if (pages.length < 2) { pager.hidden = true; singlePage(); return; }
+    current = Math.max(0,pages.findIndex(group => group.includes(anchor)));
+    showPage();
+    if (active instanceof HTMLElement && !active.matches(':focus') && active.getClientRects().length) focus(active);
+  }
+  const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
+  const observer = new ResizeObserver(schedule);
+  observer.observe(marker);
+  layout.addEventListener('change',schedule,options);
+  viewport?.addEventListener('resize',schedule,options);
+  window.addEventListener('resize',schedule,options);
+  document.fonts?.ready.then(() => { if (!events.signal.aborted) schedule(); });
+  fit();
+  return () => {
+    events.abort(); observer.disconnect(); cancelAnimationFrame(frame);
+    clearItems(); pager.remove(); marker.remove(); panel.classList.remove('menu-fit-controlled','menu-fit-compact');
+  };
+}

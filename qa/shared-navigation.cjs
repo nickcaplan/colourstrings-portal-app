@@ -50,7 +50,7 @@ async function menuControls(menu, theme) {
   assert(await focusIs(close));
   assert.equal(await close.locator('svg').count(),1);
   assert.equal(await close.textContent(),'');
-  assert(await menu.locator('nav a').evaluateAll(rows => rows.every(row=>{
+  assert.deepEqual(await menu.locator('nav a:visible').evaluateAll(rows => rows.map(row=>{
     const r=row.getBoundingClientRect();
     const text=row.children[1];
     const glyphs = [row.children[0],row.children[2]].filter(holder=>holder.checkVisibility());
@@ -58,8 +58,8 @@ async function menuControls(menu, theme) {
       const b=holder.getBoundingClientRect(),g=holder.querySelector('svg[aria-hidden="true"]').getBoundingClientRect();
       return Math.abs(b.x+b.width/2-g.x-g.width/2)<=0.5 && Math.abs(b.y+b.height/2-g.y-g.height/2)<=0.5;
     });
-    return centered && r.height>=44 && text.scrollWidth<=text.clientWidth+1;
-  })));
+    return centered && r.height>=44 && text.scrollWidth<=text.clientWidth+1 ? null : {label:row.textContent,centered,height:r.height,text:[text.scrollWidth,text.clientWidth]};
+  }).filter(Boolean)),[]);
   assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth));
   await toggle.focus(); await toggle.press('Enter');
   const back = menu.getByRole('button',{name:`Switch to ${theme} mode`,exact:true});
@@ -186,7 +186,10 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         await shot(page,`portal-finance-search-${tag}`); await page.keyboard.press('Escape'); await notOpen(p.search);
         await page.waitForFunction(() => document.activeElement.matches('[data-act="search"]'));
         await dismissCases(page,p);
-        await p.menuButton.click(); await p.menu.getByRole('link',{name:'Payment reminders'}).click();
+        await p.menuButton.click();
+        const reminders = p.menu.getByRole('link',{name:'Payment reminders'});
+        for(let attempts=0;!await reminders.isVisible()&&attempts<8;attempts++) await p.menu.getByRole('button',{name:'Next menu page'}).click();
+        await reminders.click();
         await page.waitForURL(/\/explore\/finance\/reminders\/$/); await page.locator('#pr-reminder').waitFor();
         await page.waitForFunction(() => document.querySelector('.pr-head h1') === document.activeElement);
         await page.goBack(); await page.waitForURL(`${origin}/explore/finance/`); await notOpen(p.menu);

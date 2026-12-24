@@ -1,7 +1,7 @@
 import { esc } from './format';
 import { icon, type IconName } from './icons';
 import { tourReadOnly } from './tourState';
-import { closeNavigationPanel, followNavigationLink, navigationLinkSelected, openNavigationPanel, rememberNavigationFocus, restoreNavigationFocus } from './shared-navigation.js';
+import { fitMobileMenu, closeNavigationPanel, followNavigationLink, navigationLinkSelected, openNavigationPanel, rememberNavigationFocus, restoreNavigationFocus } from './shared-navigation.js';
 
 export interface HeaderDestination { label: string; href: string }
 
@@ -97,7 +97,11 @@ export function installHeaderNavigation(): void {
     const button = event.target.closest<HTMLElement>('[data-shared-menu]');
     if (button) {
       const panel = document.querySelector<HTMLDialogElement>('#portal-menu');
-      if (panel) openNavigationPanel(panel,button,{initial:panel.querySelector<HTMLElement>('[data-shared-close]'),findTrigger:() => document.querySelector('[data-shared-menu]')});
+      if (panel) {
+        let unfit: (() => void) | undefined;
+        const opened = openNavigationPanel(panel,button,{initial:panel.querySelector<HTMLElement>('[data-shared-close]'),findTrigger:() => document.querySelector('[data-shared-menu]'),onClose:() => unfit?.()});
+        if (opened) unfit = fitMobileMenu(panel,panel.querySelector('nav ul')!);
+      }
       return;
     }
     const panel = event.target.closest<HTMLDialogElement>('#portal-menu');

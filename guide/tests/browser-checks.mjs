@@ -47,7 +47,7 @@ async function touchSwipe(page, x, yFrom, yTo) {
 }
 
 try {
-  // --- 1. Mobile menu: open by tap, scroll by real touch swipe, tap last item, reopen, close
+  // --- 1. Mobile menu: open by tap, resist a real touch swipe, navigate, reopen, close
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     userAgent: UA, colorScheme: "light",
@@ -61,6 +61,8 @@ try {
   await openMenu();
   check('phone has a full-height modal menu', await menu.evaluate(el=>el.matches(':modal')&&el.offsetHeight===innerHeight));
   check('page behind is scroll-locked while open', await page.locator('html').evaluate(el=>getComputedStyle(el).overflow==='hidden'));
+  await touchSwipe(page,150,420,160);
+  check('swiping does not scroll the menu', await menu.evaluate(el=>el.scrollTop===0&&el.scrollHeight<=el.clientHeight));
   await menu.getByRole('link',{name:'Parents',exact:true}).tap();
   await page.waitForURL('**/parent-home.html');
   check('phone link focuses the destination heading', await page.locator('main h1').evaluate(el=>el===document.activeElement));
