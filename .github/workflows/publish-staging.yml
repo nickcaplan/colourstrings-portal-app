@@ -52,7 +52,7 @@ jobs:
       - name: Check the Guide bundled with the Portal candidate
         run: node scripts/check-paired-guide.mjs deploy --bundled
 
-  verify:
+  await-checks:
     if: >-
       github.repository == 'nickcaplan/colourstrings-portal-app' &&
       github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
@@ -63,10 +63,9 @@ jobs:
         github.event.workflow_run.event == 'push' &&
         github.event.workflow_run.head_branch == 'main'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 14
     outputs:
       sha: ${{ steps.gate.outputs.sha }}
-      payload_sha: ${{ steps.artifact.outputs.sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -84,56 +83,81 @@ jobs:
           api="repos/$GITHUB_REPOSITORY"
           if [ "$(gh api "$api/branches/main" --jq .commit.sha)" != "$CANDIDATE_SHA" ]; then
             echo '::notice::A newer revision is already main; no Staging action taken.'
-            echo 'blocked=true' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           last=$(bash scripts/check-staging-incident.sh)
           if [ -n "$last" ]; then
             # A deliberately blocked gate must not replace the incident that caused it.
             echo "::warning::Staging release blocked pending review of failed publish run $last"
-            echo "blocked=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           gh api "$api/commits/$CANDIDATE_SHA/pulls" | jq -e --arg sha "$CANDIDATE_SHA" 'any(.[];.merged_at and .base.ref=="main" and .merge_commit_sha==$sha)' >/dev/null
-          for file in ci.yml parity.yml release-candidate.yml; do
-            ok=0
-            for attempt in {1..12}; do
-              if gh api "$api/actions/workflows/$file/runs?head_sha=$CANDIDATE_SHA&branch=main&event=push" | jq -e --arg sha "$CANDIDATE_SHA" '.workflow_runs[0] | .head_sha==$sha and .status=="completed" and .conclusion=="success"' >/dev/null; then ok=1; break; fi
-              sleep 10
+          # CI triggers this workflow, but the other main checks run in parallel.
+          # Give them one shared wait window, without accepting a failed or rerun check.
+          pending=(ci.yml parity.yml release-candidate.yml)
+          for poll in {1..48}; do
+            waiting=()
+            for file in "${pending[@]}"; do
+              run=$(gh api "$api/actions/workflows/$file/runs?head_sha=$CANDIDATE_SHA&branch=main&event=push")
+              verdict=$(jq -er --arg sha "$CANDIDATE_SHA" '
+                .workflow_runs[0] as $run
+                | if $run == null then "waiting"
+                  elif $run.head_sha != $sha or $run.head_branch != "main" or $run.event != "push" or $run.run_attempt != 1 then "wrong-run"
+                  elif $run.status != "completed" then "waiting"
+                  elif $run.conclusion == "success" then "passed"
+                  else "failed"
+                  end' <<< "$run")
+              case "$verdict" in
+                passed) echo "$file passed for $CANDIDATE_SHA" ;;
+                waiting) waiting+=("$file") ;;
+                *) echo "::error::$file cannot satisfy the Staging gate ($verdict)."; exit 1 ;;
+              esac
             done
-            [ "$ok" -eq 1 ]
+            if [ "${#waiting[@]}" -eq 0 ]; then
+              if [ "$(gh api "$api/branches/main" --jq .commit.sha)" != "$CANDIDATE_SHA" ]; then
+                echo '::notice::A newer revision is already main; no Staging action taken.'
+                exit 0
+              fi
+              echo "sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            pending=("${waiting[@]}")
+            if [ "$poll" -lt 48 ]; then sleep 15; fi
           done
-          echo "sha=$CANDIDATE_SHA" >> "$GITHUB_OUTPUT"
+          echo "::error::Timed out waiting for required checks: ${pending[*]}"
+          exit 1
+
+  verify:
+    needs: await-checks
+    if: needs.await-checks.outputs.sha != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ needs.await-checks.outputs.sha }}
+      payload_sha: ${{ steps.artifact.outputs.sha }}
+    steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: steps.gate.outputs.blocked != 'true'
         with:
-          ref: ${{ steps.gate.outputs.sha }}
+          ref: ${{ needs.await-checks.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        if: steps.gate.outputs.blocked != 'true'
         with:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-        if: steps.gate.outputs.blocked != 'true'
       - run: npx --no-install playwright install --with-deps chromium
-        if: steps.gate.outputs.blocked != 'true'
       - run: VITE_PORTAL_STAGING_DIRECT_ENTRY=1 sh scripts/check-staging-release.sh
-        if: steps.gate.outputs.blocked != 'true'
       - name: Require the exact Guide inside the Portal artifact before upload
-        if: steps.gate.outputs.blocked != 'true'
         run: node scripts/check-paired-guide.mjs deploy --bundled
       - name: Seal the checked artifact
-        if: steps.gate.outputs.blocked != 'true'
         id: artifact
         env:
-          CANDIDATE_SHA: ${{ steps.gate.outputs.sha }}
+          CANDIDATE_SHA: ${{ needs.await-checks.outputs.sha }}
         run: |
           set -euo pipefail
           bash release/contract/seal-shared-prelaunch.sh seal portal-release.tar.gz
           echo "sha=$(sha256sum portal-release.tar.gz | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        if: steps.gate.outputs.blocked != 'true'
         with:
           name: checked-portal-release
           path: portal-release.tar.gz

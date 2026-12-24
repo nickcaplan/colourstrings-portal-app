@@ -25,7 +25,23 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npx --no-install playwright install --with-deps chromium
+      - name: Install and launch the pinned Chromium on Ubuntu 24.04
+        timeout-minutes: 4
+        run: |
+          # The hosted runner already has Chromium's system libraries. Do not
+          # upgrade unrelated packages or download optional fonts from apt.
+          npx --no-install playwright install chromium
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ executablePath: chromium.executablePath(), timeout: 30_000 });
+          try {
+            const page = await browser.newPage();
+            await page.goto('data:text/html,<title>Chromium ready</title>');
+            if (await page.title() !== 'Chromium ready') throw new Error('Chromium launch smoke failed');
+          } finally {
+            await browser.close();
+          }
+          JS
       - name: Verify the pinned CLI and required tools
         shell: bash
         run: |
