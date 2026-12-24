@@ -1,0 +1,21 @@
+.teacher-contact-top{background:var(--card);border-bottom:1px solid var(--line);padding:0 16px}
+.teacher-contact-top a{display:inline-flex;min-height:56px;min-width:44px;align-items:center}
+.teacher-contact-top img{width:126px;max-width:100%;height:auto}
+:root:not([data-theme="dark"]) .contact-logo-dark,:root[data-theme="dark"] .contact-logo-light{display:none}
+.teacher-contact{max-width:720px;margin:16px auto;padding:16px;overflow-wrap:anywhere}
+.teacher-contact .pagetitle{margin:12px 0 4px}
+.teacher-contact-list{padding:0;margin:12px 0 0;list-style:none}
+.teacher-contact-list li{border-top:1px solid var(--line)}
+.teacher-contact-link{min-height:44px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;font:inherit;color:var(--blue-ink);text-decoration:none;overflow-wrap:anywhere}
+.teacher-contact-link:hover strong,.teacher-contact-link:focus-visible strong{text-decoration:underline}
+.teacher-contact-link:focus-visible,.teacher-contact-top a:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px;border-radius:10px}
+.teacher-contact-link small{display:block;color:var(--muted);margin-top:4px}
+.teacher-contact-back{min-height:44px;gap:6px}
+.teacher-contact-facts dt,.teacher-contact-meta{color:var(--muted)}
+.teacher-contact-facts dd,.teacher-contact-meta{margin:4px 0 0}
+.teacher-contact-form .field{width:100%;min-width:0;font-size:1rem}
+.teacher-contact-form textarea{max-height:220px;resize:vertical;scroll-margin-block:16px}
+.teacher-contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.teacher-contact-actions .bigbtn{width:auto;margin:0}
+.teacher-contact .alertrow[hidden]{display:none}
+.teacher-contact-thread{border-top:1px solid var(--line);padding:8px 0}

@@ -14,7 +14,8 @@ const entry={teacher:'/explore/staff/?role=teacher',office:'/explore/staff/?role
 const sharedRoutes={teacher:['register','timetable','notes','messages'],office:['registers','activity','people','rooms','notes'],
   parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
-const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','finance/search'];
+const contactPath='/explore/staff/teacher-contacts/';
+const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','finance/search','teachers/directory','teachers/contact','teachers/contact-message'];
 function routeFile(root,request){
   const parsed=new URL(request); let p=parsed.pathname;
   let full=path.resolve(root,'.'+p+(p.endsWith('/')?'index.html':''));
@@ -43,8 +44,8 @@ async function probe(root,hosted=false){
           // Read the canonical targets from the shared Menu, including small-screen-only entries.
           const base=entry[area].split('?')[0];
           const targets=await page.locator('#portal-menu nav a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
-          const menu=targets.filter(target=>target.startsWith(base)).map(target=>target.slice(base.length).replace(/\/$/,''));
-          for(const target of targets)assert.ok(target==='/guide/'||target.startsWith(base),`Unexpected cross-role Menu link: ${area}/${target}`);
+          const menu=targets.filter(target=>target.startsWith(base)&&target!==`${contactPath}?from=${area}`).map(target=>target.slice(base.length).replace(/\/$/,''));
+          for(const target of targets)assert.ok(target==='/guide/'||target.startsWith(base)||target===`${contactPath}?from=${area}`,`Unexpected cross-role Menu link: ${area}/${target}`);
           for(const target of menu)assert.ok(sharedRoutes[area].includes(target),`New Portal navigation item without an inventory entry: ${area}/${target}`);
           if(area==='office')availability['school-onboarding']=menu.includes('onboarding');
         }
@@ -64,7 +65,7 @@ async function probe(root,hosted=false){
             assert.equal(await page.locator('.explore-guide-link').getAttribute('href'),'/guide/','Explore Guide stays local');
           }
           if(area==='finance')assert.ok(new URL(page.url()).pathname.startsWith(`/explore/finance/${view==='balances'?'':view}`),id);
-          if(id==='office/people'){assert.ok(await page.getByRole('button',{name:'Add pupil',exact:true}).isVisible());assert.ok(await page.getByRole('button',{name:'Add teacher',exact:true}).isVisible());}
+          if(id==='office/people'){assert.ok(await page.locator('.plist a.teacher-contact-link').first().isVisible());assert.ok(await page.getByRole('button',{name:'Add pupil',exact:true}).isVisible());assert.ok(await page.getByRole('button',{name:'Add teacher',exact:true}).isVisible());}
           if(id==='finance/balances')assert.ok(await page.getByRole('button',{name:'Search',exact:true}).isVisible());
           if(area==='admissions')assert.ok(await page.locator({board:'.ad-board',application:'.ad-detail',guide:'.ad-guide'}[view]).isVisible(),id);
           await page.evaluate(async()=>{
@@ -75,11 +76,28 @@ async function probe(root,hosted=false){
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
           });
           if(id==='admissions/guide')inApp['/explore/admissions/guide/']=await page.locator('.ad-guide').first().evaluate(e=>e.outerHTML);
-          const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,.explore-guide-link,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
+          const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,.teacher-contact-link,.explore-guide-link,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));
           (rendered[id]??=[]).push([width,height,theme,state.map(([text,...rest])=>[stableText(text),...rest])]);
+        }
+        if (area==='office') {
+          await page.goto(origin+`${contactPath}?from=office`);
+          const list=page.locator('.teacher-contact-list');
+          await list.waitFor();
+          const record=async id=>{
+            await page.evaluate(()=>document.fonts.ready);
+            const state=await page.locator('.teacher-contact :is(h1,h2,dt,dd,a,button,label)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [e.textContent.trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
+            (rendered[id]??=[]).push([width,height,theme,state]);
+          };
+          await record('teachers/directory');
+          await list.getByRole('link').first().click();
+          await page.locator('.teacher-contact-facts dd').waitFor();
+          await record('teachers/contact');
+          await page.getByRole('button',{name:'Message teacher',exact:true}).click();
+          await page.getByRole('textbox',{name:'Message',exact:true}).waitFor();
+          await record('teachers/contact-message');
         }
         assert.deepEqual(forbidden,[]);await ctx.close();
       }

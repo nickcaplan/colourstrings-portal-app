@@ -10,7 +10,8 @@ When a portal release changes one of these screens, update its guide page and re
 | Explore Colourstrings (`/explore/`, no sign-in; Teacher, Office, Finance, Parent and Admissions; separate User guide box with a book and forward arrow below the role choices) | getting-started.html | 21 Dec 2026 |
 | Account menu: Switch view, Take a tour, User guide; Admissions has a role-only Profile | getting-started.html | 12 Dec 2026 |
 | Portal and Guide search: suggested pages, icon-only X dismisses without navigation | getting-started.html | 23 Dec 2026 |
-| Shared Menu: current section, X and theme controls | getting-started.html | 23 Dec 2026 |
+| Shared Menu: current section, X and theme controls | getting-started.html | 24 Dec 2026, Staging candidate |
+| Teachers directory, teacher contact details and new message in all five Staging roles (`/explore/staff/teacher-contacts/`) | getting-started.html | 24 Dec 2026, Staging candidate |
 | Notifications bell | getting-started.html | 11 Dec 2026 |
 | Profile (`/staff/profile`, `/parents/profile`) — not reachable in the no-login preview | not covered for now | 11 Dec 2026 |
 
@@ -36,7 +37,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Office home (`/staff/`) | office-dashboard.html | 11 Dec 2026 |
 | Registers overview (`/staff/registers`) | office-registers.html | 11 Dec 2026 |
 | Activity log (`/staff/activity`) | office-activity.html | 11 Dec 2026 |
-| People and roles, including opening a pupil page (`/staff/people`, `/staff/pupils/<id>`) | office-people.html | 18 Dec 2026 |
+| People and roles, including opening a pupil page or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
 | Rooms (`/staff/rooms`) | office-rooms.html | 11 Dec 2026 |
 | Report progress in Office Notes (`/staff/reports` legacy route) | office-reports.html | 11 Dec 2026 |

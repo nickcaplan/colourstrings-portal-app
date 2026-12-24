@@ -1,3 +1,4 @@
+import type { TeacherContactRole } from './teacherContactsRoute';
 import { stagingDirectEntry } from "./stagingDirectEntry";
 import { stagingFiction, stagingDays, stagingMessageHistory } from "./stagingFiction";
 import { SAMPLE_PARENT_INVOICES, GUEST_NOT_YET_DUE, type ParentInvoice } from "./parentInvoices";
@@ -34,7 +35,7 @@ type PlannedOccurrence = { slot: Slot; date: string; time: string; instrument: s
 interface Mark { status: Status | null; at: string }
 interface Note { id: string; slotId: string; pupilId: string; teacherId: string; text: string; shared: boolean; when: string; iso?: string; ts?: number; group?: string; title?: string; edited?: boolean }
 interface ColleagueMessage { id: string; author: string; text: string; textHtml?: string; at: string; ts: number; read: boolean }
-interface ColleagueConversation { id: string; sender: string; recipient: string; subject: string; messages: ColleagueMessage[] }
+interface ColleagueConversation { id: string; sender: string; contactSender?: string; recipient: string; subject: string; messages: ColleagueMessage[] }
 interface State {
   teachers: Teacher[];
   localPupils?: LocalPupil[];
@@ -856,7 +857,7 @@ export class MockStore implements RegisterStore {
   colleagueThreads(): ColleagueThread[] {
     const { userId } = this.colleagueUser();
     return this.ownColleagueThreads(userId).map(t => ({ id: t.id, subject: t.subject,
-      colleague: this.colleagueName(t.sender === userId ? t.recipient : t.sender), incoming: t.sender !== userId,
+      colleague: t.sender === userId ? this.colleagueName(t.recipient) : t.contactSender || this.colleagueName(t.sender), incoming: t.sender !== userId,
       unread: t.messages.some(m => m.author !== userId && !m.read), ts: t.messages[t.messages.length - 1]?.ts ?? 0,
       messages: t.messages.map(({ id, author, text, textHtml, at }) => ({ id, mine: author === userId, text, textHtml, at })),
     })).sort((a, b) => b.ts - a.ts);
@@ -868,13 +869,52 @@ export class MockStore implements RegisterStore {
   /** In-app only. Never add staff threads to family, office or outbound email records. */
   startColleagueThread(recipient: string, subject: string, text: string, textHtml?: string): void {
     requireTourWritable();
-    const me = this.colleagueUser(), s = subject.trim(), body = text.trim();
+    const me = this.colleagueUser();
     if (!this.colleagueRecipients().some(t => t.id === recipient)) throw new Error("Choose another teacher.");
+    this.addColleagueThread(me.userId, recipient, subject, text, { textHtml });
+  }
+  private addColleagueThread(sender: string, recipient: string, subject: string, text: string, details: { textHtml?: string; contactSender?: string }) {
+    const s = subject.trim(), body = text.trim();
     if (!s) throw new Error("Add a subject.");
     if (!body) throw new Error("Write your message.");
     if (body.length > 5000) throw new Error("That message is too long. Keep it under 5,000 characters.");
-    (this.s.colleagueConversations ??= []).push({ id: crypto.randomUUID(), sender: me.userId, recipient, subject: s.slice(0, 120), messages: [this.colleagueMessage(me.userId, body, textHtml)] });
-    this.save();
+    const items = this.s.colleagueConversations ??= [];
+    items.push({ id: crypto.randomUUID(), sender, recipient, contactSender: details.contactSender, subject: s.slice(0, 120), messages: [this.colleagueMessage(sender, body, details.textHtml)] });
+    try { this.save(true); } catch (error) { items.pop(); throw error; }
+  }
+  /** Staging directory: deliberately never reads sign-in emails, phones, pupil records or lessons. */
+  teacherContacts() {
+    if (!CLEAN || !this.guestLocalMessages || !this.localPeople) return [];
+    return this.s.teachers.filter(t => this.teacherIdentity(t.id)).map(t => ({
+      id: t.id, name: t.name, department: t.localDepartment || TEACHER_INSTRUMENT[t.id] || '',
+      email: t.localDepartment ? '' : `${t.id}@example.test`,
+    })).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  private contactSender(role: TeacherContactRole): { id: string; name: string } | null {
+    if (!CLEAN || !this.guestLocalMessages || !this.localPeople) return null;
+    if (role === 'finance' || role === 'admissions') return { id: `directory:${role}`, name: role === 'finance' ? 'Finance' : 'Admissions' };
+    const me = this.session();
+    if (!me || me.role !== role || (role === 'teacher' && (this.kind !== 'staff' || !this.teacherIdentity(me.userId)))) return null;
+    return role === 'teacher' ? { id: this.colleagueUser().userId, name: me.name } : {
+      id: `directory:${role}:${me.userId}`, name: role === 'office' ? 'Office' : `${me.name} (Parent)`,
+    };
+  }
+  teacherContactCanMessage(role: TeacherContactRole, teacherId: string) {
+    const actor = this.contactSender(role);
+    return !!actor && actor.id !== teacherId && this.teacherContacts().some(t => t.id === teacherId);
+  }
+  teacherContactMessages(role: TeacherContactRole, teacherId: string) {
+    const actor = this.contactSender(role);
+    if (!actor || !this.teacherContactCanMessage(role, teacherId)) return [];
+    return this.ownColleagueThreads(actor.id).filter(t => (t.sender === actor.id && t.recipient === teacherId) || (t.sender === teacherId && t.recipient === actor.id))
+      .map(t => ({ id: t.id, subject: t.subject, messages: t.messages.map(m => ({ text: m.text, at: m.at, mine: m.author === actor.id })) }));
+  }
+  startTeacherContactMessage(role: TeacherContactRole, recipient: string, subject: string, text: string): void {
+    requireTourWritable();
+    const actor = this.contactSender(role);
+    if (!actor || !this.teacherContactCanMessage(role, recipient)) throw new Error('Choose a teacher you can message.');
+    if (role === 'teacher') { this.startColleagueThread(recipient, subject, text); return; }
+    this.addColleagueThread(actor.id, recipient, subject, text, { contactSender: actor.name });
   }
   replyToColleague(thread: string, text: string, textHtml?: string): void {
     requireTourWritable();

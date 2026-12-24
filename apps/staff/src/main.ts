@@ -1,8 +1,9 @@
 import { toggleHeaderTheme } from "@cms/core";
 import "@cms/core/styles.css";
-import { stagingDirectEntry, roleForStagingStaff } from "@cms/core";
+import { stagingDirectEntry, roleForStagingStaff, teacherContactsAvailable, teacherContactsHref } from "@cms/core";
 import logo from "@cms/core/logo.jpg";
 import "./localPeople.css";
+import "./teacherContacts.css";
 import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices";
 import {
   DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage,
@@ -124,12 +125,15 @@ function addPersonCard(): string {
   return `<section class="local-person-panel" aria-label="Add records"><p class="ghost">School records are not changed.</p>${personSaved ? `<p class="alertrow ok" id="localPersonSaved" role="status" tabindex="-1">${esc(personSaved)}</p>` : ""}${form}</section>`;
 }
 function peopleCard(): string {
+  const teacherContactIds = new Set(teacherContactsAvailable() ? store.teacherContacts().map(t => t.id) : []);
   const row = (r: StaffRoleRow): string => {
     const hod = HOD_DEPARTMENTS.find((d) => d.key === r.hod);
     const chips = r.held.map((x) => `<span class="chip NA rolechip">${HELD_ROLE_LABEL[x]}</span>`).join("") + (hod ? `<span class="chip Present rolechip">${esc(hod.title)}</span>` : "");
     const cur = peopleEdit === r.id && peopleDraft ? peopleDraft : { held: r.held, hod: r.hod, children: r.children };
     const kidNames = r.children.map((c) => pupils.find((p) => p.id === c)?.name ?? "").filter(Boolean).join(", ");
-    if (peopleEdit !== r.id) return `<div class="prow"><div class="pname"><strong>${esc(r.name)}</strong><div class="pchips">${chips}</div>${r.localDepartment ? `<p class="pnote">${esc(r.localDepartment)}</p>` : ""}${kidNames && r.held.includes("parent") ? `<div class="pnote" style="margin:4px 0 0">Parent of ${esc(kidNames)}</div>` : ""}</div>${GUEST ? "" : `<button type="button" class="notebtn sec" data-act="peopleedit" data-id="${esc(r.id)}">Edit roles</button>`}</div>`;
+    const name = teacherContactsAvailable() && r.held.includes('teacher') && teacherContactIds.has(r.id)
+      ? `<a class="teacher-contact-link" href="${esc(teacherContactsHref('office', r.id))}"><strong>${esc(r.name)}</strong><span aria-hidden="true">›</span></a>` : `<strong>${esc(r.name)}</strong>`;
+    if (peopleEdit !== r.id) return `<div class="prow"><div class="pname">${name}<div class="pchips">${chips}</div>${r.localDepartment ? `<p class="pnote">${esc(r.localDepartment)}</p>` : ""}${kidNames && r.held.includes("parent") ? `<div class="pnote" style="margin:4px 0 0">Parent of ${esc(kidNames)}</div>` : ""}</div>${GUEST ? "" : `<button type="button" class="notebtn sec" data-act="peopleedit" data-id="${esc(r.id)}">Edit roles</button>`}</div>`;
     return `<div class="prow editing" data-person="${esc(r.id)}"><div class="pname"><strong>${esc(r.name)}</strong></div>
       <fieldset class="pfield"><legend>Roles</legend>${HELD_ROLES.map((x) => `<label class="pcheck"><input type="checkbox" name="held" value="${x}"${cur.held.includes(x) ? " checked" : ""}> ${HELD_ROLE_LABEL[x]}</label>`).join("")}</fieldset>
       <fieldset class="pfield pkids"${cur.held.includes("parent") ? "" : " hidden"}><legend>Parent of</legend><input class="field" id="kidQ" type="search" placeholder="Search pupils" autocomplete="off" aria-label="Search pupils"><div class="pkidlist">${pupils.map((p) => `<label class="pcheck" data-n="${esc(p.name.toLowerCase())}"><input type="checkbox" name="kid" value="${esc(p.id)}"${cur.children.includes(p.id) ? " checked" : ""}> ${esc(p.name)}</label>`).join("")}</div></fieldset>
@@ -621,7 +625,8 @@ let hdDay: TeacherDay | null = null;
 let person: { kind: "pupil" | "teacher"; id: string } | null = null, pp: import("@cms/core").PupilPage | null = null, tp: import("@cms/core").TeacherPage | null = null, noteFor = "", rpFor = "";
 function staffDestinations() {
   const role = store.session()?.role;
-  if (role === "teacher") return [["register", "Register"], ["timetable", "Timetable"], ["notes", "Notes"], ["messages", "Messages"]].map(([route,label]) => ({href:joinPath(BASE,[route]),label}));
+  if (role === "teacher") return [...[["register", "Register"], ["timetable", "Timetable"], ["notes", "Notes"], ["messages", "Messages"]].map(([route,label]) => ({href:joinPath(BASE,[route]),label})),
+    ...(teacherContactsAvailable() ? [{href:teacherContactsHref('teacher'),label:'Teachers'}] : [])];
   if (role !== "office") return [];
   return [["registers", "Registers"], ...(officeFinanceAccount() ? [["finance", "Finance"]] : []),
     ["activity", "Activity"], ["people", "People"], ...(!GUEST ? [["onboarding", "Onboarding"]] : []),

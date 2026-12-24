@@ -55,6 +55,11 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
     await visit('/explore/staff/'+section);
     await cleanShot('office-'+section,page.locator('.portal-shortcuts a[aria-current="page"]').count() && width>=700 ? page.locator('.portal-shortcuts a[aria-current="page"]') : page.locator('.content').first());
    }
+   await visit('/explore/staff/people');
+   await page.locator('.plist .teacher-contact-link').first().click();
+   await cleanShot('teacher-contact',page.locator('.teacher-contact-facts'));
+   await button('Message teacher').click();
+   await cleanShot('teacher-contact-message',page.getByRole('textbox',{name:'Message',exact:true}));
    await goRole('Parent');await cleanShot('parent-home',button('Report an absence'));
    await button('Report an absence').click();await cleanShot('absence-dialog',page.getByRole('dialog'));
    for(const [section,shot] of [['timetable','parent-timetable'],['register','parent-register']]){await visit('/explore/parents/'+section);await cleanShot(shot,page.locator('.content').first());}

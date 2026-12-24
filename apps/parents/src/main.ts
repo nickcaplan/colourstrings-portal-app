@@ -1,5 +1,5 @@
 import { toggleHeaderTheme } from "@cms/core";
-import { stagingDirectEntry } from "@cms/core";
+import { stagingDirectEntry, teacherContactsAvailable, teacherContactsHref } from "@cms/core";
 import "@cms/core/styles.css";
 import logo from "@cms/core/logo.jpg";
 import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, config } from "@cms/core";
@@ -50,7 +50,7 @@ function teacherCardView(): string {
   const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row">${esc(c)}</div>`).join("")}</div>` : "";
   return `<div class="wrap"><div class="content"><div class="phone">${tabsHtml()}<div class="card">
     <div style="padding:12px 16px 4px"><button type="button" class="pf-back" data-act="tcback"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 class="pagetitle">${esc(t.name)}</h2>${t.former ? `<div class="pagesub">Former teacher</div>` : ""}</div>
-    <div class="btns person-actions"><button type="button" class="chg" data-act="ptcmsg" data-id="${esc(t.id)}">Message teacher</button></div>
+    <div class="btns person-actions"><button type="button" class="chg" data-act="ptcmsg" data-id="${esc(t.id)}">Message teacher</button>${teacherContactsAvailable() ? `<a class="chg" href="${esc(teacherContactsHref('parent', t.id))}">Contact details</a>` : ""}</div>
     ${kids}${classes}
   </div></div></div></div>`;
 }
@@ -200,10 +200,11 @@ function beginParentTour(): void {
 /** /parents/?tour opens Take a tour once signed in. */
 const wantTour = new URLSearchParams(location.search).has("tour");
 function parentDestinations() {
-  return [["timetable", "Timetable"], ["register", "Register"],
+  return [...[["timetable", "Timetable"], ["register", "Register"],
     ...(pReports.length ? [["reports", "Reports"]] : []),
     ...(sampleBilling && maySeeGuestInvoices() ? [["invoices", "Invoices"]] : []), ["messages", "Messages"]]
-    .map(([route,label]) => ({href:joinPath(BASE,[route]),label}));
+    .map(([route,label]) => ({href:joinPath(BASE,[route]),label})),
+    ...(teacherContactsAvailable() ? [{href:teacherContactsHref('parent'),label:'Teachers'}] : [])];
 }
 function header(forceOut = false): string {
   return headerHtml({ messages: forceOut ? undefined : { unread: msgUnread(), active: tab === "messages", act: "tab" }, tour: !forceOut && !!store.session(), search: !forceOut,

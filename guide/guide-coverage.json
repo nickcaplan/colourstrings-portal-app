@@ -132,6 +132,21 @@
     "finance/search": {
       "page": "getting-started.html",
       "text": "Parent or Finance view"
+    },
+    "teachers/directory": {
+      "page": "getting-started.html",
+      "text": "from the Menu in the Teacher, Parent, Finance or Admissions view",
+      "anchor": "find-a-teacher"
+    },
+    "teachers/contact": {
+      "page": "getting-started.html",
+      "text": "Choose a teacher to see their work email",
+      "anchor": "find-a-teacher"
+    },
+    "teachers/contact-message": {
+      "page": "getting-started.html",
+      "text": "The message stays in this browser and nothing is sent",
+      "anchor": "message-a-teacher"
     }
   },
   "exceptions": {
@@ -179,7 +194,7 @@
     },
     "office-people": {
       "feature": "office/people",
-      "surface": "d408c7858a77879f70862ac1367415911142201a10850e047a65ed4c6c8548b9"
+      "surface": "ec3e6c2a84261d5e6fc37bfc67e665b2e066ecc1554c204ac928d1c60e2a4eba"
     },
     "office-registers": {
       "feature": "office/registers",
@@ -240,7 +255,15 @@
     "finance-controls": {
       "feature": "finance/balances",
       "surface": "535108113f7951646d5b742da7eb1e15895bed39a59e87d4886ecf1e3c87c85d"
+    },
+    "teacher-contact": {
+      "feature": "teachers/contact",
+      "surface": "0ccb3263a335d93b53db18ada14e9806e4f4edc410155ff4dbe7c05aa82e8b44"
+    },
+    "teacher-contact-message": {
+      "feature": "teachers/contact-message",
+      "surface": "f8e2a017861e0f6e28a4ee1744da0c9c9f93f851b056e89648149d0e00513988"
     }
   },
-  "appSource": "debf47179032f32dff4c7469a733092833602110e07900651a2d1da6838f8ece"
+  "appSource": "c4267b8420df878078344518c1bc032f17665560a2d0f396dccec41dc3fb8c46"
 }

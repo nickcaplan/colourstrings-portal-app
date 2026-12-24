@@ -1,6 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installHeaderNavigation, syncHeaderLocation, installNav, installScrollLock, MockStore, rememberGuestRole, stagingDirectEntry, toggleHeaderSearch, toggleHeaderTheme } from '@cms/core';
+import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installHeaderNavigation, syncHeaderLocation, installNav, installScrollLock, MockStore, rememberGuestRole, stagingDirectEntry, teacherContactsHref, toggleHeaderSearch, toggleHeaderTheme } from '@cms/core';
 import { installFinancePdfPreview } from './financePdfPreview';
 import { FinanceMessages } from './financeMessages';
 import { OfficeFinance } from './officeFinance';
@@ -38,6 +38,7 @@ function topHtml() {
     {label:'Staff invoices',href:pathForView('staff')}, {label:'Bursary report',href:pathForView('bursary')},
     {label:'Payment exceptions',href:pathForView('exceptions')}, {label:'Payment reminders',href:pathForView('reminders')},
     {label:'Deposits',href:pathForView('deposits')},
+    ...(direct ? [{ label: 'Teachers', href: teacherContactsHref('finance') }] : []),
   ], session: account ? { userId: account, name: 'Finance', role: 'finance', email: '' } : null,
     open: menuOpen && !!account, view: menuView, demo: false, guest: true, search: direct,
     messages: inbox ? {unread:inbox.unread,active:messagesOpen,act:'finance-messages'} : undefined,
