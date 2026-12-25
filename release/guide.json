@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "coverage": "702f4f9bf0d8cf58680b0c964e5c0b1ba424894eabcbdd04703007d788163b5f",
+  "coverage": "02be14aa152784f0f140f153cc62682aa953a08ad9c78e584b2a455fbe364707",
   "files": {
     "assets/app.js": "2847a4818b68991289fac9c160e41381299b4f37753c7ec7781cf9bb9dad2523",
     "assets/logo-dark.png": "0b18c74464d65f78c423ef3a601dbea94d438ccb1a3754a5d0ca062fb38f50bc",
@@ -59,10 +59,10 @@
     "assets/shots/current/office-registers--desktop-light.webp": "3d3e93756be05b392ee29afe49112d8ddd94323c440ede64d46345a6c0c731af",
     "assets/shots/current/office-registers--mobile-dark.webp": "13d06458ca6ee7d528a0266ba63fe975cff0fa149b575ae46062502a6b15bce4",
     "assets/shots/current/office-registers--mobile-light.webp": "cc7cd10e8ae8e7bb6030879cb75167817d7c83298f119730ea7f8a9e3970dc7c",
-    "assets/shots/current/office-rooms--desktop-dark.webp": "7d91e3f721db9c2b2006e43f3ce6251a9dd79b09cbd3c8d559b03ea5fefad9a1",
-    "assets/shots/current/office-rooms--desktop-light.webp": "8bb9af12c8a3bbcdec45af835e7e76b278e7acdfb21da7b55c97c772343fedc3",
-    "assets/shots/current/office-rooms--mobile-dark.webp": "4001e5c05561eea3a2dfe58b42ab0c7c4c7f2fed5dbd7b51e9ff4e82aca78d71",
-    "assets/shots/current/office-rooms--mobile-light.webp": "0876113a482bb1c6d5bd218a285c2c219350382ae170a1990111085e7dcc0c30",
+    "assets/shots/current/office-rooms--desktop-dark.webp": "3fe93ced17e6ffe65cc0ec64c3aad79a614cfde104bb3e150a08b3e7a525d6eb",
+    "assets/shots/current/office-rooms--desktop-light.webp": "63be6e863e1d1e47927090635ca53eb1b9b8c482404a7d5c8f6547724d4e97b5",
+    "assets/shots/current/office-rooms--mobile-dark.webp": "d818b42f7a9eb3785885df0e4a84a0162e45f395998622f869338530bbbc462d",
+    "assets/shots/current/office-rooms--mobile-light.webp": "4a8d8399db6c9565029f321728ffdb2f63fb93bcc7cb4afee71bf3a86abba808",
     "assets/shots/current/office-teacher-profile--desktop-dark.webp": "68f4106c87b11f33987304baeaa1a1ad77f4fc893f1079f1178be8b59c153f25",
     "assets/shots/current/office-teacher-profile--desktop-light.webp": "de03c3ca99474dbdc0430ea3150163a79f1cf922eccce5772f43c93740c2ac19",
     "assets/shots/current/office-teacher-profile--mobile-dark.webp": "1ba0fec678664683c4f3891cf7d8076ad434c78d03714b4ad0d9f4d9931c830c",

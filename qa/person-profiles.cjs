@@ -130,11 +130,32 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const roomField=p.getByRole('textbox',{name:'Room for Nell Wrenford',exact:true});
         await arrowLink(roomLink); await fit(); await shot('office-rooms-links');
         assert.ok((await roomLink.boundingBox()).height>=44);
+        // Test the layout by the actual editor width and root text size, not device names.
+        const roomLayout=await roomField.evaluate(input=>{
+          const row=input.closest('.roomrow'), editor=input.closest('.rooms-editor');
+          const field=input.getBoundingClientRect(), link=row.querySelector('a').getBoundingClientRect();
+          const cue=row.querySelector('.room-placeholder'), cueBox=cue.getBoundingClientRect();
+          const roomWidth=editor.clientWidth-parseFloat(getComputedStyle(editor).paddingLeft)-parseFloat(getComputedStyle(editor).paddingRight);
+          const threshold=18*parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return {sideBySide:field.top<link.bottom&&link.top<field.bottom,wide:roomWidth>=threshold,fieldHeight:field.height,
+            pitch:row.nextElementSibling?.getBoundingClientRect().top-row.getBoundingClientRect().top,
+            roomHint:cue.textContent,placeholder:input.placeholder,cueFits:cueBox.left>=field.left&&cueBox.right<=field.right&&cueBox.top>=field.top&&cueBox.bottom<=field.bottom};
+        });
+        assert.ok(roomLayout.fieldHeight>=44);
+        assert.equal(roomLayout.sideBySide,roomLayout.wide,'Rooms only use two columns when both controls fit');
+        assert.ok(roomLayout.pitch<=(roomLayout.wide?58:scale===100?96:140),'Room rows must remain compact');
+        assert.equal(roomLayout.roomHint,roomLayout.placeholder);
+        assert.ok(roomLayout.cueFits,'The expected room must fit without clipping');
         const beforeRoom=await roomField.inputValue();
         await roomLink.press('Enter'); await focused(heading('Nell Wrenford'));
         await back(); await focused(roomLink);
         assert.equal(await roomField.inputValue(),beforeRoom);
         await roomField.click(); await focused(roomField);
+        const cue=roomField.locator('..').locator('.room-placeholder');
+        await roomField.fill('Draft studio'); assert.equal(await roomField.inputValue(),'Draft studio');
+        await cue.waitFor({state:'hidden'});
+        await roomField.fill(beforeRoom); await roomField.press('Tab');
+        if(!beforeRoom)await cue.waitFor({state:'visible'});
         await p.getByRole('button',{name:'Save rooms',exact:true}).waitFor();
         await go('/explore/staff/registers');
         await p.locator('#fTeacher').selectOption('t-oak');

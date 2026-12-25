@@ -57,11 +57,22 @@
   .ptabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
   .ptabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(23,32,43,.15)}
   .ptabs button:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
-  .roomrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 0;font-size:14px}.roomrow span{flex:1 1 100%;font-weight:600;overflow-wrap:anywhere}.roomrow .field{margin:0;flex:1 1 100%;min-width:0}@media (min-width:900px){.roomrow{flex-wrap:nowrap;margin:6px 0}.roomrow span{flex:0 0 300px}.roomrow .field{flex:1}}
-  .kgteam-who{font-weight:500;font-size:12px;color:var(--muted)}
-  .kgsub{border-left:3px solid var(--line2);padding-left:12px;margin:2px 0 14px}
-  .kgtoggle{width:262px;max-width:100%;justify-content:space-between}
-  .kgsub .roomrow span{font-weight:500;font-size:13px;color:var(--muted)}
+  .rooms-editor{container-type:inline-size}
+  .roomrow{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0 8px;padding-block:3px;font-size:.9375rem}
+  .room-name{min-width:0;font-weight:600;overflow-wrap:anywhere}
+  .room-name:not(:has(a)){padding-block:4px}
+  .room-edit-field{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;font-size:max(16px,.9375rem)}
+  .room-edit-field > *{grid-area:1/1}
+  .roomrow .field{width:100%;min-width:0;min-height:44px;margin:0;padding:5px 9px;font-size:inherit;background:var(--surface2);color:var(--ink);border-color:var(--line2)}
+  .roomrow .field::placeholder{color:transparent}
+  @media(forced-colors:active){.roomrow .field::placeholder{forced-color-adjust:none}}
+  .room-placeholder{align-self:center;padding:5px 10px;color:var(--muted);overflow-wrap:anywhere;pointer-events:none}
+  .room-edit-field .field:not(:placeholder-shown) + .room-placeholder,.room-edit-field .field:focus + .room-placeholder{visibility:hidden}
+  @container (min-width:18rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(11rem,1.55fr)}}
+  .kgteam-who{font-weight:500;font-size:.8125rem;color:var(--muted)}
+  .kgsub{border-left:3px solid var(--line2);padding-left:10px;margin:2px 0 8px}
+  .kgtoggle{width:262px;max-width:100%;justify-content:space-between;min-height:44px;margin-block:4px 6px}
+  .kgsub .room-name{font-weight:500;font-size:.875rem;color:var(--muted)}
   .tt-list{padding:4px 16px 12px}
   .tt-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
   .tt-row:first-child{border-top:0}
@@ -1081,7 +1092,7 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
    Kept at the end of the file so these rules win over the phone-size defaults above. */
 @media (min-width:900px){
   .field,.pupil .name,.sheet .opt,.msg-body,.msg-t,.gbtn,.rp-card .rp-body{font-size:16px}
-  .menu,.roomrow,.tt-empty,.abscard,table.dash,.note-card p,textarea,.hist .row,.ptabs button,.otabs button{font-size:15px}
+  .menu,.tt-empty,.abscard,table.dash,.note-card p,textarea,.hist .row,.ptabs button,.otabs button{font-size:15px}
   .pagesub,.hm-sub,.tt-sub,.banner,.seg,.cxrow,.cxnote,.portal-next .when,.pk .pn,.signin-sub{font-size:14px}
   .pk .ps,.fnote,.note-meta,.addrow,.lesson .time,.note-card .who,.footer-note,.chip,.pill,.dash-head .live,.rp-card .rp-for,.divider{font-size:13px}
   .group-title,.chk,.notebtn{font-size:12px}
