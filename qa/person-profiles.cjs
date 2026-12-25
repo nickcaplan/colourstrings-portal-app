@@ -41,6 +41,19 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const shot = async name => { if (shots) { fs.mkdirSync(shots,{recursive:true}); await p.screenshot({path:path.join(shots,`${name}-${width}-${theme}-${scale}.png`)}); } };
         await go('/explore/staff/?role=office');
         await p.locator('.hd-avatar').waitFor();
+        const unfinished = p.locator('.ogrid .card').filter({has:p.getByText('Registers still to finish',{exact:true})});
+        const nellHome = unfinished.getByRole('link',{name:'Nell Wrenford',exact:true});
+        const idrisHome = unfinished.getByRole('link',{name:'Idris Bellmere',exact:true});
+        await nellHome.scrollIntoViewIfNeeded(); await fit(); await shot('office-home-teacher-links');
+        for (const [trigger,teacher] of [[nellHome,'Nell Wrenford'],[idrisHome,'Idris Bellmere']]) {
+          await trigger.scrollIntoViewIfNeeded();
+          const restoreY = await p.evaluate(()=>scrollY);
+          await trigger.press('Enter'); await focused(heading(teacher));
+          await p.getByRole('heading',{name:'Staff record'}).waitFor();
+          await back(); await focused(trigger);
+          assert.equal(await p.evaluate(()=>scrollY),restoreY);
+          await unfinished.getByRole('button',{name:'Open registers'}).waitFor();
+        }
         await go('/explore/staff/registers');
         await p.locator('#fTeacher').selectOption('t-oak');
         const result = p.locator('.dash').getByRole('link',{name:'Idris Bellmere',exact:true});
@@ -75,6 +88,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await fit(); await shot('directory-staff-record');
         const directoryPupil = p.locator('[data-record-pupil]').first();
         const directoryPupilName = await directoryPupil.innerText();
+        const otherPupilPath = await directoryPupil.getAttribute('href');
         await directoryPupil.click(); await focused(heading(directoryPupilName));
         await back(); await focused(directoryPupil);
         assert.match(new URL(p.url()).search,/teacher=t-oak/);
@@ -83,6 +97,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go('/explore/staff/teachers/t-oak');
         await heading('Idris Bellmere').waitFor();
         assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
+        await go(otherPupilPath); await heading('Profile unavailable').waitFor();
         await go('/explore/parents/?role=parent');
         const parentLink = p.locator('h2.pagetitle a.person-link');
         await parentLink.waitFor(); const parentName = await parentLink.innerText();
@@ -91,13 +106,23 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const childName = await child.innerText(); await child.click(); await focused(heading(childName));
         assert.equal(await p.locator('#teacher-office-contact,#teacher-office-record,.pp-note').count(),0);
         await shot('family-pupil'); await back(); await focused(child); await back(); await focused(parentLink);
-        await go('/explore/parents/pupils/not-a-child');
+        await go(otherPupilPath.replace('/staff/','/parents/'));
         await heading('Profile unavailable').waitFor(); await back(); await parentLink.waitFor();
         assert.equal(new URL(p.url()).pathname,'/explore/parents/');
         const directCarer = await parentLink.getAttribute('href');
         await go(directCarer); await heading(parentName).waitFor();
         const directPupil = await p.locator('.family-profile [data-act="pupilopen"]').first().getAttribute('href');
         await go(directPupil); await heading(childName).waitFor();
+        await go('/explore/parents/messages');
+        await p.getByRole('button',{name:'New message',exact:true}).click();
+        await p.locator('#pnTeacher').selectOption('t-maple');
+        const recipient = p.locator('#pnTeacherProfile').getByRole('link',{name:'Profile: Nell Wrenford'});
+        await p.locator('#pnSubj').fill('About a lesson');
+        await p.locator('#pnBody').fill('This stays a draft.');
+        await recipient.click(); await focused(heading('Nell Wrenford'));
+        await back(); await focused(recipient);
+        assert.equal(await p.locator('#pnTeacher').inputValue(),'t-maple');
+        assert.equal(await p.locator('#pnBody').inputValue(),'This stays a draft.');
         await go('/explore/staff/carers/no-such-carer'); await heading('Profile unavailable').waitFor();
         assert.deepEqual(problems,[]);
         console.log(`PASS person profiles ${width}px ${theme} ${scale}%: exact names, history, focus, role boundaries and responsive columns`);

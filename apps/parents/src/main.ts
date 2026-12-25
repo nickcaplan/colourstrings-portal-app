@@ -443,14 +443,15 @@ root.addEventListener("click", async (e) => {
   if (act === "profile") { menuOpen = false; profileOpen = true; teacherId = ""; person = null; pfTab = "details"; pfSaved = pfErr = pfPwOk = pfPwErr = ""; pfName = pfPhone = ""; pfFirst = undefined; window.scrollTo(0, 0); }
   else if (act === 'teacheropen' || act === 'pupilopen' || act === 'parentopen') {
     const id = el.dataset.id ?? '';
-    if (!id || (act === 'teacheropen' && teacherId === id) || (person && person.id === id)) return;
+    const kind = act === 'teacheropen' ? 'teacher' : act === 'pupilopen' ? 'pupil' : 'parent';
+    if (!id || (kind === 'teacher' && teacherId === id) || (person?.kind === kind && person.id === id)) return;
     const reason = root.querySelector<HTMLTextAreaElement>('#reason');
     if (sheetOpen && reason) reasonText = reason.value;
     readEdit();
     profileTrail.open(el,draftOwner(),{person,teacherId,tab,kid:kidFilter,notes:notesPage,invoice:invoiceId,sheet:sheetOpen,edit:editId});
     sheetOpen = false; editId = null;
-    teacherId = act === 'teacheropen' ? id : '';
-    person = act === 'teacheropen' ? null : {kind:act === 'pupilopen' ? 'pupil' : 'parent',id};
+    teacherId = kind === 'teacher' ? id : '';
+    person = kind === 'teacher' ? null : {kind,id};
     menuOpen = false;
     await render(); profileTrail.heading(); return;
   }

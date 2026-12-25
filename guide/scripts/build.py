@@ -448,7 +448,7 @@ PAGES["office-dashboard.html"] = dict(
 {steps([
   f"Open the portal as the office (choose <strong>Office</strong> on the <a href='{PORTAL_EXPLORE}'>explore page</a>). The dashboard opens straight away.",
   "The four cards at the top count today's registers done, absences reported by parents, cancelled dates and emails logged.",
-  "Below, <strong>Registers still to finish</strong> lists each teacher and how far they have got. Choose <strong>Open registers</strong> to jump to the registers overview.",
+  "Below, <strong>Registers still to finish</strong> lists each teacher and how far they have got. Choose a teacher's name to open their profile, or <strong>Open registers</strong> to see the registers overview.",
 ])}
 {shot("office-home.png", "The office dashboard with stat cards and registers still to finish")}
 """)

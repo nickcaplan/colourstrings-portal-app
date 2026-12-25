@@ -1513,3 +1513,5 @@ html.menu-document-open{overflow:visible;scroll-behavior:auto}
 .profile-facts dt{color:var(--muted)}
 .profile-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
 .profile-columns>.pp-sec{min-width:0}
+.hm-absence-row{flex-wrap:wrap}
+.hm-absence-row .notebtn{min-height:44px}
