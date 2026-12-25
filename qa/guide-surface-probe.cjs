@@ -142,6 +142,23 @@ async function probe(root,hosted=false){
           }));
           (rendered['teacher/search-profile']??=[]).push([width,height,theme,facts]);
           if (shots) await page.screenshot({path:path.join(shots,`teacher-search-profile--${width<700?'mobile':'desktop'}-${theme}.png`)});
+          // This is the destructive review state, not submission. Sign its actual visible scope and buttons.
+          await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+          await page.goto(origin+'/explore/staff/register/2026-12-12');
+          await page.getByRole('button',{name:'Cancel a lesson',exact:true}).click();
+          const cancellation=page.getByRole('dialog');
+          const scope=cancellation.getByRole('combobox',{name:'What to cancel',exact:true});
+          assert.equal(await scope.inputValue(),'lesson');
+          assert.ok(await cancellation.getByRole('button',{name:'Review cancellation',exact:true}).isDisabled());
+          await scope.selectOption('day');
+          await cancellation.getByRole('button',{name:'Review cancellation',exact:true}).click();
+          await cancellation.getByRole('button',{name:'Cancel all lessons',exact:true}).waitFor();
+          await page.evaluate(()=>document.fonts.ready);
+          const cancelState=await cancellation.locator(':is(h3,#cxSummary,button)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{
+            const r=e.getBoundingClientRect(), c=getComputedStyle(e);
+            return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontSize,c.color,c.backgroundColor];
+          }));
+          (rendered['teacher/register']??=[]).push([width,height,theme,'cancellation-review',cancelState]);
         }
         if (area==='parent') {
           await page.goto(origin+'/explore/parents/teachers/t-maple');
