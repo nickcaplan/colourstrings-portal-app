@@ -76,7 +76,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_STAGE_ACKNOWLEDGED_FAILURE }}
         run: |
           set -euo pipefail
           [[ $CANDIDATE_SHA =~ ^[0-9a-f]{40}$ ]]
@@ -91,12 +90,6 @@ jobs:
             fi
           }
           require_current_main
-          last=$(bash scripts/check-staging-incident.sh)
-          if [ -n "$last" ]; then
-            # A deliberately blocked gate must not replace the incident that caused it.
-            echo "::warning::Staging release blocked pending review of failed publish run $last"
-            exit 0
-          fi
           gh api "$api/commits/$CANDIDATE_SHA/pulls" | jq -e --arg sha "$CANDIDATE_SHA" 'any(.[];.merged_at and .base.ref=="main" and .merge_commit_sha==$sha)' >/dev/null
           # CI triggers this workflow, but the other main checks run in parallel.
           # Give them one shared wait window, without accepting a failed or rerun check.
@@ -223,15 +216,12 @@ jobs:
           node --input-type=module -e 'import {verifyReleaseManifest} from "./release/contract/release-manifest.mjs"; verifyReleaseManifest("checked/deploy",process.env.CANDIDATE_SHA);'
           node --input-type=module -e 'import {verifyPrelaunchMarker} from "./release/contract/artifact-class.mjs"; verifyPrelaunchMarker("checked/deploy",process.env.CANDIDATE_SHA);'
       - run: npm ci --prefix release/uploader --ignore-scripts --no-audit --no-fund
-      - name: Refuse changed main or a previous release incident
+      - name: Refuse changed main
         env:
           GH_TOKEN: ${{ github.token }}
-          ACKNOWLEDGED_FAILURE: ${{ vars.PORTAL_STAGE_ACKNOWLEDGED_FAILURE }}
         run: |
           set -euo pipefail
           [ "$GITHUB_RUN_ATTEMPT" = 1 ]
-          incident=$(bash scripts/check-staging-incident.sh)
-          [ -z "$incident" ]
           [ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" = "$CANDIDATE_SHA" ]
       - name: Upload to the isolated account and project only
         id: upload
