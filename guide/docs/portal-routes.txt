@@ -26,3 +26,6 @@
 /explore/staff/
 /explore/finance/
 /explore/parents/invoices
+
+# Fictional Staging directory
+/explore/staff/teacher-contacts/

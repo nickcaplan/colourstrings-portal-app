@@ -16,7 +16,7 @@ function position(href: string): 'within' | 'page' | '' {
 
 const menuIcons: Record<string,IconName> = {
   Home:'home', Register:'register', Registers:'register', Timetable:'calendar', Notes:'note', Messages:'mail',
-  Activity:'activity', People:'people', Rooms:'room', Onboarding:'invite', Reports:'report', Finance:'invoice',
+  Activity:'activity', People:'people', Teachers:'teaching', Rooms:'room', Onboarding:'invite', Reports:'report', Finance:'invoice',
   Invoices:'invoice', 'Extras invoices':'invoice', 'Staff invoices':'invoice', 'Bursary report':'report',
   'Payment exceptions':'report', 'Payment reminders':'mail', Deposits:'invoice', Admissions:'invite', 'User guide':'guide',
 };

@@ -1,3 +1,4 @@
+import { teacherContactsAvailable, teacherContactsHref } from '@cms/core';
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
 import {applyTheme, esc, fmtDate, realToday, focusQuiet, headerHtml, installDropdowns, installMenuFocus, installHeaderNavigation, toggleHeaderTheme, applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from '@cms/core';
@@ -140,7 +141,7 @@ const base='/explore/admissions/';
 const guidePage=location.pathname===`${base}guide/`;
 let menuOpen=false, menuView:'main'|'switch'|'profile'='main';
 function topHtml(){
-  return headerHtml({logo,homeHref:"/explore/",destinations:[{label:"Admissions",href:base}],session:{name:'Admissions',role:'admissions',userId:'',email:''},open:menuOpen,view:menuView,
+  return headerHtml({logo,homeHref:"/explore/",destinations:[{label:"Admissions",href:base},...(teacherContactsAvailable() ? [{label:"Teachers",href:teacherContactsHref("admissions")}] : [])],session:{name:'Admissions',role:'admissions',userId:'',email:''},open:menuOpen,view:menuView,
     demo:false,guest:true,admissionsExample:true,guide:{href:`${base}guide/`,label:'User guide',sameTab:true}});
 }
 const top=()=>`<div id="ad-top">${topHtml()}</div>`;

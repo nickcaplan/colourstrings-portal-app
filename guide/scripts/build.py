@@ -300,6 +300,14 @@ PAGES["getting-started.html"] = dict(
 ])}
 <p>On a computer, frequently used sections also appear between the school logo and Search.</p>
 {shot("section-menu.png", "The Teacher Menu on a phone and on a computer")}
+<h2 id="find-a-teacher">Find a teacher</h2>
+<p>In Staging, open <strong>Teachers</strong> from the Menu in the Teacher, Parent, Finance or Admissions view. In the Office view, choose <strong>People</strong>, then choose a teacher’s name.</p>
+<p>Choose a teacher to see their work email. The addresses are examples and do not receive email. Teachers added in this browser do not have an example address.</p>
+{shot("teacher-contact.png", "Teacher contact details showing an example work email and the Message teacher button")}
+<h3 id="message-a-teacher">Message a teacher</h3>
+<p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. The form tells you that the message stays on this device and will not be sent. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
+{shot("teacher-contact-message.png", "The teacher message form showing the selected teacher, subject, message and Save message button")}
+<p>Teachers see these threads in <strong>Messages</strong>. In the Parent view, use the existing Messages section for conversations linked to your child.</p>
 <h2>Search the Portal</h2>
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
@@ -473,6 +481,7 @@ PAGES["office-people.html"] = dict(
   "Choose <strong>People</strong> in the office menu.",
   "Each row shows the person's roles as pills &mdash; one person can hold several at once, like a teacher who is also a parent.",
   "Where <strong>Edit roles</strong> is available, use it to change what someone can do.",
+  'In Staging, choose a teacher’s name to see their work email or <a href="getting-started.html#message-a-teacher">message them</a>.',
   "In the pupil list, choose a pupil’s name to open their page. Use Back to return to People.",
 ])}
 {shot("office-people.png", "Office People with role labels and the Add pupil and Add teacher buttons")}

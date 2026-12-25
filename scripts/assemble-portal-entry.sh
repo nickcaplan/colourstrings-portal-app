@@ -65,6 +65,8 @@ if [ "${VITE_PORTAL_STAGING_DIRECT_ENTRY:-0}" = 1 ]; then
   # Preserve Office People deep links even if Pages doesn't apply the rewrite.
   mkdir -p deploy/explore/staff/people
   cp deploy/explore/staff/index.html deploy/explore/staff/people/index.html
+  mkdir -p deploy/explore/staff/teacher-contacts
+  cp deploy/explore/staff/index.html deploy/explore/staff/teacher-contacts/index.html
 fi
 if [ "${VITE_PORTAL_ADMISSIONS_REVIEW:-0}" = 1 ]; then
   mkdir -p deploy/explore/admissions/guide
