@@ -73,9 +73,16 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
   const address = page.url();
   const scrolled = await page.evaluate(() => { window.scrollTo({top:440,behavior:'instant'}); return scrollY; });
   await activate(page,menuButton);
-  assert.equal(await menu.evaluate(node => node.matches(':modal')),true);
+  const documentMode = await menu.evaluate(node => node.classList.contains('menu-document'));
+  assert.equal(await menu.evaluate(node => node.matches(':modal')),!documentMode);
+  if (documentMode) {
+    const last = menu.locator('nav a').last();
+    await last.scrollIntoViewIfNeeded();
+    assert(await page.evaluate(()=>scrollY)>0);
+    assert.equal(await menu.evaluate(node=>node.scrollTop),0);
+  }
   const geometry = await menu.boundingBox();
-  if (phone) assert.equal(Math.round(geometry.width),page.viewportSize().width);
+  if (phone && !documentMode) assert.equal(Math.round(geometry.width),page.viewportSize().width);
   else assert.ok(Math.abs(2*geometry.x + geometry.width - page.viewportSize().width) <= 2);
   await page.keyboard.press('Escape');
   await notOpen(menu);
@@ -86,7 +93,7 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
   assert.equal(await page.evaluate(() => Number.isInteger(history.state?.__colourstringsNavigationPanel)),true);
   await page.goBack(); await notOpen(menu);
   assert.equal(page.url(),address); assert(await focusIs(menuButton));
-  if (!phone) {
+  if (!phone && !documentMode) {
     await activate(page,menuButton); await page.mouse.click(2,2); await notOpen(menu);
     await page.waitForFunction(el => document.activeElement === el,await menuButton.elementHandle());
   }
@@ -188,7 +195,6 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         await dismissCases(page,p);
         await p.menuButton.click();
         const reminders = p.menu.getByRole('link',{name:'Payment reminders'});
-        for(let attempts=0;!await reminders.isVisible()&&attempts<8;attempts++) await p.menu.getByRole('button',{name:'Next menu page'}).click();
         await reminders.click();
         await page.waitForURL(/\/explore\/finance\/reminders\/$/); await page.locator('#pr-reminder').waitFor();
         await page.waitForFunction(() => document.querySelector('.pr-head h1') === document.activeElement);

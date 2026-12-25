@@ -47,8 +47,8 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
       ]);
       const directoryNames = () => directory.locator('a strong').allTextContents();
       const noOfficeRecord = async () => {
-        assert.equal(await page.locator('#teacher-office-record,#teacher-office-pupils').count(),0);
-        assert.doesNotMatch(await page.locator('.teacher-contact').textContent(),/Milo Alderby|Tess Brookmere|Orin Dalefer|DBS check|2019/);
+        assert.equal(await page.locator('#teacher-office-record,#teacher-office-pupils,#teacher-office-contact,#teacher-office-parking').count(),0);
+        assert.doesNotMatch(await page.locator('.teacher-contact').textContent(),/Milo Alderby|Tess Brookmere|Orin Dalefer|DBS check|2019|Silver Birch Walk|900104|ZZ00 ZAA/);
       };
       await goto(`${base}?from=office&teacher=t-maple`);
       await page.getByRole('link',{name:'Open Office view'}).waitFor();
@@ -61,14 +61,26 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         if (role === 'office') {
           await page.locator('.plist .teacher-contact-link').first().waitFor();
           assert.ok(await button('Add teacher').isVisible());
+          const inactive = page.locator('.plist .teacher-contact-link').filter({hasText:'Mira Alderwick'});
+          assert.equal(await inactive.count(),1);
+          assert.match(await inactive.locator('..').innerText(),/Inactive/);
+          await inactive.click();
+          await page.getByRole('heading',{name:'Mira Alderwick'}).waitFor();
+          assert.equal(await page.getByRole('button',{name:'Message teacher'}).count(),0);
+          assert.equal(await page.locator('#teacher-office-pupils + p').innerText(),'No current pupils.');
+          assert.equal(await page.locator('dt').filter({hasText:'Date of birth'}).locator('..').locator('dd').innerText(),'Not recorded');
+          await goto(entry);
           await capture('office-people');
           await page.locator('.plist .teacher-contact-link').filter({hasText:'Nell Wrenford'}).focus();
           await page.keyboard.press('Enter');
         } else {
+          await goto(`${base}?from=${role}&teacher=t-ash`);
+          await page.getByText('Teacher not found.',{exact:true}).waitFor();
+          await noOfficeRecord();
+          await goto(entry);
           await button('Menu').click();
           const menu = page.getByRole('dialog',{name:'Menu',exact:true});
           const link = menu.getByRole('link',{name:'Teachers',exact:true});
-          for (let i=0;i<10 && !await link.isVisible();i++) await menu.getByRole('button',{name:'Next menu page'}).click();
           await link.click();
           const list = page.locator('.teacher-contact-list');
           await list.waitFor();
@@ -98,7 +110,8 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         if (role === 'office') {
           assert.equal(id,'t-maple');
           await page.getByRole('heading',{name:'Staff record'}).waitFor();
-          assert.deepEqual(await page.locator('.teacher-contact-grid dt').allTextContents(),['Started','Usual room','Roles','DBS check']);
+          const facts = Object.fromEntries(await page.locator('.teacher-contact-grid div').evaluateAll(rows=>rows.map(row=>[row.querySelector('dt').textContent,row.querySelector('dd').innerText])));
+          assert.deepEqual(facts,{'Staff status':'Active','Started':'14th September 2019','Usual room':'Studio Birch','Roles':'Teacher','DBS status':'Recorded','DBS check date':'20th August 2025','Date of birth':'Not recorded','Mobile':'07700 900104','Address':'14 Silver Birch Walk\nNorthmere\nWestmere\nZZ1 1ZZ','Emergency contact':'Rowan Wrenford\nSibling\n07700 900105','Registration':'ZZ00 ZAA','Make':'Toyota','Model':'Yaris','Colour':'Blue'});
           assert.deepEqual(await page.locator('.teacher-contact-grid time').evaluateAll(times=>times.map(time=>time.dateTime)),['2019-09-14','2025-08-20']);
           assert.deepEqual(await page.locator('section[aria-labelledby="teacher-office-pupils"] li').allTextContents(),['Milo Alderby','Tess Brookmere']);
         } else await noOfficeRecord();
@@ -185,8 +198,17 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await goto('/explore/staff/?role=office');
         await page.waitForFunction(() => JSON.parse(localStorage.getItem('cms-portal-guest-v1-session-staff')).role === 'office');
         await goto(`${base}?from=office&teacher=t-yew`);
-        await page.getByText('Not recorded',{exact:true}).waitFor();
-        await page.getByText('No pupils assigned.',{exact:true}).waitFor();
+        assert.equal(await page.locator('dt').filter({hasText:'DBS status'}).locator('..').locator('dd').innerText(),'Not recorded');
+        await page.getByText('No current pupils.',{exact:true}).waitFor();
+        // An old slot alone does not make a pupil current; only this test adds it.
+        await page.evaluate(()=>{
+          const key='cms-portal-guest-v1', state=JSON.parse(localStorage.getItem(key));
+          state.slots.push({id:'old-pupil-test',teacherId:'t-maple',date:'2022-01-15',time:'10:00',title:'Fictional Former Pupil',kind:'instrument',pupilId:'former-pupil-test'});
+          localStorage.setItem(key,JSON.stringify(state));
+        });
+        await goto(`${base}?from=office&teacher=t-maple`);
+        await page.getByRole('heading',{name:'Current pupils',exact:true}).waitFor();
+        assert.deepEqual(await page.locator('section[aria-labelledby="teacher-office-pupils"] li').allTextContents(),['Milo Alderby','Tess Brookmere']);
         const office = await context.newPage();
         await office.goto(stage+entries.teacher);
         await office.waitForFunction(() => JSON.parse(localStorage.getItem('cms-portal-guest-v1-session-staff')).role === 'teacher');
@@ -241,7 +263,8 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await localLink.click();
         await page.getByText('Ari Vale',{exact:true}).waitFor();
         assert.equal(await page.locator('.teacher-contact-email').count(),0);
-        assert.deepEqual(await page.locator('.teacher-contact-grid dt').allTextContents(),['Usual room','Roles']);
+        const expectedLocal = {'Staff status':'Active','Usual room':'Studio Linden','Roles':'Teacher','Date of birth':'Not recorded','DBS status':'Not recorded','Registration':'Not recorded'};
+        for (const [label,value] of Object.entries(expectedLocal)) assert.equal(await page.getByText(label,{exact:true}).locator('..').locator('dd').innerText(),value);
         await page.getByRole('link',{name:'Teachers',exact:true}).click();
         await filter.selectOption('Viola');
         assert.deepEqual(await directoryNames(),['Ada Fenlake','Cleo Fernwick']);

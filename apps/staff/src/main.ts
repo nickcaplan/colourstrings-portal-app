@@ -125,7 +125,7 @@ function addPersonCard(): string {
   return `<section class="local-person-panel" aria-label="Add records"><p class="ghost">School records are not changed.</p>${personSaved ? `<p class="alertrow ok" id="localPersonSaved" role="status" tabindex="-1">${esc(personSaved)}</p>` : ""}${form}</section>`;
 }
 function peopleCard(): string {
-  const teacherContactIds = new Set(teacherContactsAvailable() ? store.teacherContacts().map(t => t.id) : []);
+  const teacherContactIds = new Map(teacherContactsAvailable() ? store.teacherContacts(true).map(t => [t.id, t.active]) : []);
   const row = (r: StaffRoleRow): string => {
     const hod = HOD_DEPARTMENTS.find((d) => d.key === r.hod);
     const chips = r.held.map((x) => `<span class="chip NA rolechip">${HELD_ROLE_LABEL[x]}</span>`).join("") + (hod ? `<span class="chip Present rolechip">${esc(hod.title)}</span>` : "");
@@ -133,7 +133,7 @@ function peopleCard(): string {
     const kidNames = r.children.map((c) => pupils.find((p) => p.id === c)?.name ?? "").filter(Boolean).join(", ");
     const name = teacherContactsAvailable() && r.held.includes('teacher') && teacherContactIds.has(r.id)
       ? `<a class="teacher-contact-link" href="${esc(teacherContactsHref('office', r.id))}"><strong>${esc(r.name)}</strong><span aria-hidden="true">›</span></a>` : `<strong>${esc(r.name)}</strong>`;
-    if (peopleEdit !== r.id) return `<div class="prow"><div class="pname">${name}<div class="pchips">${chips}</div>${r.localDepartment ? `<p class="pnote">${esc(r.localDepartment)}</p>` : ""}${kidNames && r.held.includes("parent") ? `<div class="pnote" style="margin:4px 0 0">Parent of ${esc(kidNames)}</div>` : ""}</div>${GUEST ? "" : `<button type="button" class="notebtn sec" data-act="peopleedit" data-id="${esc(r.id)}">Edit roles</button>`}</div>`;
+    if (peopleEdit !== r.id) return `<div class="prow"><div class="pname">${name}<div class="pchips">${chips}${teacherContactIds.get(r.id) === false ? '<span class="chip NA rolechip">Inactive</span>' : ''}</div>${r.localDepartment ? `<p class="pnote">${esc(r.localDepartment)}</p>` : ""}${kidNames && r.held.includes("parent") ? `<div class="pnote" style="margin:4px 0 0">Parent of ${esc(kidNames)}</div>` : ""}</div>${GUEST ? "" : `<button type="button" class="notebtn sec" data-act="peopleedit" data-id="${esc(r.id)}">Edit roles</button>`}</div>`;
     return `<div class="prow editing" data-person="${esc(r.id)}"><div class="pname"><strong>${esc(r.name)}</strong></div>
       <fieldset class="pfield"><legend>Roles</legend>${HELD_ROLES.map((x) => `<label class="pcheck"><input type="checkbox" name="held" value="${x}"${cur.held.includes(x) ? " checked" : ""}> ${HELD_ROLE_LABEL[x]}</label>`).join("")}</fieldset>
       <fieldset class="pfield pkids"${cur.held.includes("parent") ? "" : " hidden"}><legend>Parent of</legend><input class="field" id="kidQ" type="search" placeholder="Search pupils" autocomplete="off" aria-label="Search pupils"><div class="pkidlist">${pupils.map((p) => `<label class="pcheck" data-n="${esc(p.name.toLowerCase())}"><input type="checkbox" name="kid" value="${esc(p.id)}"${cur.children.includes(p.id) ? " checked" : ""}> ${esc(p.name)}</label>`).join("")}</div></fieldset>

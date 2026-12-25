@@ -1,4 +1,4 @@
-import { fitMobileMenu } from './shared-navigation.js';
+import { presentMenu } from './shared-navigation.js';
 import { headerNavigation, type HeaderDestination } from "./headerNav";
 import { esc, fmtDate } from "./format";
 import logoDark from "./logo-dark.svg";
@@ -145,7 +145,7 @@ function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): st
   let body: string;
   if (o.view === "switch") {
     body = `<div class="hd-switch-head" role="group" aria-label="Account switcher controls"><button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">Back</span></button><button type="button" role="menuitem" class="hd-switch-close" data-act="menuclose" aria-label="Close account switcher" title="Close account switcher">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div>
-      ${guestRoles}${oneSwitcher && o.accounts?.length ? '<div class="hd-switch-label" data-menu-keep-with-next>Teachers</div>' : ""}
+      ${guestRoles}${oneSwitcher && o.accounts?.length ? '<div class="hd-switch-label">Teachers</div>' : ""}
       ${(o.accounts ?? []).map((a) => `<button type="button" role="menuitem" class="hd-item hd-row${a.email === s.email ? " cur" : ""}" data-act="switchto" data-email="${esc(a.email)}"${a.email === s.email ? ' aria-current="true"' : ""}><span class="hd-ic">${person}</span><span class="hd-lbl">${esc(a.name)}<small>${esc(a.label ?? roleLabel(a.role))}</small></span>${a.email === s.email ? `<span class="hd-chev hd-tick">${svg('<path d="M5 12l5 5 9-10"/>')}</span>` : ""}</button>`).join("")}`;
   } else if (o.view === "profile" && o.guest && o.admissionsExample && s.role === "admissions") {
     body = `<button type="button" role="menuitem" class="hd-item hd-row hd-back" data-act="menuback"><span class="hd-ic">${back}</span><span class="hd-lbl">Back</span></button><div class="hd-who"><strong>Profile</strong><small>Role: Admissions</small></div>`;
@@ -163,7 +163,7 @@ function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): st
   return `<div class="hd-scrim" data-act="menuclose"></div><div class="hd-menu" role="menu" data-view="${o.view}"${oneSwitcher ? ' data-switcher-menu aria-label="Portal view menu"' : ""}>${body}</div>`;
 }
 
-/** Keyboard: when the account menu opens (or changes page), focus its first row. When it closes, focus goes back to the avatar. */
+/** Keyboard: when the account menu opens (or changes view), focus its first row. When it closes, focus goes back to the avatar. */
 export function installMenuFocus(): void {
   let last: string | null = null;
   let fitted: HTMLElement | null = null;
@@ -173,7 +173,7 @@ export function installMenuFocus(): void {
     const account = menu?.classList.contains('hd-notes') ? null : menu;
     if (account !== fitted) {
       unfit?.(); fitted = account;
-      unfit = account ? fitMobileMenu(account,account,'.hd-switch-head,.hd-back') : undefined;
+      unfit = account ? presentMenu(account) : undefined;
     }
     const key = menu ? (menu.dataset.view ?? "main") : null;
     const lost = document.activeElement === document.body || !document.activeElement;

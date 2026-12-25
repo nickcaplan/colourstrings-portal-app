@@ -26,7 +26,7 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
    const cleanShot=async(name,wait)=>{
     if(wait) await wait.waitFor();
     await page.evaluate(()=>document.fonts.ready);
-    await page.screenshot({path:`${out}/${name}--${layout}-${colorScheme}.png`});
+    await page.screenshot({fullPage:['teacher-contact','office-people'].includes(name),path:`${out}/${name}--${layout}-${colorScheme}.png`});
     console.log(layout,colorScheme,name);
    };
    const goRole=async(name)=>{await goto('/explore/');await page.getByRole('link',{name,exact:true}).click();await page.locator('.hd-avatar').waitFor();};

@@ -1,6 +1,6 @@
 import type { TeacherContactRole } from './teacherContactsRoute';
 import { stagingDirectEntry } from "./stagingDirectEntry";
-import { stagingFiction, stagingDays, stagingMessageHistory, stagingTeacherRecord } from "./stagingFiction";
+import { stagingFiction, stagingDays, stagingMessageHistory, stagingFormerTeachers, stagingTeacherRecord } from "./stagingFiction";
 import { SAMPLE_PARENT_INVOICES, GUEST_NOT_YET_DUE, type ParentInvoice } from "./parentInvoices";
 // MOCK DATA ONLY (screens say nothing about this, so keep this note). Placeholder people, saved in this browser's localStorage. No real pupil data belongs here.
 // Replaced by a Supabase-backed RegisterStore once a project exists (decision pending).
@@ -270,7 +270,8 @@ export class MockStore implements RegisterStore {
   /** Office view: every staff member with their roles and Head of Department title. */
   async staffRoles(): Promise<StaffRoleRow[]> {
     this.need("office");
-    const people = [...DEMO_ACCOUNTS, ...this.s.accounts, ...this.localTeacherIdentities()].filter((a) => a.session.role !== "parent");
+    const formerStaff = this.officeTeacherRecordsAllowed() ? stagingFormerTeachers.map(t => ({ session: {userId:t.id,role:'teacher' as const,name:t.name} })) : [];
+    const people = [...DEMO_ACCOUNTS, ...this.s.accounts, ...this.localTeacherIdentities(), ...formerStaff].filter((a) => a.session.role !== "parent");
     const seen = new Set<string>();
     return people.filter((a) => (seen.has(a.session.userId) ? false : (seen.add(a.session.userId), true)))
       .map((a) => { const r = this.rolesOf(a.session.userId, a.session.role); return { id: a.session.userId, name: a.session.name, localDepartment: this.s.teachers.find(t => t.id === a.session.userId)?.localDepartment, held: [...r.held], hod: r.hod, children: [...(this.famOf(a.session.userId) ?? [])] }; });
@@ -882,30 +883,44 @@ export class MockStore implements RegisterStore {
     items.push({ id: crypto.randomUUID(), sender, recipient, contactSender: details.contactSender, subject: s.slice(0, 120), messages: [this.colleagueMessage(sender, body, details.textHtml)] });
     try { this.save(true); } catch (error) { items.pop(); throw error; }
   }
-  /** Staging directory: deliberately never reads sign-in emails, phones, pupil records or lessons. */
-  teacherContacts() {
+  private officeTeacherRecordsAllowed() {
+    if (!stagingDirectEntry() || !CLEAN || !this.guestLocalMessages || !this.localPeople || this.kind !== 'staff') return false;
+    const actor = this.session();
+    return actor?.role === 'office' && !!actor.held?.some(role => role === 'office' || role === 'director');
+  }
+  /** Staging directory: deliberately never exposes sign-in emails or staff record fields. */
+  teacherContacts(includeInactive = false) {
     if (!CLEAN || !this.guestLocalMessages || !this.localPeople) return [];
-    return this.s.teachers.filter(t => this.teacherIdentity(t.id)).map(t => ({
-      id: t.id, name: t.name,
+    const former = includeInactive && this.officeTeacherRecordsAllowed() ? stagingFormerTeachers.map(t => ({id:t.id,name:t.name,subjects:t.subjects,active:false,email:''})) : [];
+    const current = this.s.teachers.filter(t => this.teacherIdentity(t.id)).map(t => ({
+      id: t.id, name: t.name, active: true,
       subjects: t.localDepartment?.split('/').map(subject => subject === 'Bass' ? 'Double bass' : subject)
         ?? stagingTeacherRecord(t.id)?.subjects ?? [],
       email: t.localDepartment ? '' : `${t.id}@example.test`,
-    })).sort((a, b) => a.name.localeCompare(b.name));
+    }));
+    return [...current,...former].sort((a,b)=>a.name.localeCompare(b.name));
   }
   /** Fictional Office record. The contact URL alone does not select an Office session. */
   teacherOfficeRecord(teacherId: string) {
-    if (!stagingDirectEntry() || !CLEAN || !this.guestLocalMessages || !this.localPeople || this.kind !== 'staff') return null;
-    const actor = this.session();
-    if (actor?.role !== 'office' || !actor.held?.some(r => r === 'office' || r === 'director')) return null;
-    const teacher = this.s.teachers.find(t => t.id === teacherId);
-    if (!teacher || !this.teacherIdentity(teacherId)) return null;
+    if (!this.officeTeacherRecordsAllowed()) return null;
+    const currentTeacher = this.s.teachers.find(t => t.id === teacherId);
+    const formerTeacher = stagingFormerTeachers.find(t => t.id === teacherId);
+    if (!formerTeacher && (!currentTeacher || !this.teacherIdentity(teacherId))) return null;
     const fixture = stagingTeacherRecord(teacherId);
+    const active = !formerTeacher;
+    const current = !active ? [] : [
+      ...this.lesDates(teacherId).filter(date => date >= config.demoDate)
+        .flatMap(date => this.mySlots(teacherId, date)).flatMap(slot => slot.pupilId ? [slot.pupilId] : []),
+      ...(this.s.localPupils ?? []).filter(pupil => pupil.teacherId === teacherId).map(pupil => pupil.id),
+    ];
     const roles = this.rolesOf(teacherId, 'teacher');
     return {
-      started: fixture?.started, dbs: fixture ? { checked: fixture.dbsChecked } : null,
-      room: teacher.room,
+      started: fixture?.started, active, dob: fixture?.dob ?? null, address: fixture?.address,
+      mobile: fixture?.mobile, emergency: fixture?.emergency, car: fixture?.car,
+      dbs: fixture?.dbsChecked ? { status: 'Recorded', checked: fixture.dbsChecked } : { status: 'Not recorded', checked: null },
+      room: (currentTeacher ?? formerTeacher)?.room,
       roles: roles.held.map(role => HELD_ROLE_LABEL[role]),
-      pupils: this.pupilsOf(teacherId).map(id => this.pupilFullName(id)).sort((a, b) => a.localeCompare(b)),
+      pupils: [...new Set(current)].map(id => this.pupilFullName(id)).sort((a, b) => a.localeCompare(b)),
     };
   }
   private contactSender(role: TeacherContactRole): { id: string; name: string } | null {

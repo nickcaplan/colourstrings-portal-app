@@ -294,7 +294,7 @@ PAGES["getting-started.html"] = dict(
 {shot("explore-colourstrings.png", "Explore Colourstrings with Teacher, Office, Finance, Parent and Admissions choices and the User guide link below them")}
 <h2>Find a section</h2>
 {steps([
-  "After choosing a role, choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page. If arrows appear at the bottom, use them to see the other sections.",
+  "After choosing a role, choose the <strong>Menu</strong> button (three lines) at the top left, before the school logo. The menu lists sections available to your role and marks your current page. On a short screen, scroll the page to see the rest of the menu.",
   "Choose a section. The list closes and the page opens at full width.",
   "To close the list without changing sections, choose <strong>X</strong>, press <kbd>Escape</kbd> or use Back.",
 ])}
@@ -304,8 +304,8 @@ PAGES["getting-started.html"] = dict(
 <p>Open <strong>Teachers</strong> from the Menu in the Teacher, Parent, Finance or Admissions view. In the Office view, choose <strong>People</strong>, then a teacher’s name. From there, choose <strong>Teachers</strong> to open the full directory.</p>
 <p>Use <strong>Instrument or class</strong> to filter the directory. Choose <strong>All teachers</strong> to clear the filter.</p>
 {shot("teacher-directory.png", "Teachers directory filtered to Piano")}
-<p>Choose a teacher to see their teaching areas and email. In the Office view, their staff record shows their start date, usual room, roles and DBS check, followed by their assigned pupils.</p>
-{shot("teacher-contact.png", "Office view of a teacher contact with email, the staff record and assigned pupils")}
+<p>Choose a teacher to see their teaching areas and email. In the Office view, their staff record shows their status, start date, usual room, roles, and DBS status and check date. It also shows their date of birth, address, mobile, emergency contact, parking details and current pupils, where recorded. Inactive staff stay in People but are not in the Teachers directory.</p>
+{shot("teacher-contact.png", "Office view of a teacher contact with email, staff status, personal and parking details, and current pupils")}
 <h3 id="message-a-teacher">Message a teacher</h3>
 <p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
 {shot("teacher-contact-message.png", "The teacher message form showing the selected teacher, subject, message and Save message button")}
@@ -314,7 +314,7 @@ PAGES["getting-started.html"] = dict(
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
 <h2>Switch view and get help</h2>
-<p>Choose <strong>Switch view</strong> to change roles.</p>
+<p>Choose <strong>Switch view</strong> to change roles. All choices are on one page; on a short screen, scroll the page to see the rest.</p>
 {shot("account-menu.png", "The Teacher Switch view panel showing Take a tour and User guide")}
 <ul>
   <li><strong>Switch view</strong>: choose Teacher, Office, Finance, Parent or Admissions. In the Teacher view, you can also choose another teacher.</li>
@@ -483,10 +483,10 @@ PAGES["office-people.html"] = dict(
   "Choose <strong>People</strong> in the office menu.",
   "Each row shows the person's roles as pills &mdash; one person can hold several at once, like a teacher who is also a parent.",
   "Where <strong>Edit roles</strong> is available, use it to change what someone can do.",
-  'In Staging, choose a teacher’s name to see their work email or <a href="getting-started.html#message-a-teacher">message them</a>.',
+  'In Staging, choose a teacher’s name to see their staff record. Inactive teachers are marked <strong>Inactive</strong>. They stay in People, but cannot receive a <a href="getting-started.html#message-a-teacher">new message</a>.',
   "In the pupil list, choose a pupil’s name to open their page. Use Back to return to People.",
 ])}
-{shot("office-people.png", "Office People with role labels and the Add pupil and Add teacher buttons")}
+{shot("office-people.png", "Office People with role and inactive staff labels and the Add pupil and Add teacher buttons")}
 <h2 id="add-pupil-or-teacher">Add a pupil or teacher in Explore</h2>
 <p>From <strong>People</strong>, choose <strong>Add pupil</strong> or <strong>Add teacher</strong>. Fill in the form and choose <strong>Save pupil</strong> or <strong>Save teacher</strong>. The new entry stays in this browser and does not create a school record or invite anyone. Use <strong>Cancel</strong> if you only want to look at the form.</p>
 """)

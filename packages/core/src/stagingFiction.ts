@@ -15,9 +15,37 @@ const stagingTeachingRoster = [
   { id: 't-elm', name: 'Cleo Fernwick', room: 'Studio Maple', subjects: ["Violin", "Viola"], started: '2020-09-12', dbsChecked: '2026-08-19' },
   ...(extendedRoster ? extraTeachers : []),
 ];
+// Archived staff are not account, timetable or assignment fixtures.
+export const stagingFormerTeachers = extendedRoster ? [
+  { id: 't-ash', name: 'Mira Alderwick', room: '', subjects: ['Guitar'], started: '2018-09-15', dbsChecked: '2022-08-24' },
+] : [];
 // Keep record fields out of the ordinary browser-local teacher list. All values here are invented.
 export const stagingTeachers = stagingTeachingRoster.map(({ id, name, room }) => ({ id, name, room }));
-export const stagingTeacherRecord = (id: string) => stagingTeachingRoster.find(t => t.id === id);
+type OfficeDetails = {
+  address?: { lines: string[]; town: string; county?: string; postcode: string };
+  mobile?: string;
+  emergency?: { name: string; relationship: string; phone: string };
+  car?: { registration: string; make: string; model: string; colour: string };
+};
+const officeDetails: Readonly<Partial<Record<string, OfficeDetails>>> = {
+  't-maple': {
+    address: { lines: ['14 Silver Birch Walk'], town: 'Northmere', county: 'Westmere', postcode: 'ZZ1 1ZZ' },
+    mobile: '07700 900104',
+    emergency: { name: 'Rowan Wrenford', relationship: 'Sibling', phone: '07700 900105' },
+    car: { registration: 'ZZ00 ZAA', make: 'Toyota', model: 'Yaris', colour: 'Blue' },
+  },
+  't-oak': {
+    address: { lines: ['Flat 2', '8 Larkspur Lane'], town: 'Eastmere', postcode: 'ZZ2 2ZZ' },
+    mobile: '07700 900106',
+    emergency: { name: 'Amara Bellmere', relationship: 'Partner', phone: '07700 900107' },
+  },
+};
+export function stagingTeacherRecord(id: string) {
+  const current = stagingTeachingRoster.find(t => t.id === id);
+  const teacher = current ?? stagingFormerTeachers.find(t => t.id === id);
+  if (!teacher) return null;
+  return { ...teacher, ...officeDetails[id], active: !!current, dob: null as string | null };
+}
 export const stagingPupils = ['Milo Alderby', 'Tess Brookmere', 'Orin Dalefer'];
 export const stagingLessonDate = '2026-12-12';
 export const stagingDays = ['2026-11-14','2026-11-21','2026-12-05',stagingLessonDate,'2026-12-19','2027-01-16','2027-01-30'];

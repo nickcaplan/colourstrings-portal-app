@@ -1,4 +1,4 @@
-// The phone menus expose every destination without scrolling, even at 200% text.
+// Menus keep every destination on one page, without an internal scroll box.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -7,7 +7,6 @@ const origin = 'https://colourstrings-portal-staging.pages.dev';
 const root = path.resolve(process.env.PORTAL_CANDIDATE || 'deploy');
 const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};
 const shots = process.env.MENU_FIT_SHOTS;
-const next = 'Next menu page', previous = 'Previous menu page';
 function attach(context) {
   return context.route('**/*',route => {
     const req = route.request(), url = new URL(req.url());
@@ -24,7 +23,8 @@ async function geometry(menu, name) {
   const issues = await menu.evaluate(panel => {
     const problems = [], box = panel.getBoundingClientRect();
     const viewport = window.visualViewport;
-    if (box.top < -1 || box.bottom > (viewport?.height ?? innerHeight)+1 || box.left < -1 || box.right > innerWidth+1) problems.push({panel:box.toJSON()});
+    const pageMode = panel.classList.contains('menu-document');
+    if ((!pageMode && (box.top < -1 || box.bottom > (viewport?.height ?? innerHeight)+1)) || box.left < -1 || box.right > innerWidth+1) problems.push({panel:box.toJSON()});
     for (const node of [panel,...panel.querySelectorAll('nav,ul')]) {
       if (node.scrollHeight > node.clientHeight+1 || node.scrollWidth > node.clientWidth+1 || node.scrollTop > 0) problems.push({tag:node.tagName,scroll:[node.scrollWidth,node.scrollHeight],client:[node.clientWidth,node.clientHeight]});
     }
@@ -54,50 +54,36 @@ async function swipe(page,menu) {
   }
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   await cdp.detach();
-  assert.equal(await page.evaluate(()=>scrollY),initial,'touching a menu did not move the page behind it');
+  assert(await page.evaluate(()=>scrollY)>initial,'swiping moved the menu document');
+  assert.equal(await menu.evaluate(el=>el.scrollTop),0,'the menu has no internal scroll position');
 }
-async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
+async function inspect(page,menu,selector,name,expectDocument=false,shot=false) {
   await menu.waitFor();
-  const labels = loc => loc.evaluateAll(items => items.filter(item=>getComputedStyle(item).display!=='none'||item.hasAttribute('data-menu-other-page')).map(item => `${item.getAttribute('href') ?? item.getAttribute('data-act')} ${item.textContent.trim()}`));
-  const all = await labels(menu.locator(selector));
-  const observed = [];
-  const forward = menu.getByRole('button',{name:next});
-  const back = menu.getByRole('button',{name:previous});
-  assert(all.length > 0,name);
-  if (expectPaging) assert(await forward.isVisible(),`${name} needs pages`);
-  const close = menu.getByRole('menuitem',{name:'Close account switcher'});
-  const closeBounds = name.includes('-switch-') ? await close.boundingBox() : null;
+  await geometry(menu,name);
+  assert.equal(await menu.locator('[data-menu-other-page],.menu-fit-pager').count(),0,`${name}: no paging`);
+  const items = menu.locator(selector);
+  const visible = items.locator('visible=true');
+  assert(await visible.count() > 0,name);
+  if (!name.includes('-account-')) assert.equal(await visible.count(),await items.count(),`${name}: every destination is shown`);
+  const documentMode = await menu.evaluate(el=>el.classList.contains('menu-document'));
+  if (expectDocument) assert(documentMode,`${name}: tall menus use the document`);
   if (name.includes('-switch-')) {
-    assert(closeBounds && closeBounds.width >= 44 && closeBounds.height >= 44,name);
+    const close = menu.getByRole('menuitem',{name:'Close account switcher'});
+    const box = await close.boundingBox();
+    assert(box && box.width >= 44 && box.height >= 44,name);
     assert.equal(await close.textContent(),'');
     assert.equal(await close.locator('svg[aria-hidden=true]').count(),1);
   }
-  let pagerBounds = null, pages = 0;
-  for (;;) {
+  if (shot && shots) await page.screenshot({path:path.join(shots,`${name}-top.png`)});
+  if (documentMode) {
+    const last = visible.last();
+    await swipe(page,menu);
+    await last.scrollIntoViewIfNeeded();
+    const box = await last.boundingBox();
+    assert(box.y >= 0 && box.y + box.height <= page.viewportSize().height+1,`${name}: last item is reachable`);
     await geometry(menu,name);
-    if (closeBounds) assert.deepEqual(await close.boundingBox(),closeBounds,`${name} keeps X in place`);
-    if (await forward.isVisible()) {
-      const position = await forward.boundingBox();
-      if (pagerBounds) assert.deepEqual(position,pagerBounds,`${name} keeps paging controls in place`);
-      pagerBounds = position;
-    }
-    const destinations = await labels(menu.locator(`${selector}:visible`));
-    assert(destinations.length > 0,`${name} page ${pages+1} must have a destination`);
-    observed.push(...destinations);
-    pages++;
-    if (shot && shots && pages === 1) await page.waitForTimeout(300);
-    if (shot && shots) await page.screenshot({path:path.join(shots,`${name}-${pages}.png`)});
-    if (pages === 1 && expectPaging) { await swipe(page,menu); await geometry(menu,name); }
-    if (!await forward.isVisible() || (await forward.getAttribute('aria-disabled'))==='true') break;
-    assert(pages<all.length,name);
-    await forward.focus(); await forward.press('Enter');
-    assert(await menu.evaluate((el,sel)=>el.contains(document.activeElement)&&document.activeElement.matches(sel),selector),`${name} hands focus to the new page`);
-  }
-  assert.deepEqual(observed,all,`${name} preserves each destination and order`);
-  if (pages > 1) {
-    await back.focus(); await back.press('Enter'); await geometry(menu,name);
-    assert.equal(await menu.getByRole('status').textContent(),`${pages-1} of ${pages}`);
-    for (let remaining=pages-2;remaining>0;remaining--) await back.press('Enter');
+    if (shot && shots) await page.screenshot({path:path.join(shots,`${name}-end.png`)});
+    await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
   }
 }
 (async()=>{
@@ -122,7 +108,7 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
           const toggle = p.getByRole('button',{name:'Menu',exact:true});
           const menu = p.getByRole('dialog',{name:'Menu',exact:true});
           await toggle.tap();
-          await inspect(p,menu,'nav a',`${role}-menu-${tag}`,role==='Finance'&&[320,932].includes(w)&&scale===200,[320,932].includes(w)&&scale===200&&theme==='dark'&&['Finance','Guide'].includes(role));
+          await inspect(p,menu,'nav a',`${role}-menu-${tag}`,role==='Finance'&&w===320&&scale===200,[320,932].includes(w)&&scale===200&&theme==='dark'&&['Finance','Guide'].includes(role));
           await p.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
           await p.waitForFunction(el=>document.activeElement===el,await toggle.elementHandle());
           if (role==='Guide') continue;
@@ -130,23 +116,27 @@ async function inspect(page,menu,selector,name,expectPaging=false,shot=false) {
           const account = p.locator('.hd-menu[role="menu"]');
           await inspect(p,account,'.hd-item',`${role}-account-${tag}`);
           await account.getByRole('menuitem',{name:'Switch view',exact:true}).tap();
-          if (h===235) assert.equal(await account.locator('[data-menu-heading-folded]').count(),1,'fold the redundant heading when it cannot fit with its first destination');
-          await inspect(p,account,'.hd-item:not(.hd-back)',`${role}-switch-${tag}`,['Teacher','Office'].includes(role),role==='Teacher'&&[320,568].includes(w)&&scale===200&&theme==='dark');
+          await inspect(p,account,'.hd-item:not(.hd-back)',`${role}-switch-${tag}`,h<=568&&['Teacher','Office'].includes(role),role==='Teacher'&&[320,568].includes(w)&&scale===200&&theme==='dark');
           await account.getByRole('menuitem',{name:'Back',exact:true}).tap();
           const switchView = account.getByRole('menuitem',{name:'Switch view',exact:true});
           await switchView.waitFor();
           assert(await switchView.evaluate(el => document.activeElement===el),'Back steps up to the open account menu');
           await switchView.tap();
-          const forward = account.getByRole('button',{name:next});
-          if (await forward.isVisible()) await forward.tap();
           await account.getByRole('menuitem',{name:'Close account switcher'}).tap();
           await account.waitFor({state:'hidden'});
           const avatar = p.locator('.hd-avatar');
           await p.waitForFunction(el => document.activeElement===el,await avatar.elementHandle());
           await avatar.tap(); await switchView.tap();
-          if (await forward.isVisible()) await forward.tap();
           await p.keyboard.press('Escape'); await account.waitFor({state:'hidden'});
           await p.waitForFunction(el => document.activeElement===el,await avatar.elementHandle());
+          if (role === 'Teacher' && w === 320 && scale === 200) {
+            const before = await p.evaluate(()=>{scrollTo(0,140);return scrollY;});
+            assert(before>0,'fixture page can scroll');
+            await avatar.evaluate(el=>el.click()); await switchView.evaluate(el=>el.click());
+            await account.locator('.hd-item:visible').last().scrollIntoViewIfNeeded();
+            await p.keyboard.press('Escape'); await account.waitFor({state:'hidden'});
+            assert.equal(await p.evaluate(()=>scrollY),before,'closing a scrolled switcher restores the original page position');
+          }
         }
         console.log(`PASS ${w}×${h}/${scale}%/${theme}: Portal role navigation, Guide, account menus and all switcher items`);
       } finally { await ctx.close(); }

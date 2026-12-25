@@ -1,4 +1,5 @@
 import { icon } from "./icons";
+import { presentMenu } from "./shared-navigation.js";
 import logoDark from "./logo-dark.svg";
 
 /** Keep the desktop tabs and offer their same, flat section list on smaller screens. */
@@ -37,11 +38,16 @@ export function installNav(): void {
     head.classList.toggle("has-section-nav-many", right.querySelectorAll("button").length >= 5);
   };
   placeTrigger();
-  new MutationObserver(placeTrigger).observe(document.documentElement, { childList: true, subtree: true });
+  let releaseMenu: (() => void) | undefined;
   const openPanel = () => document.querySelector<HTMLDialogElement>(".section-panel[open]");
+  new MutationObserver(() => {
+    if (releaseMenu && !openPanel()) { releaseMenu(); releaseMenu = undefined; }
+    placeTrigger();
+  }).observe(document.documentElement, { childList: true, subtree: true });
   const close = (panel: HTMLDialogElement, restore: boolean) => {
     const trigger = document.querySelector<HTMLElement>(".section-trigger");
     panel.close();
+    releaseMenu?.(); releaseMenu = undefined;
     trigger?.setAttribute("aria-expanded", "false");
     if (restore) trigger?.focus({ preventScroll: true });
   };
@@ -55,6 +61,7 @@ export function installNav(): void {
       const panel = document.querySelector<HTMLDialogElement>(".section-panel");
       if (!panel || typeof panel.showModal !== "function" || panel.open) return;
       panel.showModal(); trigger.setAttribute("aria-expanded", "true");
+      releaseMenu = presentMenu(panel);
       (panel.querySelector<HTMLElement>("[aria-current=page]") ?? panel.querySelector<HTMLElement>("[data-section-choice]") ?? panel.querySelector<HTMLElement>("[data-nav=close]"))?.focus();
       return;
     }
