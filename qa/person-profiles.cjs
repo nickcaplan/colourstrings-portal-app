@@ -127,8 +127,9 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go('/explore/finance/');
         const row=p.locator('.pr-compact-row').filter({hasText:'EX-104'}).first();
         const disclosure=row.locator('summary');
-        await disclosure.waitFor(); if(await row.locator('details').getAttribute('open')===null) await disclosure.click();
-        const family=row.getByRole('link',{name:'Glenmere family',exact:true});
+        await row.waitFor();
+        if(await disclosure.isVisible() && await row.locator('details').getAttribute('open')===null) await disclosure.click();
+        const family=row.getByRole('link',{name:'Glenmere family',exact:true}).first();
         await family.click();
         const financeDialog=p.locator('#role-profile-panel[open]');
         await focused(financeDialog.getByRole('heading',{name:'Glenmere family account'}));

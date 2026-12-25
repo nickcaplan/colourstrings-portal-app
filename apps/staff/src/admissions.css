@@ -222,8 +222,8 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-card-link::after { content:''; position:absolute; inset:0; border-radius:inherit; }
 .ad-card-link:focus-visible { outline:none; }
 .ad-card-link:focus-visible::after { outline:2px solid var(--blue-ink); outline-offset:2px; }
-.ad-board .ad-card-summary h3 { display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem .65rem; }
-.ad-board .ad-card-summary h3 .ad-person-profile-link { position:relative; z-index:2; color:var(--ink); text-decoration:none; }
+.ad-board .ad-card-title { display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem .65rem; }
+.ad-board .ad-card-summary h3 .ad-person-profile-link { position:relative; z-index:2; color:var(--ink); text-decoration:underline; text-underline-offset:.15em; }
 .ad-board .ad-card-summary h3 .ad-person-profile-link:hover { color:var(--blue-ink); text-decoration:underline; }
 .ad-card-application-link { font-size:.72em; color:var(--blue-ink); text-decoration:underline; text-underline-offset:.13em; }
 .ad-board .ad-card .ad-move { position:relative; z-index:1; display:flex; background:transparent; border-color:transparent; color:var(--blue-ink); padding-inline:.55rem; margin-left:auto; }
@@ -240,6 +240,8 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-board .ad-card-summary { display:grid; justify-items:start; gap:.15rem; min-width:0; }
   .ad-board .ad-card-summary [data-repeats-lane] { display:none; }
   .ad-board .ad-card-summary h3, .ad-board .ad-card-summary p { margin:0; }
+  .ad-application-label { display:none; }
+  .ad-board .ad-card-title { column-gap:.45rem; max-width:100%; }
   .ad-board .ad-card-summary h3 { max-width:100%; line-height:1.2; overflow-wrap:anywhere; }
   .ad-board .ad-card-summary .ad-stage { padding:.1em .4em; max-width:100%; overflow-wrap:anywhere; }
   .ad-board .ad-card-meta { display:flex; flex-wrap:wrap; column-gap:.7em; row-gap:.12em; min-width:0; font-size:.875rem; line-height:1.25; }

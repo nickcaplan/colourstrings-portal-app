@@ -532,7 +532,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Save clears the exit guard');
    await page.reload();await heading('Merrinella Cinderfern').waitFor();
    const linked=name=>page.getByRole('link',{name,exact:true});
-   await linked('Hollin Copperfern').click();await heading('Hollin Copperfern').waitFor();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Hollin Copperfern'}).getByRole('link',{name:'Open application',exact:true}).click();await heading('Hollin Copperfern').waitFor();
    await page.locator('.ad-stage').getByText('Waiting list',{exact:true}).waitFor();
    await linked('Merrinella Cinderfern').waitFor();
    assert.equal(await linked('Lumi Marshlark').count(),0,'No transitive family match');
@@ -633,7 +633,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    }
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
-   await page.getByRole('link',{name:/^Open application for Merrinella Cinderfern/}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Merrinella Cinderfern'}).getByRole('link',{name:'Open application',exact:true}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
    await page.getByRole('link',{name:'Back to applications'}).click();await choose('Closed');
    assert.equal(await page.locator('.ad-lane .ad-card').count(),1);await page.getByText('Enrolled',{exact:true}).waitFor();
    await page.reload();await heading('Admissions').waitFor();assert.equal(await page.getByText('Enrolled',{exact:true}).count(),1);
@@ -648,7 +648,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await audit.getByText('Rowan Valefern',{exact:true}).count(),8);
    assert.equal(await audit.getByText('Indra Amberwick',{exact:true}).count(),1);
    assert.equal(await audit.getByText('Actor not recorded',{exact:true}).count(),1);
-   await page.getByRole('link',{name:/^Open application for Merrinella Cinderfern/}).click();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Merrinella Cinderfern'}).getByRole('link',{name:'Open application',exact:true}).click();
    assert.equal(await audit.locator('time').count(),0,'Sibling email never enters this child’s log');
    await page.getByRole('link',{name:'Back to applications'}).click();
    await button('Move Merrinella').click();await page.getByRole('dialog').getByRole('button',{name:/Withdraw application/}).click();
