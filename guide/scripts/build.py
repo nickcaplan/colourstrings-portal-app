@@ -47,7 +47,7 @@ NAV = [
 
 KEYWORDS = {
     "index.html": "welcome start help guide",
-    "getting-started.html": "password sign in login logout account dark mode light tour",
+    "getting-started.html": "password sign in login logout account dark mode light tour search teachers students pupils by name",
     "people-pages.html": "pupil student teacher profile page dob birthday",
     "not-yet-live.html": "coming soon invoices payments tour email missing",
     "teacher-register.html": "attendance present late absent cancelled mark today",
@@ -310,8 +310,10 @@ PAGES["getting-started.html"] = dict(
 <p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
 {shot("teacher-contact-message.png", "The teacher message form showing the selected teacher, subject, message and Save message button")}
 <p>Saved messages appear under <strong>Messages</strong> on the teacher’s contact page. In the Parent view, use the existing Messages section for conversations linked to your child.</p>
-<h2>Search the Portal</h2>
+<h2 id="search-the-portal">Search the Portal</h2>
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
+<p>In the Teacher, Office or Parent view, type a teacher or pupil’s name to open their profile. In Teacher, you can search for colleagues and pupils on your register. In Parent, you can search for your children and their teachers. Choose <strong>Back</strong> on the profile to return to your search.</p>
+{shot("teacher-people-search.png", "Portal search in Teacher view, showing a teacher who matches a surname")}
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
 <h2>Switch view and get help</h2>
 <p>Choose <strong>Switch view</strong> to change roles. All choices are on one page; on a short screen, scroll the page to see the rest.</p>

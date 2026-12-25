@@ -155,6 +155,11 @@
     "parent/carer-profile": {
       "page": "parent-home.html",
       "text": "Open a family profile"
+    },
+    "teacher/people-search": {
+      "page": "getting-started.html",
+      "anchor": "search-the-portal",
+      "text": "type a teacher or pupil"
     }
   },
   "exceptions": {
@@ -283,7 +288,11 @@
     "parent-profile": {
       "feature": "parent/carer-profile",
       "surface": "bc26be6b637ae8a51e5a93ca0e24dcc420a10d4e34ed5c1cf1dc0f9866b28425"
+    },
+    "teacher-people-search": {
+      "feature": "teacher/people-search",
+      "surface": "270e486c96334d62820de6f2fb1ed286aa3e158df3e1a8c9102dacd212f053b6"
     }
   },
-  "appSource": "cb12938638d36ce9c4e338ef7373f56bffb8c5d965c1cf9ea0d2b73042cb7d90"
+  "appSource": "fe02d0fb055bf84dfce78fff321b4155ec335fddb22545a0d1dab5b495345367"
 }

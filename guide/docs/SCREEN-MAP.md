@@ -9,7 +9,7 @@ When a portal release changes one of these screens, update its guide page and re
 | --- | --- | --- |
 | Explore Colourstrings (`/explore/`, no sign-in; Teacher, Office, Finance, Parent and Admissions; separate User guide box with a book and forward arrow below the role choices) | getting-started.html | 21 Dec 2026 |
 | Account menu: Switch view, Take a tour, User guide; Admissions has a role-only Profile; long menus use the page, without paging | getting-started.html | 25 Dec 2026, Staging candidate |
-| Portal and Guide search: suggested pages, icon-only X dismisses without navigation | getting-started.html | 23 Dec 2026 |
+| Portal and Guide search: suggested pages, icon-only X dismisses without navigation; Portal teacher and pupil profiles open by name and Back restores the query | getting-started.html#search-the-portal | 25 Dec 2026 |
 | Shared Menu: current section, X and theme controls; long menus use the page, without paging | getting-started.html | 25 Dec 2026, Staging candidate |
 | Teachers directory with instrument/class filter, contact and new message in all five Staging roles, plus Office-only staff status, personal and parking details and current pupils (`/explore/staff/teacher-contacts/`) | getting-started.html | 25 Dec 2026, Staging candidate |
 | Notifications bell | getting-started.html | 11 Dec 2026 |
