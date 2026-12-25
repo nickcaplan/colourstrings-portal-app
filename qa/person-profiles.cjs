@@ -6,6 +6,7 @@ const origin = 'https://colourstrings-portal-staging.pages.dev';
 const root = path.resolve('deploy');
 const hosted = process.argv.includes('--hosted');
 const shots = process.env.PERSON_PROFILE_SHOTS;
+const rewrites = hosted ? [] : fs.readFileSync(path.join(root,'_redirects'),'utf8').split(/\r?\n/).map(l=>l.trim().split(/\s+/)).filter(([from,to,status])=>from.startsWith('/explore/') && to?.startsWith('/explore/') && status==='200');
 const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg'};
 
 (async () => {
@@ -22,8 +23,10 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           const pathname = url.pathname.endsWith('/') ? url.pathname+'index.html' : url.pathname;
           let file = path.resolve(root,'.'+pathname);
           if (!file.startsWith(root+path.sep)) return route.fulfill({status:404});
-          const app = url.pathname.match(/^\/explore\/(staff|parents)\//)?.[1];
-          if (!fs.existsSync(file) && app && !path.extname(pathname)) file = path.join(root,'explore',app,'index.html');
+          if (!fs.existsSync(file)) {
+            const rule = rewrites.find(([from]) => from.endsWith('*') ? url.pathname.startsWith(from.slice(0,-1)) : url.pathname===from);
+            if (rule) file = path.resolve(root,'.'+(rule[1].endsWith('/') ? rule[1]+'index.html' : rule[1]));
+          }
           if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return route.fulfill({status:404});
           return route.fulfill({path:file,contentType:mime[path.extname(file)] || 'application/octet-stream'});
         });
@@ -91,6 +94,11 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go('/explore/parents/pupils/not-a-child');
         await heading('Profile unavailable').waitFor(); await back(); await parentLink.waitFor();
         assert.equal(new URL(p.url()).pathname,'/explore/parents/');
+        const directCarer = await parentLink.getAttribute('href');
+        await go(directCarer); await heading(parentName).waitFor();
+        const directPupil = await p.locator('.family-profile [data-act="pupilopen"]').first().getAttribute('href');
+        await go(directPupil); await heading(childName).waitFor();
+        await go('/explore/staff/carers/no-such-carer'); await heading('Profile unavailable').waitFor();
         assert.deepEqual(problems,[]);
         console.log(`PASS person profiles ${width}px ${theme} ${scale}%: exact names, history, focus, role boundaries and responsive columns`);
       } finally { await ctx.close(); }
