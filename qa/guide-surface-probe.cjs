@@ -87,11 +87,22 @@ async function probe(root,hosted=false){
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
           });
           if(id==='admissions/guide')inApp['/explore/admissions/guide/']=await page.locator('.ad-guide').first().evaluate(e=>e.outerHTML);
+          // Include link visuals in the signature so arrow/underline changes cannot
+          // leave a screenshot marked current just because the heading stayed put.
+          const links=await page.locator('a[href]:visible').evaluateAll(elements=>elements.filter(a=>a.textContent.trim()).map(a=>{
+            const style=getComputedStyle(a);
+            if(!a.matches('.person-link,.role-profile-link,.ad-person-profile-link,.ad-related-application,.ad-card-application-link')) return [a.textContent.trim(),style.textDecorationLine];
+            const icon=getComputedStyle(a,a.matches('.ad-card-application-link')?'::before':'::after');
+            const r=a.getBoundingClientRect();
+            return [a.textContent.trim(),style.textDecorationLine,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),icon.clipPath];
+          }));
+          assert.ok(links.every(([,decoration])=>!decoration.includes('underline')),`${id} has an underlined link at ${width}px ${theme}`);
           const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,.teacher-contact-link,.explore-guide-link,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));
-          (rendered[id]??=[]).push([width,height,theme,state.map(([text,...rest])=>[stableText(text),...rest])]);
+          const signedLinks=links.filter(link=>link.length>2).map(([text,...rest])=>[stableText(text),...rest]);
+          (rendered[id]??=[]).push([width,height,theme,state.map(([text,...rest])=>[stableText(text),...rest]),...(signedLinks.length?[signedLinks]:[])]);
         }
         if (area==='teacher') {
           await page.goto(origin+entry.teacher);

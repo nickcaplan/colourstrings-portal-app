@@ -707,7 +707,7 @@ function signInView(): string {
       <button class="bigbtn" style="width:100%;margin:2px 0 0" type="submit">Sign in${office ? " to the office" : ""}</button>
     </form>
     ${signInError ? `<div class="alertrow" style="margin:12px 0 0">${esc(signInError)}</div>` : ""}
-    <div class="stay"><span class="reset" data-act="forgot">Forgot password?</span></div>
+    <div class="stay"><button type="button" class="reset" data-act="forgot">Forgot password?</button></div>
   </div></div></div></div>`;
 }
 
@@ -809,7 +809,7 @@ function filterBar(o: Overview): string {
   return `<div class="filters"><div class="seg">${(["all", "incomplete", "complete"] as const).map((k) => `<button class="${fStatus === k ? "on" : ""}" data-act="fstatus" data-v="${k}">${k === "all" ? "All" : k === "incomplete" ? "Incomplete" : "Complete"}</button>`).join("")}</div>
     <div class="frow"><div><label>Teacher <select id="fTeacher">${opt("", "All teachers", fTeacher)}${o.teachers.map((t) => opt(t.id, t.name, fTeacher)).join("")}</select></label>${teacherSelectorProfile(o.teachers.find(t => t.id === fTeacher),"Profile")}</div>
     <label>Department <select id="fDept">${opt("", "All departments", fDept)}${o.departments.map((d) => opt(d.name, `${d.name} (head: ${d.head})${d.lessons ? "" : ""}`, fDept)).join("")}</select></label></div>
-    <div class="fnote">Showing ${o.rows.length} of ${o.totalTeachers} teachers${active ? ` &middot; <span class="reset" data-act="fclear">clear filters</span>` : ""}${fDept ? ` &middot; counts are for ${esc(fDept)} lessons only` : ""}</div></div>`;
+    <div class="fnote">Showing ${o.rows.length} of ${o.totalTeachers} teachers${active ? ` &middot; <button type="button" class="reset" data-act="fclear">clear filters</button>` : ""}${fDept ? ` &middot; counts are for ${esc(fDept)} lessons only` : ""}</div></div>`;
 }
 
 function roomsCard(): string {

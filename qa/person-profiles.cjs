@@ -38,6 +38,14 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const back = () => p.getByRole('button',{name:'Back',exact:true}).click();
         const focused = async locator => p.waitForFunction(el=>el===document.activeElement,await locator.elementHandle());
         const fit = async () => assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'No sideways scrolling');
+        const arrowLink = async (locator,pseudo='::after') => {
+          await locator.waitFor();
+          await locator.hover();
+          const [rest,icon,width]=await locator.evaluate((el,pseudo)=>[getComputedStyle(el).textDecorationLine,getComputedStyle(el,pseudo).clipPath,parseFloat(getComputedStyle(el,pseudo).width)],pseudo);
+          assert.equal(rest,'none');
+          assert.match(icon,/^polygon\(/);
+          assert.ok(width>=8,`Arrow cue is missing or too small: ${width}`);
+        };
         const shot = async name => { if (shots) { fs.mkdirSync(shots,{recursive:true}); await p.screenshot({path:path.join(shots,`${name}-${width}-${theme}-${scale}.png`)}); } };
         const openSearch = async () => {
           await p.getByRole('button',{name:'Search',exact:true}).click();
@@ -85,10 +93,22 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           assert.equal(await p.evaluate(()=>scrollY),restoreY);
           await unfinished.getByRole('button',{name:'Open registers'}).waitFor();
         }
+        const roomsTarget = await p.locator('#portal-menu nav').getByRole('link',{name:'Rooms',exact:true,includeHidden:true}).getAttribute('href');
+        await go(roomsTarget);
+        const roomLink=p.locator('.roomrow').getByRole('link',{name:'Nell Wrenford',exact:true});
+        const roomField=p.getByRole('textbox',{name:'Room for Nell Wrenford',exact:true});
+        await arrowLink(roomLink); await fit(); await shot('office-rooms-links');
+        assert.ok((await roomLink.boundingBox()).height>=44);
+        const beforeRoom=await roomField.inputValue();
+        await roomLink.press('Enter'); await focused(heading('Nell Wrenford'));
+        await back(); await focused(roomLink);
+        assert.equal(await roomField.inputValue(),beforeRoom);
+        await roomField.click(); await focused(roomField);
+        await p.getByRole('button',{name:'Save rooms',exact:true}).waitFor();
         await go('/explore/staff/registers');
         await p.locator('#fTeacher').selectOption('t-oak');
         const result = p.locator('.dash').getByRole('link',{name:'Idris Bellmere',exact:true});
-        await result.waitFor();
+        await arrowLink(result);
         await p.locator('#eTeacher').selectOption('t-maple');
         const selected = p.getByRole('link',{name:'Profile: Nell Wrenford',exact:true});
         await selected.waitFor(); await fit(); await shot('registers-with-links');
@@ -208,7 +228,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await row.waitFor();
         if(await disclosure.isVisible() && await row.locator('details').getAttribute('open')===null) await disclosure.click();
         const family=row.getByRole('link',{name:'Glenmere family',exact:true}).first();
-        await family.click();
+        await arrowLink(family); await family.click();
         const financeDialog=p.locator('#role-profile-panel[open]');
         await focused(financeDialog.getByRole('heading',{name:'Glenmere family account'}));
         const lyra=financeDialog.getByRole('link',{name:'Lyra',exact:true});
@@ -260,6 +280,9 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go('/explore/admissions/');
         const card=p.locator('[data-card=ADM-101]');
         const applicant=card.getByRole('link',{name:'Merrin Marshlark',exact:true});
+        await arrowLink(applicant);
+        await arrowLink(card.locator('[data-open]'),'::before');
+        await shot('admissions-board-links');
         await applicant.click();
         const admissionDialog=p.locator('#ad-person-profile[open]');
         await focused(admissionDialog.getByRole('heading',{name:'Merrin Marshlark',exact:true}));

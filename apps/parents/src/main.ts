@@ -249,7 +249,7 @@ function signIn(): string {
       <div class="pwrow"><input class="field" name="password" type="password" autocomplete="current-password" placeholder="Password"><button type="button" class="pwtoggle" data-act="togglepw" aria-label="Show password" aria-pressed="false">Show</button></div>
       <button class="bigbtn" style="width:100%;margin:2px 0 0" type="submit">Sign in</button></form>
     ${signInError ? `<div class="alertrow" style="margin:12px 0 0">${esc(signInError)}</div>` : ""}
-    <div class="stay"><span class="reset" data-act="forgot">Forgot password?</span></div>
+    <div class="stay"><button type="button" class="reset" data-act="forgot">Forgot password?</button></div>
   </div></div></div></div>`;
 }
 function portal(v: PortalView): string {

@@ -40,7 +40,7 @@ export function joinView(info: InviteInfo, stage: JoinStage, err: string, who: "
       ${err ? `<div class="alertrow" role="alert" style="margin:0 0 12px">${esc(err)}</div>` : ""}
       <button class="bigbtn" style="width:100%;margin:0" type="submit">Create my account</button>
     </form>
-    <div class="stay"><span class="reset" data-act="joinsignin">I already have an account</span></div>`);
+    <div class="stay"><button type="button" class="reset" data-act="joinsignin">I already have an account</button></div>`);
 }
 
 /** Shown from "Forgot password". The real service would email a one-use link; this site never sends email. */
@@ -52,7 +52,7 @@ export function forgotView(sent: boolean, email: string): string {
   return wrap(`<h2 class="signin-title">Reset your password</h2><div class="signin-sub">We will email you a link to choose a new one.</div>
     <form id="forgotform" novalidate><input class="field" name="email" type="email" autocomplete="username" placeholder="Email address" value="${esc(email)}" required>
     <button class="bigbtn" style="width:100%;margin:2px 0 0" type="submit">Send reset link</button></form>
-    <div class="stay"><span class="reset" data-act="forgotback">Back to sign in</span></div>`);
+    <div class="stay"><button type="button" class="reset" data-act="forgotback">Back to sign in</button></div>`);
 }
 
 export interface ProfileUi { saved: string; err: string; pwOk: string; pwErr: string; name: string; phone: string; firstName?: string; demoNote: boolean; tab?: "details" | "password" | "notify"; displayName?: string; prefs?: { absenceEmail: boolean; inApp: boolean }; prefsSaved?: string }
