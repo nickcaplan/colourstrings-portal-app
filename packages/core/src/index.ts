@@ -17,7 +17,7 @@ export { DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draft
 export { startTour, type TourStep } from "./tour";
 export { installSuggest, type SuggestItem } from "./suggest";
 export { tourReadOnly } from "./tourState";
-export { toggleHeaderSearch, type HeaderSearchItem } from './headerSearch';
+export { toggleHeaderSearch, type HeaderSearchItem, type SearchLocation } from './headerSearch';
 export { guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestRole, choseGuestParent } from "./guestEntry";
 
 export { sampleInvoicePdf, type InvoiceDocument } from "./invoiceDocument";
