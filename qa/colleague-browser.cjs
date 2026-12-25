@@ -67,11 +67,17 @@ const server = createServer((q, r) => {
     await lanes.getByRole('button',{name:'Teachers',exact:true}).click();
     assert.equal(await p.getByRole('button',{name:'Save message',exact:true}).isDisabled(),true);
     assert.equal(await p.getByRole('button',{name:'Send',exact:true}).count(),0);
-    const teacherChoices=await p.locator('[data-tcteacher]').evaluateAll(v=>v.map(e=>e.labels[0].textContent.trim()));
+    const teacherChoices=await p.locator('[data-tcteacher]').evaluateAll(inputs=>inputs.map(input=>{
+      const name=input.parentElement.querySelector('a.person-link')?.textContent.trim();
+      if(!name || input.getAttribute('aria-label')!==`Select ${name}`) throw new Error('Recipient checkbox and separate profile link must name the same teacher');
+      return name;
+    }));
+    const recipientRow=p.locator('.tc-groups .pcheck').filter({has:p.getByRole('checkbox',{name:'Select Idris Bellmere',exact:true})});
+    assert.match(await recipientRow.getByRole('link',{name:'Idris Bellmere',exact:true}).getAttribute('href'),/\/teachers\/[^/]+$/);
     assert.ok(teacherChoices.includes('Cleo Fernwick')&&teacherChoices.includes('Idris Bellmere'));
     assert.ok(!teacherChoices.includes('Nell Wrenford'));
     assert.equal(new Set(teacherChoices).size,teacherChoices.length);
-    await p.getByRole('checkbox',{name:'Idris Bellmere',exact:true}).check();
+    await p.getByRole('checkbox',{name:'Select Idris Bellmere',exact:true}).check();
     assert.equal(await p.locator('[data-tcaud], [data-tcpick]').count(),0);
     await lanes.getByRole('button',{name:'Families',exact:true}).click();
     await p.locator('[data-tcpick]').first().check();
@@ -81,7 +87,7 @@ const server = createServer((q, r) => {
     if(!await lanes.isVisible()) await p.locator('[data-act=tcto]').click();
     await lanes.getByRole('button',{name:'Teachers',exact:true}).click();
     assert.equal(await p.locator('[data-tcteacher]:checked').count(),0);
-    await p.getByRole('checkbox',{name:'Idris Bellmere',exact:true}).check();
+    await p.getByRole('checkbox',{name:'Select Idris Bellmere',exact:true}).check();
     if(width<600) assert.ok(await visible());await p.screenshot({path:`${folder}/picker-${width}.png`,fullPage:true});
     await p.locator('#tcSubj').fill('Cover on Saturday');await p.locator('#tcBody').fill('Could you cover my lesson?');
     await p.getByRole('button',{name:'Close',exact:true}).click();await p.getByRole('button',{name:'Resume draft',exact:true}).click();assert.equal(await p.locator('#tcSubj').inputValue(),'Cover on Saturday');
