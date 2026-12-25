@@ -8,6 +8,10 @@ Open the Admissions menu at the top right. Profile shows the Admissions role wit
 
 Choose a stage to see one column, or choose All stages to see the board. On a phone, use the Stage dropdown. The heading gives the stage when it is the same for every card. Cards show a separate label when they have a more specific status. On a phone, the card shows the child's age group and a short received date. The year appears for dates outside this calendar year. Open an application for its reference, full received date, exact status and history. If two children in the same stage have the same name and age group, both cards show their references. Siblings link to one another but can move through the board separately.
 
+## Open an applicant profile
+
+Choose a child's name to see their profile. Choose Open application to view the workflow or make changes. In Applicant details, choose a parent's name to see their profile. Back returns to the same application or board without changing a stage or draft.
+
 ## Edit details
 
 Open a card under New enquiries and select Edit details. Use Child for the name and date of birth, Parent or carer for contact details, and Placement for the group and availability. The received date is shown separately. Open Edit sibling links to select or clear an existing applicant, then save. The link appears on both applications. Each application keeps its own stage. Use Family applications to edit a sibling directly. A Draft badge marks unsaved changes for another child. Select that child to resume. Save or cancel affects only the current child. To change an application stage, finish the edit and use Next actions. If you go back to the board before saving, open that application and choose Resume editing. Unsaved edits are lost if you leave or reload the page. Saved edits stay in this tab after a refresh.

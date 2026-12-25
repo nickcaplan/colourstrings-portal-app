@@ -19,3 +19,5 @@ a.role-profile-link:focus-visible, .ad-person-profile-link:focus-visible { outli
 .role-profile-facts dd { min-width:0; margin:0; overflow-wrap:anywhere; }
 .role-profile-panel [data-role-profile-back] { min-height:44px; flex:none; white-space:nowrap; }
 @media(max-width:34rem) { .role-profile-content { padding:1rem; } .role-profile-facts > div { grid-template-columns:minmax(0,1fr); gap:.12rem; } }
+.role-profile-facts > div:has(a) a { display:inline-flex; min-height:44px; align-items:center; }
+.role-profile-heading { flex-wrap:wrap; }

@@ -96,7 +96,7 @@ export class OfficeFinance {
       container.querySelector('main')?.insertAdjacentHTML('beforeend', financeProfilePanel);
     };
     container.addEventListener('click', event => {
-      if (!(event.target instanceof Element)) return;
+      if (event.defaultPrevented || !allowed() || !(event.target instanceof Element)) return;
       const back = event.target.closest<HTMLElement>('[data-role-profile-back]');
       if (back) { event.preventDefault(); closeFinanceProfile(container); return; }
       const link = event.target.closest<HTMLAnchorElement>('a[data-finance-person]');

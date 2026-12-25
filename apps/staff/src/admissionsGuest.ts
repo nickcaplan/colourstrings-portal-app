@@ -168,9 +168,7 @@ function admissionsProfileMarkup(app:Applicant,kind:'student'|'parent'){
 function openAdmissionsProfile(trigger:HTMLAnchorElement,app:Applicant,kind:'student'|'parent'){
   const panel=root.querySelector<HTMLDialogElement>('#ad-person-profile');
   if(!panel)return;
-  panel.innerHTML=admissionsProfileMarkup(app,kind);
-  if(panel.open){focusQuiet(panel.querySelector<HTMLElement>('#ad-profile-title'));return;}
-  openRoleProfilePanel(panel,trigger,panel.querySelector<HTMLElement>('[data-role-profile-back]'));
+  openRoleProfilePanel(panel,trigger,admissionsProfileMarkup(app,kind));
 }
 const stagingNotice='<p class="ad-staging-note"><strong>Staging:</strong> No emails are sent. Staff accounts and school records are not connected.</p>';
 

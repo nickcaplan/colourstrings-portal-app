@@ -26,18 +26,19 @@ export function financePupilNames(names: string): string {
 }
 
 const profileItem = (label: string, value: string) => `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
-const listNames = (values: string[]) => [...new Set(values)].join(', ');
+const names = (values: string[]) => [...new Set(values)].filter(Boolean);
+const profileLinks = (kind:FinancePersonKind, values:string[]) => names(values).map(name => financePersonLink(kind,name)).join(', ');
 const pupilNamesIn = (invoice: Invoice) => invoice.pupils.split(' and ');
 
 function financeProfileFacts(kind: FinancePersonKind, name: string): { title: string; intro: string; facts: [string, string][] } {
   if (kind === 'family') {
     const related = invoices.filter(invoice => invoice.family === name);
-    const kids = listNames(related.flatMap(pupilNamesIn));
+    const kids = profileLinks('student',related.flatMap(pupilNamesIn));
     return {
       title: `${name} account`,
       intro: 'Family account details from Finance.',
       facts: [
-        ['Pupils', kids ? financePupilNames(kids) : 'No pupils listed'],
+        ['Pupils', kids || 'No pupils listed'],
         ['Invoices', related.map(invoice => esc(invoice.id)).join(', ') || 'No invoices listed'],
         ['Total invoiced', amount(related.reduce((sum, invoice) => sum + invoice.total, 0))],
         ['Paid to date', amount(related.reduce((sum, invoice) => sum + paid(invoice), 0))],
@@ -53,7 +54,7 @@ function financeProfileFacts(kind: FinancePersonKind, name: string): { title: st
     const depositRows = deposits.filter(row => row.pupil === name);
     const extras = extrasItems.filter(row => row.pupil === name);
     const awards = Object.entries(bursaries).flatMap(([year, rows]) => rows.filter(row => row.pupil === name).map(row => ({ year, ...row })));
-    const families = listNames([
+    const families = profileLinks('family', [
       ...related.map(invoice => invoice.family),
       ...depositRows.map(row => row.family),
       ...extras.map(row => row.family),
@@ -63,7 +64,7 @@ function financeProfileFacts(kind: FinancePersonKind, name: string): { title: st
       title: name,
       intro: 'Student details visible to Finance.',
       facts: [
-        ['Family account', families ? families.split(', ').map(family => financePersonLink('family', family)).join(', ') : 'No family account listed'],
+        ['Family account', families || 'No family account listed'],
         ['Invoices', related.map(invoice => esc(invoice.id)).join(', ') || 'No invoices listed'],
         ['Deposit balance', amount(depositRows.reduce((sum, row) => sum + depositOutstanding(row), 0))],
         ['Extras', extras.map(row => `${esc(row.item)} (${amount(row.amount)})`).join('; ') || 'No extras listed'],
@@ -79,9 +80,9 @@ function financeProfileFacts(kind: FinancePersonKind, name: string): { title: st
       title: name,
       intro: 'Finance account context for this contact.',
       facts: [
-        ['Family accounts', listNames(accounts.map(invoice => invoice.family)).split(', ').filter(Boolean).map(family => financePersonLink('family', family)).join(', ') || 'No family account listed'],
+        ['Family accounts', profileLinks('family',accounts.map(invoice=>invoice.family)) || 'No family account listed'],
         ['Invoices', accounts.map(invoice => esc(invoice.id)).join(', ') || 'No invoices listed'],
-        ['Pupils', listNames(accounts.flatMap(pupilNamesIn)) ? financePupilNames(listNames(accounts.flatMap(pupilNamesIn))) : 'No pupils listed'],
+        ['Pupils', profileLinks('student',accounts.flatMap(pupilNamesIn)) || 'No pupils listed'],
       ],
     };
   }
@@ -122,10 +123,7 @@ export function installFinanceSuggestionProfiles(box: HTMLElement): void {
 export function openFinanceProfile(container: HTMLElement, trigger: HTMLElement, kind: FinancePersonKind, name: string): void {
   const panel = container.querySelector<HTMLDialogElement>('#role-profile-panel');
   if (!panel) return;
-  panel.innerHTML = financeProfileMarkup(kind, name);
-  if (panel.open) { panel.querySelector<HTMLElement>('#role-profile-title')?.focus(); return; }
-  const back = panel.querySelector<HTMLElement>('[data-role-profile-back]');
-  openRoleProfilePanel(panel, trigger, back);
+  openRoleProfilePanel(panel, trigger, financeProfileMarkup(kind, name));
 }
 
 export function closeFinanceProfile(container: HTMLElement): void {
