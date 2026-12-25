@@ -160,6 +160,11 @@
       "page": "getting-started.html",
       "anchor": "search-the-portal",
       "text": "type a teacher or pupil"
+    },
+    "teacher/search-profile": {
+      "page": "getting-started.html",
+      "anchor": "search-the-portal",
+      "text": "a colleague’s profile shows what they teach"
     }
   },
   "exceptions": {
@@ -292,7 +297,11 @@
     "teacher-people-search": {
       "feature": "teacher/people-search",
       "surface": "d194eaf871cd34ee257a735905976ca3b8ebe5e00a32aa2c827c1cda91ba9a78"
+    },
+    "teacher-search-profile": {
+      "feature": "teacher/search-profile",
+      "surface": "096c3026454677467a5591be47b900a67fa462451f36815b6b95e509176530e4"
     }
   },
-  "appSource": "c0a1bd05089b71a80dfb6201bf3ab763ad17eb38283ff8f6275557ee1e89c649"
+  "appSource": "cace925b43f555c8bacf088ea6331f7278b582767a289803a7001c38ec2ac4ad"
 }

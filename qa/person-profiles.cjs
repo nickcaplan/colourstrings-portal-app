@@ -68,6 +68,34 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           } else await option.click();
           await focused(heading(name));
           assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
+          if (name === 'Maren Whitlock') {
+            const contact = p.getByRole('region',{name:'Teaching and contact',exact:true});
+            await contact.getByText('Cello',{exact:true}).waitFor();
+            await contact.getByText('t-alder@example.test',{exact:true}).waitFor();
+            const details = contact.getByRole('link',{name:'Contact details',exact:true});
+            const box = await details.boundingBox();
+            assert.ok(box && box.width >= 44 && box.height >= 44);
+            assert.equal(await details.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+            await fit(); await shot('teacher-search-profile');
+            if (width===320 && scale===200) {
+              const email = contact.locator('.teacher-profile-email');
+              const wrapping = await email.evaluate(dd=>{
+                const bounds=dd.getBoundingClientRect(), pieces=[...dd.children].map(p=>{
+                  const range=document.createRange();range.selectNodeContents(p);
+                  return [...range.getClientRects()].filter(r=>r.width>0).map(r=>({top:r.top,left:r.left,right:r.right}));
+                });
+                return {lines:pieces.map(rs=>rs.length),stacked:pieces[1][0].top>pieces[0][0].top,clipped:pieces.flat().some(r=>r.left<bounds.left-.5||r.right>bounds.right+.5)};
+              });
+              assert.deepEqual(wrapping,{lines:[1,1],stacked:true,clipped:false});
+              assert.ok(box.y+box.height>height,'This viewport must exercise scroll-to-contact');
+              const before = await p.evaluate(()=>scrollY);
+              await details.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+              assert.ok(await p.evaluate(()=>scrollY)>before,'The profile should scroll to the contact action');
+              const visible=await details.boundingBox();
+              assert.ok(visible && visible.y>=0 && visible.y+visible.height<=height,'Contact details should be fully visible after scrolling');
+              await shot('teacher-search-profile-contact-in-view');
+            }
+          }
           await back(); await focused(option); assert.equal(await input.inputValue(),query);
           await dialog.getByRole('button',{name:'Close',exact:true}).click();
           await focused(p.getByRole('button',{name:'Search',exact:true}));
@@ -262,6 +290,18 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await p.locator('.hd-avatar').waitFor();
         await findProfile('Idris Bellmere','Teacher','bELLmere',true);
         await findProfile('Idris Bellmere','Teacher','  BeLmerE  ',true);
+        await findProfile('Maren Whitlock','Teacher','Maren',width>=600);
+        const {dialog:teacherSearch,input:teacherQuery}=await openSearch();
+        await teacherQuery.fill('Maren');
+        await teacherSearch.getByRole('option',{name:'Maren Whitlock Teacher',exact:true}).click();
+        await p.getByRole('link',{name:'Contact details',exact:true}).click();
+        await heading('Maren Whitlock').waitFor();
+        assert.equal(new URL(p.url()).searchParams.get('from'),'teacher');
+        await p.getByRole('button',{name:'Message teacher',exact:true}).click();
+        assert.match(await p.locator('#teacher-contact-message').innerText(),/To: Maren Whitlock/);
+        assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
+        await fit(); await shot('teacher-search-contact-message');
+        await go('/explore/staff/?role=teacher');
         await expectHiddenName(directoryPupilName);
 
         await go('/explore/staff/teachers/t-oak');
@@ -297,6 +337,9 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await shot('family-pupil'); await back(); await focused(child); await back(); await focused(parentLink);
         await findProfile(childName,'Pupil',childName,true);
         await expectHiddenName(directoryPupilName);
+        await expectHiddenName('Maren Whitlock');
+        await go('/explore/parents/teachers/t-alder'); await heading('Profile unavailable').waitFor();
+        await go('/explore/parents/?role=parent');
         await expectHiddenName('Idris Bellmere');
         await expectHiddenName('Idris Belmere');
         await go(otherPupilPath.replace('/staff/','/parents/'));

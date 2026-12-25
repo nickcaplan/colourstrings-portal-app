@@ -1549,6 +1549,7 @@ html.menu-document-open{overflow:visible;scroll-behavior:auto}
 .profile-facts{display:grid;gap:8px;margin:0;padding:8px 16px 12px}
 .profile-facts dt{color:var(--muted)}
 .profile-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.teacher-profile-email span{display:inline-block;max-width:100%;vertical-align:top}
 .profile-columns>.pp-sec{min-width:0}
 .hm-absence-row{flex-wrap:wrap}
 .hm-absence-row .notebtn{min-height:44px}

@@ -358,11 +358,16 @@ function personView(): string {
   }
   if (person?.kind === "teacher" && tp) {
     const t = tp;
+    // Use the same teacher-visible directory facts as Menu > Teachers, never the Office record.
+    const contact = store.session()?.role === "teacher" && teacherContactsAvailable() ? store.teacherContacts().find(row => row.id === t.id) : undefined;
+    const contactDetails = contact ? `<section class="pp-sec" aria-labelledby="teacher-profile-contact"><h2 id="teacher-profile-contact" class="group-title">Teaching and contact</h2>
+      ${contact.subjects.length || contact.email ? `<dl class="profile-facts">${contact.subjects.length ? `<div><dt>Teaching areas</dt><dd>${esc(contact.subjects.join(', '))}</dd></div>` : ''}${contact.email ? `<div><dt>School email</dt><dd class="teacher-profile-email">${contact.email.split(/(?=@)/u).map(part => `<span>${esc(part)}</span>`).join('')}</dd></div>` : ''}</dl>` : ''}
+      <div class="person-actions"><a class="chg" href="${esc(teacherContactsHref('teacher', t.id))}">Contact details</a></div></section>` : "";
     const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row"><span class="pp-what">${esc(c.name)}</span><span class="pp-who">${c.teachers.map((x) => x.id === t.id ? esc(x.name) : `${link("teacher",x.id,x.name)}`).join(" · ")}</span></div>`).join("")}</div>` : "";
     const lessons = t.lessons.length ? `<div class="pp-sec"><div class="group-title">This lesson day</div>${t.lessons.map((l) => `<div class="pp-row"><span>${esc(l.time)}</span><span class="pp-what">${l.group ? esc(l.group) : link("pupil",l.pupilId,l.title)}</span></div>`).join("")}</div>` : "";
     return `<div class="wrap"><div class="content"><div class="phone">${tabs}<div class="card">
       <div class="profile-title">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(t.name)}</h1>${t.department ? `<div class="pagesub">${esc(t.department)}</div>` : ""}</div>
-      <div class="profile-columns">${t.total ? `<div class="pp-sec"><div class="group-title">Register</div><div class="pp-row ghost">${t.marked} of ${t.total} marked</div></div>` : ""}${classes}</div>${lessons}<div class="person-office-fields">${officeTeacherDetails(store.teacherOfficeRecord(t.id),p => link('pupil',p.id,p.name))}</div>
+      <div class="profile-columns">${t.total ? `<div class="pp-sec"><div class="group-title">Register</div><div class="pp-row ghost">${t.marked} of ${t.total} marked</div></div>` : ""}${classes}</div>${contactDetails}${lessons}<div class="person-office-fields">${officeTeacherDetails(store.teacherOfficeRecord(t.id),p => link('pupil',p.id,p.name))}</div>
     </div></div></div></div>`;
   }
   return `<div class="wrap"><div class="content"><div class="phone"><div class="card teacher-contact">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">Profile unavailable</h1></div></div></div></div>`;
