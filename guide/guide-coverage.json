@@ -265,11 +265,11 @@
     },
     "register-status": {
       "feature": "teacher/register",
-      "surface": "91bccba02b912916d899032c930317a295b8360985c1271951c0f3d52f3a9333"
+      "surface": "a87d8f01a9c543c37e8fdf4dafda538e4cfef3264ee563f0e66ffbb2f11ead7b"
     },
     "teacher-register": {
       "feature": "teacher/register",
-      "surface": "91bccba02b912916d899032c930317a295b8360985c1271951c0f3d52f3a9333"
+      "surface": "a87d8f01a9c543c37e8fdf4dafda538e4cfef3264ee563f0e66ffbb2f11ead7b"
     },
     "teacher-timetable": {
       "feature": "teacher/timetable",
@@ -310,7 +310,11 @@
     "parent-teacher-profile": {
       "feature": "parent/teacher-profile",
       "surface": "b1a63bd5b2b17e45b75a6f9b9de09b214a812787ef9222f3bca2acfbc7c8e15f"
+    },
+    "register-cancel-review": {
+      "feature": "teacher/register",
+      "surface": "a87d8f01a9c543c37e8fdf4dafda538e4cfef3264ee563f0e66ffbb2f11ead7b"
     }
   },
-  "appSource": "b185c1c31602dcd7af46808cb4ac561c2b8d68f38f4461ad43f78e4a54e2acbc"
+  "appSource": "6113332234acab7b349cddf4baee3b66734d25a3b5b185b39d2927f28cab9087"
 }

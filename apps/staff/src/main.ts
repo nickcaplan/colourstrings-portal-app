@@ -10,7 +10,7 @@ import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices"
 import {
   DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage,
   DEMO_ACCOUNTS, MockStore, LOCAL_TEACHER_DEPARTMENTS, termWeekStart, guestEntryHtml, guestRoleLinks, rememberGuestRole, parseStaffRoute, staffSegs, routeSegs, joinPath, STATUSES, esc, fmtDate, dayWord, ordSup, joinNames, longDate, statusInfo,
-  AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
+  AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type CancelScope, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
   icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type SearchLocation, type TourStep,
 } from "@cms/core";
 
@@ -99,7 +99,12 @@ function attRefresh(err = ""): void {
   const l = document.getElementById("attList"); if (l) l.innerHTML = attListHtml();
   const e = document.getElementById("attErr"); if (e) e.textContent = err;
 }
-type Sheet = { kind: "status" | "note" | "email" | "cancel" | "add" | "noteedit" | "noteadd"; slotId: string; group?: boolean } | null;
+type CancelDraft = {
+  date: string; scope: CancelScope["kind"]; lesson: string; className: string; reason: string; email: boolean;
+  review?: {scope: CancelScope; label: string}; saving?: boolean; error?: string;
+};
+type Sheet = { kind: "status" | "note" | "email" | "add" | "noteedit" | "noteadd"; slotId: string; group?: boolean }
+  | { kind: "cancel"; slotId: string; group?: never; draft: CancelDraft } | null;
 let nAdd = { date: "", key: "", text: "", shared: true }, nAddDates: { iso: string; label: string }[] = [], nAddDay: TeacherDay | null = null;
 let onb: OnboardRow[] = [], obStatus = "", obRole = "", obQ = "", obShown = 25;
 function onboardList(): string {
@@ -820,7 +825,10 @@ function dateBar(d: TeacherDay): string {
 function teacherView(d: TeacherDay): string {
   const locked = d.when === "future" || !!d.cancelled || !d.canEdit;
   const oe = officeEdit;
-  const banner = d.cancelled
+  const cancellationResult = ["All lessons cancelled", "Class cancelled", "Lesson cancelled", "Cancellation undone"].includes(flash);
+  const banner = cancellationResult
+    ? `<div class="banner ${d.cancelled ? "cx" : "pending"}" data-cx-result role="status" tabindex="-1">${esc(flash)}${d.cancelled?.reason ? `: ${esc(d.cancelled.reason)}` : ""}</div>`
+    : d.cancelled
     ? `<div class="banner cx">Cancelled${d.cancelled.reason ? `: ${esc(d.cancelled.reason)}` : ""}</div>`
     : d.when === "future"
     ? ""
@@ -833,8 +841,8 @@ function teacherView(d: TeacherDay): string {
     <div class="pagesub">${teacherNamed(d.teacherName)} &middot; ${esc(d.room)}</div></div>
     ${oe ? `<div class="banner pastb"><span>Office editing <strong>${teacherNamed(d.teacherName)}</strong>'s register &middot; every change is logged with your name</span></div><div class="dayactions"><button class="notebtn sec" data-act="officeback">&larr; Back to the office</button></div>` : ""}${dateBar(d)}
 <div class="dayactions${d.when === "past" && !d.canEdit && !oe ? " hide" : ""}">${!oe && !d.cancelled && (d.canEdit || d.when === "future") ? `<button class="notebtn sec pri" data-act="addlesson">${icon("plus")}Add a lesson</button>` : ""}${d.when === "past" && !d.canEdit && !oe ? "" : (d.cancelled ? `<button class="notebtn sec" data-act="restore">${icon("undo")}Undo cancellation</button>` : `<button class="notebtn sec warn" data-act="cancelask">${icon("cancel")}Cancel a lesson</button>`)}</div>
-${d.partCancels.map((c) => `<div class="cxrow"><span>Cancelled: <strong>${esc(c.label)}</strong>${c.reason ? ` (${esc(c.reason)})` : ""}${c.email ? ' <span class="ghost">parents to be emailed (queued)</span>' : ""}</span><button class="notebtn sec" data-act="uncx" data-k="${esc(c.key)}">${icon("undo")}Undo</button></div>`).join("")}
-    ${oe ? "" : banner}${d.left && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday">${icon("checkall")}All present for the day</button><div class="ghost" style="margin-top:6px;font-size:12px">Marks only the ${d.left} not marked yet</div></div>` : ""}${alerts}
+${d.partCancels.map((c) => `<div class="cxrow"><span>Cancelled: <strong>${esc(c.label)}</strong>${c.reason ? ` (${esc(c.reason)})` : ""}${c.email ? ' <span class="ghost">parents to be emailed (queued)</span>' : ""}</span><button class="notebtn sec" data-act="uncx" data-k="${esc(c.key)}" aria-label="${esc(`Undo cancellation: ${c.label}`)}">${icon("undo")}Undo</button></div>`).join("")}
+    ${oe && !cancellationResult ? "" : banner}${d.left && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday">${icon("checkall")}All present for the day</button><div class="ghost" style="margin-top:6px;font-size:12px">Marks only the ${d.left} not marked yet</div></div>` : ""}${alerts}
     ${regList(d)}
   </div></div></div></div>`;
 }
@@ -930,16 +938,58 @@ function officeView(o: Overview): string {
   </div></div></div>`;
 }
 
+const cancellableSlots = (day: TeacherDay) => day.slots.filter(slot => !slot.cancelled);
+const cancellableClasses = (day: TeacherDay) => [...new Set(cancellableSlots(day).flatMap(slot => slot.group ? [slot.group] : []))];
+const cancellationLessonLabel = (day: TeacherDay, slot: SlotView) => {
+  const pupil = slot.pupilId ? day.pupils.find(item => item.id === slot.pupilId)?.name : undefined;
+  const name = pupil && pupil !== slot.title ? `${pupil} · ${slot.title}` : slot.title;
+  return `${slot.time.split(" - ")[0]} · ${name}`;
+};
+function cancellationTarget(day: TeacherDay, draft: CancelDraft): CancelDraft["review"] {
+  if (day.date !== draft.date || day.cancelled) return;
+  const slots = cancellableSlots(day);
+  if (draft.scope === "lesson") {
+    const slot = slots.find(item => item.slotId === draft.lesson);
+    if (slot) return {scope: {kind:"lesson", slotId:slot.slotId}, label:cancellationLessonLabel(day, slot)};
+  } else if (draft.scope === "class" && cancellableClasses(day).includes(draft.className)) {
+    return {scope: {kind:"class", group:draft.className}, label:draft.className};
+  } else if (draft.scope === "day" && slots.length) {
+    return {scope: {kind:"day"}, label:"All lessons"};
+  }
+}
+function openCancellation(day: TeacherDay, slotId = ""): Sheet {
+  return {kind:"cancel", slotId, draft:{date:day.date, scope:"lesson", lesson:slotId, className:"", reason:"", email:false}};
+}
+function readCancellationDetails(draft: CancelDraft) {
+  draft.reason = root.querySelector<HTMLTextAreaElement>("#cxReason")?.value ?? draft.reason;
+  draft.email = root.querySelector<HTMLInputElement>("#cxEmail")?.checked ?? draft.email;
+  draft.lesson = root.querySelector<HTMLSelectElement>("#cxLesson")?.value ?? draft.lesson;
+  draft.className = root.querySelector<HTMLSelectElement>("#cxClass")?.value ?? draft.className;
+}
+function cancellationSheet(day: TeacherDay, draft: CancelDraft): string {
+  const opt = (value: string, label: string, current: string) => `<option value="${esc(value)}"${value === current ? " selected" : ""}>${esc(label)}</option>`;
+  const slots = cancellableSlots(day), classes = cancellableClasses(day);
+  const selected = cancellationTarget(day, draft);
+  const failure = draft.error ? `<p class="alertrow" role="alert">${esc(draft.error)}</p>` : "";
+  const when = esc(longDate(draft.date));
+  const review = draft.review;
+  const action = draft.scope === "day" ? "all lessons" : draft.scope === "class" ? "class" : "lesson";
+  const options = `<label class="addlbl">What to cancel <select class="subj" id="cxScope" data-cx-focus>
+    ${opt("lesson", "One lesson", draft.scope)}${classes.length ? opt("class", "One class", draft.scope) : ""}${opt("day", "All lessons on this date", draft.scope)}</select></label>`;
+  const subject = draft.scope === "lesson" ? `<label class="addlbl">Lesson <select class="subj" id="cxLesson">${opt("", "Choose a lesson", draft.lesson)}${slots.map(slot => opt(slot.slotId, cancellationLessonLabel(day, slot), draft.lesson)).join("")}</select></label>`
+    : draft.scope === "class" ? `<label class="addlbl">Class <select class="subj" id="cxClass">${opt("", "Choose a class", draft.className)}${classes.map(group => opt(group, group, draft.className)).join("")}</select></label><p id="cxClassName" class="ghost cx-class-name"${draft.className ? "" : " hidden"}>${esc(draft.className)}</p>`
+    : `<p class="ghost cx-explainer">This applies to every lesson on this date.</p>`;
+  return `<div class="scrim on" data-act="close"></div><div class="sheet on sheet-md cancellation-sheet" role="dialog"><button type="button" class="sheetx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    ${review ? `<h3 tabindex="-1" data-cx-focus>Confirm cancellation</h3><div class="cx-summary" id="cxSummary"><div><strong>${esc(review.label)}</strong></div><div>${when}</div>${draft.reason.trim() ? `<div>Reason: ${esc(draft.reason.trim())}</div>` : ""}<div>${draft.email ? (GUEST ? "Parent email requested. No email will be sent." : "The parents will be marked for an email.") : "No email requested."}</div></div>${failure}
+      <div class="cx-buttons"><button type="button" class="bigbtn ghostbtn" data-act="cxedit"${draft.saving ? " disabled" : ""}>Back to edit</button><button type="button" class="bigbtn dangerfill" data-act="cancelgo" aria-describedby="cxSummary"${draft.saving ? " disabled" : ""}>${icon("cancel")}Cancel ${action}</button></div>`
+    : `<h3>Cancel lessons</h3><p class="cx-date">${when}</p>${options}${subject}
+      <label class="addlbl">Reason (optional)<textarea id="cxReason">${esc(draft.reason)}</textarea></label>
+      <label class="chk cx-email"><input type="checkbox" id="cxEmail"${draft.email ? " checked" : ""}> Email the parents</label>${failure}
+      <button type="button" class="bigbtn cx-review" data-act="cxreview"${selected ? "" : " disabled"}>Review cancellation</button>`}</div>`;
+}
 function sheetView(): string {
   if (!sheet || !teacher) return "";
-  if (sheet.kind === "cancel") return `<div class="scrim on" data-act="close"></div><div class="sheet on sheet-md" role="dialog"><button type="button" class="sheetx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Cancel on ${esc(longDate(teacher.date))}</h3>
-      <label class="addlbl">What to cancel <select class="subj" id="cxScope">
-        <option value="day">The whole day (all my lessons)</option><option value="lesson"${sheet.slotId ? " selected" : ""}>One lesson</option>${teacher.groupNames.length ? '<option value="class">A class</option>' : ""}</select></label>
-      <label class="addlbl">Lesson <select class="subj" id="cxLesson">${teacher.slots.map((x) => `<option value="${esc(x.slotId)}"${x.slotId === sheet?.slotId ? " selected" : ""}>${esc(x.time.split(" - ")[0])} ${esc(x.title)}${x.group ? ` (${esc(x.group.replace(/ \(.*\)$/, ""))})` : ""}</option>`).join("")}</select></label>
-      ${teacher.groupNames.length ? `<label class="addlbl">Class <select class="subj" id="cxClass">${teacher.groupNames.map((g) => `<option>${esc(g)}</option>`).join("")}</select></label>` : ""}
-      <textarea id="cxReason" placeholder="Reason (optional)"></textarea>
-      <label class="chk"><input type="checkbox" id="cxEmail"> Email the parents</label>
-      <button class="bigbtn dangerfill" style="width:100%;margin:0" data-act="cancelgo">${icon("cancel")}Cancel lesson</button></div>`;
+  if (sheet.kind === "cancel") return cancellationSheet(teacher, sheet.draft);
   if (sheet.kind === "add") return `<div class="scrim on" data-act="close"></div><div class="sheet on" role="dialog"><button type="button" class="sheetx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Add a lesson &middot; ${esc(longDate(teacher.date))}</h3>
       <label class="addlbl">Pupil (your own pupils) <select class="subj" id="addPupil">${teacher.pupils.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
       <div class="addrow"><label>Starts <input class="subj" id="addStart" type="time" value="09:00"></label>
@@ -1069,9 +1119,9 @@ async function doRender() {
   const h = d.querySelector("h3");
   d.setAttribute("aria-modal", "true");
   if (h) { h.id = "dlgTitle"; d.setAttribute("aria-labelledby", "dlgTitle"); }
-  if (dlgOpen && h && h.textContent !== lastDlgTitle) { d.tabIndex = -1; focusQuiet(d.querySelector<HTMLElement>("#emailSubj, textarea") ?? d.querySelector<HTMLElement>(".opt, .field, .bigbtn, select"), d); }
+  if (dlgOpen && h && h.textContent !== lastDlgTitle) { d.tabIndex = -1; focusQuiet(d.querySelector<HTMLElement>("[data-cx-focus]") ?? d.querySelector<HTMLElement>("#emailSubj, textarea") ?? d.querySelector<HTMLElement>(".opt, .field, .bigbtn, select"), d); }
   lastDlgTitle = h?.textContent ?? "";
-  if (!dlgOpen) { dlgOpen = true; d.tabIndex = -1; focusQuiet(d.querySelector<HTMLElement>("#emailSubj, textarea") ?? d.querySelector<HTMLElement>(".opt, .field, .bigbtn"), d); }
+  if (!dlgOpen) { dlgOpen = true; d.tabIndex = -1; focusQuiet(d.querySelector<HTMLElement>("[data-cx-focus]") ?? d.querySelector<HTMLElement>("#emailSubj, textarea") ?? d.querySelector<HTMLElement>(".opt, .field, .bigbtn"), d); }
   else if (nDelAsk) d.querySelector<HTMLElement>('[data-keep="1"]')?.focus();
 }
 document.addEventListener("keydown", (e) => {
@@ -1079,7 +1129,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && invCancelAsk) { e.preventDefault(); invCancelAsk = ""; void render(); return; }
   const d = root.querySelector<HTMLElement>('.sheet[role="dialog"]');
   if (!d) return;
-  if (e.key === "Escape") { e.preventDefault(); if (nDelAsk) { nDelAsk = false; void render(); } else { sheet = null; emailFiles = []; void render(); } return; }
+  if (e.key === "Escape") { e.preventDefault(); if (sheet?.kind === "cancel" && sheet.draft.saving) return; if (nDelAsk) { nDelAsk = false; void render(); } else { sheet = null; emailFiles = []; void render(); } return; }
   if (e.key !== "Tab") return;
   const f = Array.from(d.querySelectorAll<HTMLElement>('button, textarea, input, select, [tabindex]:not([tabindex="-1"])')).filter((x) => !(x as HTMLButtonElement).disabled && x.offsetParent !== null);
   if (!f.length) return;
@@ -1451,16 +1501,38 @@ root.addEventListener("click", async (e) => {
   else if (act === "status") { if (!(e.target as HTMLElement).closest("button") && teacher && teacher.canEdit && !teacher.cancelled && !teacher.slots.find((x) => x.slotId === id)?.cancelled) sheet = { kind: "status", slotId: id }; }
   else if (act === "date") { viewDate = el.dataset.d ?? ""; pick = ""; flash = ""; regOpen.clear(); }
   else if (act === "regfold") { const k = el.dataset.k ?? ""; if (regOpen.has(k)) regOpen.delete(k); else regOpen.add(k); }
-  else if (act === "cancelask") sheet = { kind: "cancel", slotId: "" };
-  else if (act === "cancellesson") sheet = { kind: "cancel", slotId: id };
+  else if (act === "cancelask" || act === "cancellesson") { if (teacher) sheet = openCancellation(teacher, act === "cancellesson" ? id : ""); }
   else if (act === "addlesson") sheet = { kind: "add", slotId: "" };
-  else if (act === "cancelgo") {
-    const v = (i: string) => (document.getElementById(i) as HTMLInputElement | null)?.value ?? "";
-    const kind = v("cxScope");
-    const email = (document.getElementById("cxEmail") as HTMLInputElement | null)?.checked ?? false;
-    const scope = kind === "lesson" ? { kind: "lesson" as const, slotId: v("cxLesson") } : kind === "class" ? { kind: "class" as const, group: v("cxClass") } : { kind: "day" as const };
-    await store.cancelDate(viewDate, v("cxReason"), { scope, emailParents: email });
-    sheet = null; setFlash("Cancelled");
+  else if (act === "cxreview" && sheet?.kind === "cancel" && teacher) {
+    if (sheet.draft.review) return;
+    readCancellationDetails(sheet.draft);
+    sheet.draft.review = cancellationTarget(teacher, sheet.draft);
+    if (!sheet.draft.review) return;
+    sheet.draft.error = undefined;
+  }
+  else if (act === "cxedit" && sheet?.kind === "cancel") {
+    if (sheet.draft.saving) return;
+    sheet.draft.review = undefined;
+    sheet.draft.error = undefined;
+  }
+  else if (act === "cancelgo" && sheet?.kind === "cancel") {
+    const draft = sheet.draft;
+    if (!draft.review || draft.saving || draft.date !== viewDate) return;
+    draft.saving = true;
+    root.querySelectorAll<HTMLButtonElement>(".cx-buttons button").forEach(button => { button.disabled = true; });
+    try {
+      const fresh = cancellationTarget(await store.teacherDay(draft.date), draft);
+      if (!fresh || JSON.stringify(fresh.scope) !== JSON.stringify(draft.review.scope) || fresh.label !== draft.review.label) {
+        draft.review = undefined;
+        draft.error = "The register has changed. Check the scope and review the cancellation again.";
+      } else {
+        await store.cancelDate(draft.date, draft.reason, {scope:fresh.scope, emailParents:draft.email});
+        if (sheet?.kind === "cancel" && sheet.draft === draft) sheet = null;
+        setFlash(`${fresh.scope.kind === "day" ? "All lessons" : fresh.scope.kind === "class" ? "Class" : "Lesson"} cancelled`);
+      }
+    } catch {
+      draft.error = "The cancellation could not be saved. Check the register before trying again.";
+    } finally { draft.saving = false; }
   }
   else if (act === "uncx") { await store.restoreCancel(el.dataset.k ?? ""); setFlash("Cancellation undone"); }
   else if (act === "restore") { await store.restoreDate(viewDate); setFlash("Cancellation undone"); }
@@ -1519,7 +1591,7 @@ root.addEventListener("click", async (e) => {
     const r = await store.setStaffRoles(peopleEdit, held, hodV, kids);
     if (r.ok) { const nm = people.find((x) => x.id === peopleEdit)?.name ?? ""; peopleEdit = ""; peopleErr = ""; peopleDraft = null; peopleSaved = `Roles saved for ${nm.replace(/\.$/, "")}.`; } else peopleErr = r.error;
   }
-  else if (act === "close") { sheet = null; emailFiles = []; nDelAsk = false; }
+  else if (act === "close") { if (sheet?.kind === "cancel" && sheet.draft.saving) return; sheet = null; emailFiles = []; nDelAsk = false; }
   else if (act === "toggle") { el.classList.toggle("on"); el.setAttribute("aria-checked", el.classList.contains("on") ? "true" : "false"); return; }
   else if (act === "set") { await store.setStatus(id, el.dataset.status as Status); sheet = null; setFlash("Saved"); }
   else if (act === "allgroup") { const n = await store.markAllPresent({ group: el.dataset.group! }, viewDate); setFlash(`${n} marked present`); }
@@ -1548,10 +1620,26 @@ root.addEventListener("click", async (e) => {
   if (act === "invemailcancel" || (act === "invemailsave" && !iEditId)) document.querySelector<HTMLElement>(`[data-act="invemail"][data-id="${CSS.escape(id)}"]`)?.focus();
   if (keep) document.querySelector<HTMLElement>(keep)?.focus();
   if (act === "home") document.querySelector<HTMLElement>(".hd-logo")?.focus();
-  if (act === "cancelgo" || act === "uncx") document.querySelector<HTMLElement>('[data-act="restore"], [data-act="uncx"]')?.focus();
+  if ((act === "cancelgo" && !sheet) || act === "uncx" || act === "restore") root.querySelector<HTMLElement>("[data-cx-result]")?.focus();
 });
 root.addEventListener("change", (e) => {
   const t = e.target as HTMLSelectElement;
+  if (sheet?.kind === "cancel" && teacher && ["cxScope", "cxLesson", "cxClass"].includes(t.id)) {
+    const draft = sheet.draft;
+    readCancellationDetails(draft);
+    if (t.id === "cxScope" && ["lesson", "class", "day"].includes(t.value)) {
+      draft.scope = t.value as CancelDraft["scope"];
+      draft.error = undefined;
+      void render().then(() => focusQuiet(root.querySelector<HTMLElement>("#cxScope")));
+    } else {
+      draft.error = undefined;
+      const selectedClass = root.querySelector<HTMLElement>("#cxClassName");
+      if (selectedClass) { selectedClass.textContent = draft.className; selectedClass.hidden = !draft.className; }
+      const next = root.querySelector<HTMLButtonElement>('[data-act="cxreview"]');
+      if (next) next.disabled = !cancellationTarget(teacher, draft);
+    }
+    return;
+  }
   if (t.id === "naDate" || t.id === "naSubj") {
     nAdd.text = (document.getElementById("noteText") as HTMLTextAreaElement | null)?.value ?? nAdd.text;
     nAdd.shared = document.getElementById("shareToggle")?.classList.contains("on") ?? nAdd.shared;

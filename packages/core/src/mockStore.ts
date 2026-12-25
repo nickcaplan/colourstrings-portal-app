@@ -497,7 +497,10 @@ export class MockStore implements RegisterStore {
       groupNames: [...new Set(this.mySlots(t.id, config.demoDate).filter((x) => x.kind === "group").map((x) => x.group!))],
       pupils: this.ownPupils(t.id),
       classNotes: Object.fromEntries(this.s.notes.filter((n) => n.teacherId === t.id && n.group && (n.iso ?? config.demoDate) === date).map((n) => [n.group!, { id: n.id, text: n.text, shared: n.shared }])),
-      partCancels: Object.entries(this.s.cancelled).filter(([k]) => k.startsWith(`${t.id}@${date}|`)).map(([k, v]) => ({ key: k, label: v.label ?? "", reason: v.reason, email: !!v.email })),
+      partCancels: Object.entries(this.s.cancelled).filter(([k]) => k.startsWith(`${t.id}@${date}|`)).map(([k, v]) => {
+        const classPrefix = `${t.id}@${date}|C|`;
+        return { key: k, label: k.startsWith(classPrefix) ? `class ${k.slice(classPrefix.length)}` : v.label ?? "", reason: v.reason, email: !!v.email };
+      }),
       teacherName: t.name, room: roomText(this.dayRoom(t.id, date, this.mySlots(t.id, date))),
       left: slots.filter((x) => !x.status).length, lastSaved: this.s.lastSaved[t.id] ?? null, slots,
       absenceAlerts: this.s.absences.filter((a) => mine.has(a.pupilId) && a.date === longDate(date)),
@@ -572,7 +575,7 @@ export class MockStore implements RegisterStore {
       key += `|L|${sl.id.split("@")[0]}`; label = `${sl.title}, ${sl.time.split(" - ")[0]}`;
     } else if (scope.kind === "class") {
       if (!this.mySlots(me.userId).some((x) => x.group === scope.group)) throw new Error("Not your class");
-      key += `|C|${scope.group}`; label = `class ${scope.group.replace(/ \(.*\)$/, "")}`;
+      key += `|C|${scope.group}`; label = `class ${scope.group}`;
     }
     this.s.cancelled[key] = { reason: r, at: clock(), email: !!opts.emailParents, label };
     this.logChange(me.name, `cancelled ${label} on ${shortDate(date)}${r ? ` (${r})` : ""}${opts.emailParents ? ", and asked for the parents to be emailed (email queued)" : ""}`);

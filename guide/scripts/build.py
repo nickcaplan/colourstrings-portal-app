@@ -352,7 +352,7 @@ PAGES["teacher-register.html"] = dict(
 {steps([
   "Choose the status button on the pupil's row (it starts as <strong>Not marked</strong>).",
   "Pick a status: <strong>Present</strong>, <strong>Late</strong>, <strong>Absent</strong>, <strong>Cancelled&hellip;</strong> (the lesson is not happening) or <strong>N/A</strong>.",
-  "The row updates straight away. To change a mark, choose the status button again and pick the new one.",
+  "Attendance marks update straight away. <strong>Cancelled&hellip;</strong> opens a review with that lesson selected; it does not cancel anything until you confirm.",
 ])}
 {shot("register-status.png", "The status choices for a lesson: Present, Late, Absent, Cancelled and N/A")}
 <h2>Mark everyone present at once</h2>
@@ -360,11 +360,12 @@ PAGES["teacher-register.html"] = dict(
   "Choose <strong>All present for the day</strong> at the top right.",
   "Only lessons that are not marked yet are set to Present &mdash; anything you already marked stays as it is.",
 ])}
-<h2>Add or cancel a lesson</h2>
+<h2 id="add-or-cancel-a-lesson">Add or cancel a lesson</h2>
 <ul>
   <li><strong>Add a lesson</strong> records an extra lesson on that day.</li>
-  <li><strong>Cancel a lesson</strong> marks a lesson as not happening, with a reason parents can see.</li>
+  <li><strong>Cancel a lesson</strong> lets you choose one lesson, one class if it meets that day, or all lessons on the date. Review the selection before confirming. If you choose a class, check its full name on the confirmation. Parents can see the reason if you add one.</li>
 </ul>
+{shot("register-cancel-review.png", "Confirmation for all lessons on the selected date, with Back to edit and Cancel all lessons") }
 {tip("Group lessons (like choirs) appear as one row showing how many pupils are in the group. Open the row to mark each pupil.")}
 """)
 

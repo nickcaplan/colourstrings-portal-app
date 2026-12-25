@@ -782,6 +782,19 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .hm-row .hm-t.wrap{white-space:normal;line-height:1.25}
 
 /* One blue per theme: --cms-blue fills and selected states; --blue-ink is the same blue (light) or its readable tint (dark) for text and outlines. */
+.cancellation-sheet h3{font-size:1.125rem}
+.cancellation-sheet .addlbl{display:grid;gap:4px;font-size:.875rem}
+.cancellation-sheet .subj,.cancellation-sheet textarea{box-sizing:border-box;min-width:0;min-height:44px;max-width:100%;font-size:1rem}
+.cancellation-sheet textarea{margin:0}
+.cancellation-sheet .cx-date,.cancellation-sheet .cx-explainer{margin:0 0 10px}
+.cancellation-sheet .cx-class-name{margin:0 0 8px;overflow-wrap:anywhere}
+.banner[data-cx-result]:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
+.cancellation-sheet .cx-email{min-height:44px;font-size:.875rem}
+.cancellation-sheet .cx-summary{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;overflow-wrap:anywhere}
+.cancellation-sheet .cx-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cancellation-sheet .cx-buttons .bigbtn,.cancellation-sheet .cx-review{min-height:48px;height:auto;width:100%!important;min-width:0;max-width:none;margin:0;padding:8px 10px!important;line-height:1.2;font-size:1rem}
+.cancellation-sheet .bigbtn:disabled{background:var(--surface3);color:var(--muted);box-shadow:none;cursor:not-allowed}
+@media (max-width:26em){.cancellation-sheet .cx-buttons{grid-template-columns:1fr}}
 .bigbtn.dangerfill{background:var(--cms-red);color:#fff;box-shadow:0 4px 12px rgba(224,49,49,.25)}
 .bigbtn.ghostbtn.warn{color:var(--red-ink)!important;border:1px solid var(--red-ink)!important}
 .bigbtn,.bigbtn.ghostbtn,.bigbtn.dangerfill,.bigbtn.danger{min-height:48px;padding-top:0;padding-bottom:0;display:flex;align-items:center;justify-content:center}
