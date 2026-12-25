@@ -1094,26 +1094,17 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .person-link{display:inline-flex;align-items:center;gap:.32em;min-height:44px;max-width:100%;overflow-wrap:anywhere;text-decoration:none;border-radius:4px}
 :is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application)::after,
 a.ad-card-application-link::before{content:"";display:inline-block;inline-size:.8em;block-size:.8em;min-inline-size:.55rem;flex:none;background:currentColor;clip-path:polygon(0 43%,71% 43%,46% 17%,56% 7%,100% 50%,56% 93%,46% 83%,71% 57%,0 57%);pointer-events:none}
-/* Paint the cue in the end padding of the inline link. Unlike a separate
-   icon box, the padding follows the last text fragment, even with trailing spaces. */
+/* Editable link labels can include long URLs and nonbreaking spaces.
+   A single outlined action makes the whole label clickable, with no loose icon. */
 :is(.rte a,.msg-body a,.msg-t a){
-  padding-inline-end:1em;white-space:normal;
-  background:linear-gradient(135deg,transparent 43%,currentColor 44% 56%,transparent 57%) right .08em center/.66em .66em no-repeat,
-    linear-gradient(currentColor,currentColor) right .08em top calc(50% - .29em)/.45em .08em no-repeat,
-    linear-gradient(currentColor,currentColor) right .08em top calc(50% - .11em)/.08em .45em no-repeat;
+  display:inline-block;min-inline-size:44px;min-block-size:44px;max-inline-size:100%;
+  padding:.5em .55em;border:1px solid currentColor;border-radius:10px;
+  line-height:1.25;white-space:normal;overflow-wrap:anywhere;vertical-align:middle;
 }
-:is(.rte a,.msg-body a,.msg-t a)[href^="mailto:"]{
-  background:linear-gradient(currentColor,currentColor) right .08em top calc(50% - .22em)/.73em .065em no-repeat,
-    linear-gradient(currentColor,currentColor) right .08em top calc(50% + .22em)/.73em .065em no-repeat,
-    linear-gradient(currentColor,currentColor) right .08em center/.065em .5em no-repeat,
-    linear-gradient(currentColor,currentColor) right .745em center/.065em .5em no-repeat,
-    linear-gradient(39deg,transparent 40%,currentColor 42% 58%,transparent 60%) right .445em top calc(50% - .07em)/.34em .28em no-repeat,
-    linear-gradient(-39deg,transparent 40%,currentColor 42% 58%,transparent 60%) right .105em top calc(50% - .07em)/.34em .28em no-repeat;
-}
-:is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application,.msg-body a,.msg-t a):hover{background-color:var(--blue-soft);text-decoration:none}
+:is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application,.rte a,.msg-body a,.msg-t a):hover{background-color:var(--blue-soft);text-decoration:none}
 @media(forced-colors:active){
   :is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application)::after,
-  a.ad-card-application-link::before,:is(.rte a,.msg-body a,.msg-t a){forced-color-adjust:none;color:LinkText}
+  a.ad-card-application-link::before{forced-color-adjust:none;color:LinkText}
 }
 .person-selector-link{display:block;margin-block:2px 0;min-width:0}
 [data-person-heading]:focus{outline:none}

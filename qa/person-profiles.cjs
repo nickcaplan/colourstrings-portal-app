@@ -85,30 +85,35 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const idrisHome = unfinished.getByRole('link',{name:'Idris Bellmere',exact:true});
         await nellHome.scrollIntoViewIfNeeded(); await fit(); await shot('office-home-teacher-links');
         if(width===390 && scale===100){
-          // Render both link cue types in the real Portal stylesheet at the
-          // widths where an inline-block used to leave the cue on its own.
-          const wrap=await p.evaluate(()=>{
+          // The rich-link target must contain its entire label, even for
+          // pasted URLs ending in a nonbreaking space in a narrow message.
+          const wrapped=await p.evaluate(()=>{
             const container=document.createElement('div');
             container.style.cssText='position:absolute;left:0;top:0;overflow:hidden;z-index:10;';
             document.body.append(container);
             try {
-              for(const className of ['msg-body','msg-t','rte']) for(const href of ['https://example.test/','mailto:policy@example.test']) for (const suffix of ['', ' ']) {
+              for (const className of ['msg-body','msg-t','rte']) for (const href of ['https://example.test/','mailto:policy@example.test']) {
                 container.className=className;
-                container.style.font='16px/20px Arial';
+                container.style.font='16px/22px Arial';
                 const link=document.createElement('a');
-                link.href=href;link.textContent='Read the school policy'+suffix;container.replaceChildren(link);
-                for(let width=150;width<=190;width++){
-                  container.style.width=`${width}px`;
-                  const lastWord=new Range();lastWord.setStart(link.firstChild,16);lastWord.setEnd(link.firstChild,22);
-                  const word=lastWord.getBoundingClientRect();
-                  const cue=[...link.getClientRects()].at(-1);
-                  if(cue.top!==word.top || cue.right<=word.right || cue.right>container.getBoundingClientRect().right+.5 || getComputedStyle(link).backgroundImage==='none') return {className,width,href,suffix,cue:[cue.top,cue.right],word:[word.top,word.right],container:container.getBoundingClientRect().right,background:getComputedStyle(link).backgroundImage};
+                link.href=href;container.replaceChildren(link);
+                for (const label of ['Read the school policy','https://example.test/reallylongschoolinformationlink']) for (const suffix of ['', ' ', '\u00a0']) {
+                  link.textContent=label+suffix;
+                  for(let width=150;width<=190;width++){
+                    container.style.width=`${width}px`;
+                    const target=link.getBoundingClientRect(), style=getComputedStyle(link);
+                    const range=new Range();range.selectNodeContents(link);
+                    const text=range.getBoundingClientRect();
+                    if (target.height<44 || target.right>container.getBoundingClientRect().right+.5 || text.right>target.right+.5 || text.bottom>target.bottom+.5 || style.textDecorationLine!=='none' || style.borderRightStyle!=='solid' || getComputedStyle(link,'::after').content!=='none') {
+                      return {className,width,href,label,suffix};
+                    }
+                  }
                 }
               }
               return null;
             } finally { container.remove(); }
           });
-          assert.equal(wrap,null,`Inline link cue must sit beside its final word: ${JSON.stringify(wrap)}`);
+          assert.equal(wrapped,null,`Outlined link must contain its text and fit: ${JSON.stringify(wrapped)}`);
         }
         for (const [trigger,teacher] of [[nellHome,'Nell Wrenford'],[idrisHome,'Idris Bellmere']]) {
           await trigger.scrollIntoViewIfNeeded();
