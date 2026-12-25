@@ -150,6 +150,7 @@ const box = async locator => { const b = await locator.boundingBox(); assert.ok(
           assert.deepEqual(snapshot(await state(page)),previous,'Review cannot write');
           assert.match(await d.locator('#cxSummary').innerText(),scope==='day'? /All lessons/ : scope==='class' ? /Fictional ensemble \(Afternoon\)/ : /Milo Alderby/);
           assert.match(await d.locator('#cxSummary').innerText(),/12th December/);
+          await d.getByText(scope==='class' ? 'Parent email requested. No email will be sent.' : 'No email requested.', {exact:true}).waitFor();
           assert.equal(await page.evaluate(()=>document.activeElement?.textContent.trim()),'Confirm cancellation');
           await page.keyboard.press('Enter');
           assert.deepEqual(snapshot(await state(page)),previous,'Enter on the review heading cannot cancel');
