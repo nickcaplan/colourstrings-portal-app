@@ -1016,7 +1016,7 @@ export class MockStore implements RegisterStore {
     const { me, office } = this.sender();
     const ids = office ? [...new Set([...this.s.slots.flatMap(s => s.pupilId ? [s.pupilId] : []), ...(this.s.localPupils ?? []).map(p => p.id)])] : this.pupilsOf(me.userId);
     return { pupils: ids.map(id => ({ id, name: this.pupilFullName(id) })).sort((a, b) => a.name.localeCompare(b.name)),
-      teachers: office ? this.s.teachers.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) : [] };
+      teachers: this.s.teachers.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) };
   }
   /** The parent view can see only its household; a teacher sees only their own pupils' carers. */
   visibleParents() {

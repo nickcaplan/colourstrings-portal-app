@@ -40,6 +40,16 @@ const fresh = () => { mem.clear(); };
 const audit = async () => (await (await store("staff", "office@example.co.uk")).overview()).audit.map((a: { who: string; what: string }) => `${a.who}: ${a.what}`);
 
 describe("Feature: Teacher completes the register", () => {
+  it("Scenario: name search lists teaching colleagues but only pupils on my register", async () => {
+    fresh();
+    const t = await store("staff", "teacher-rowan@example.test");
+    const directory = t.directorySearch();
+    expect(directory.teachers).toEqual([{id:"t-b",name:"Briar Flintmere"},{id:"t-a",name:"Rowan Mirevale"}]);
+    expect(directory.pupils.map(p => p.id).sort()).toEqual(["p-1", "p-2", "p-3"]);
+    const colleague = await t.teacherPage("t-b");
+    expect(colleague.lessons.map(lesson => lesson.pupilId)).toEqual([undefined]);
+    await expect(t.pupilPage("p-9")).rejects.toThrow("not on your register");
+  });
   it("Scenario: marking each pupil with one of the five values completes the day", async () => {
     fresh();
     const t = await store("staff", "teacher-rowan@example.test");

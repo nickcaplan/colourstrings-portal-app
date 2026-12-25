@@ -418,19 +418,21 @@ async function parentSearchItems(): Promise<HeaderSearchItem[]> {
   const pages: [Tab, string][] = [["home", "Home"], ["timetable", "Timetable"], ["register", "Register"]];
   if (pReports.length) pages.push(["reports", "Reports"]);
   if (sampleBilling) pages.push(["invoices", "Invoices"]);
-  const openTeacherFromSearch = (id:string) => (trigger:HTMLElement, resume:(trigger:HTMLElement)=>void) => {
+  const openPersonFromSearch = (kind:"pupil"|"teacher", id:string) => (trigger:HTMLElement, resume:(trigger:HTMLElement)=>void) => {
     if (store.session()?.userId !== s.userId) return;
-    if (teacherId === id) { resume(trigger); return; }
+    if (kind === "pupil" && !store.familyPupilPerson(id)) return;
+    if (kind === "teacher" ? teacherId === id : person?.kind === kind && person.id === id) { resume(trigger); return; }
     profileTrail.open(trigger,draftOwner(),{person,teacherId,tab,kid:kidFilter,notes:notesPage,invoice:invoiceId,sheet:sheetOpen,edit:editId},resume);
     const reason = root.querySelector<HTMLTextAreaElement>('#reason');
     if (sheetOpen && reason) reasonText = reason.value;
     readEdit();
-    profileOpen = false; notesPage = false; person = null; teacherId = id; sheetOpen = false; editId = null; menuOpen = false;
+    profileOpen = false; notesPage = false; person = kind === "pupil" ? {kind,id} : null; teacherId = kind === "teacher" ? id : ""; sheetOpen = false; editId = null; menuOpen = false;
     void render().then(() => profileTrail.heading());
   };
   const teachers = await store.parentTeachers();
   return [...pages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { tab = id; invoiceId = ""; resetCompose(); }) })),
-    ...teachers.map(({ teacherId: id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", openFromSearch: openTeacherFromSearch(id) }))];
+    ...store.familyPupilNames().map(({ id, name }) => ({ id: `pupil:${id}`, label: name, hint: "Pupil", openFromSearch: openPersonFromSearch("pupil",id) })),
+    ...teachers.map(({ teacherId: id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", openFromSearch: openPersonFromSearch("teacher",id) }))];
 }
 const keepSel = (el: HTMLElement): string => el.closest(".ptabs,.seg,.dates,.roletabs,.picker") ? "[data-act=\"" + el.dataset.act + "\"]" + Object.entries(el.dataset).filter(([k]) => k !== "act").map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase()) + "=\"" + String(v).replace(/"/g, "") + "\"]").join("") : "";
 root.addEventListener("click", async (e) => {

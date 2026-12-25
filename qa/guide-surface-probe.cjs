@@ -15,7 +15,7 @@ const sharedRoutes={teacher:['register','timetable','notes','messages'],office:[
   parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
 const contactPath='/explore/staff/teacher-contacts/';
-const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','finance/search','teachers/directory','teachers/contact','teachers/contact-message'];
+const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/people-search','finance/search','teachers/directory','teachers/contact','teachers/contact-message'];
 function routeFile(root,request){
   const parsed=new URL(request); let p=parsed.pathname;
   let full=path.resolve(root,'.'+p+(p.endsWith('/')?'index.html':''));
@@ -92,6 +92,26 @@ async function probe(root,hosted=false){
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));
           (rendered[id]??=[]).push([width,height,theme,state.map(([text,...rest])=>[stableText(text),...rest])]);
+        }
+        if (area==='teacher') {
+          await page.goto(origin+entry.teacher);
+          await page.getByRole('button',{name:'Search',exact:true}).click();
+          const modal=page.locator('#portal-search[open]');
+          const input=modal.getByRole('combobox');
+          await input.fill('Bellmere');
+          const match=modal.getByRole('option',{name:'Idris Bellmere Teacher',exact:true});
+          await match.waitFor();
+          await page.evaluate(()=>document.fonts.ready);
+          const state=await modal.locator(':is(h2,input,button)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{
+            const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+            return [(e instanceof HTMLInputElement ? e.value : (e.getAttribute('aria-label')||e.innerText).trim()),Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),c.color,c.backgroundColor];
+          }));
+          (rendered['teacher/people-search']??=[]).push([width,height,theme,state]);
+          const shots=process.env.PORTAL_SEARCH_GUIDE_SHOTS;
+          if (shots) {
+            fs.mkdirSync(shots,{recursive:true});
+            await page.screenshot({path:path.join(shots,`teacher-people-search--${width<700?'mobile':'desktop'}-${theme}.png`)});
+          }
         }
         if (area==='office') {
           await page.goto(origin+`${contactPath}?from=office`);
