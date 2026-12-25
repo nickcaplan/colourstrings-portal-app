@@ -1,3 +1,4 @@
+export function installNavigationHistory(): void;
 export function openNavigationPanel(panel: HTMLDialogElement, trigger: HTMLElement, options?: {
   initial?: HTMLElement | null;
   findTrigger?: () => HTMLElement | null;

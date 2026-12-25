@@ -22,6 +22,7 @@ node qa/staging-visible-copy.cjs
 node qa/finance-routes.cjs
 node qa/mobile-menu-fit.cjs
 node qa/teacher-contacts.cjs
+node qa/person-profiles.cjs
 node qa/cosmetic-fixes.cjs
 CSP_MODE=staging node qa/desktop-header-search.cjs
 bash release/contract/seal-shared-prelaunch.sh check "$proof/after"

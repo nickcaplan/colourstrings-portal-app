@@ -6,6 +6,7 @@ import { ExtrasInvoices } from './extrasInvoices';
 import { StaffInvoices } from './staffInvoices';
 import { invoices } from './financeFixtures';
 import { BursaryReport } from './bursary';
+import { closeFinanceProfile, financeProfilePanel, financePeople, openFinanceProfile, type FinancePersonKind } from './financeProfiles';
 
 const views = [['balances', 'Family balances'], ['exceptions', 'Payment exceptions'], ['reminders', 'Payment reminders'], ['deposits', 'Deposits'], ['extras', 'Extras invoices'], ['staff', 'Staff invoices'], ['bursary', 'Bursary report']] as const;
 type View = typeof views[number][0];
@@ -38,10 +39,13 @@ export class OfficeFinance {
   showView(view: string) {
     if (views.some(([id]) => id === view)) this.view = view as View;
   }
-  searchItems(open: (view: View, invoice?: string) => void): HeaderSearchItem[] {
+  searchItems(open: (view: View, invoice?: string) => void, openPerson: (kind: FinancePersonKind, id: string, option: HTMLElement, search: HTMLDialogElement) => void): HeaderSearchItem[] {
+    const directory = financePeople();
+    const people = (Object.keys(directory) as FinancePersonKind[]).flatMap(kind => directory[kind].map(person=>({...person,kind})));
     return [
       ...views.map(([id,label], index) => ({id: 'finance-' + id, label, suggest: index < 4, open: () => open(id)})),
       ...invoices.map(i => ({id: 'invoice-' + i.id, label: i.family, hint: `${i.pupils} · ${i.id}`, open: () => open('balances', i.id)})),
+      ...people.map(person => ({ id: `finance-profile-${person.kind}-${encodeURIComponent(person.id)}`, label: person.name, hint: `${person.kind} profile`, openOverSearch: (option: HTMLElement, search: HTMLDialogElement) => openPerson(person.kind, person.id, option, search) })),
     ];
   }
   mount(container: HTMLElement, currentAccount: () => string, stagingLayout = false, navigate?: (view: View) => void) {
@@ -85,7 +89,20 @@ export class OfficeFinance {
         navigate?.('reminders');
         focusQuiet(container.querySelector<HTMLElement>('#pr-reminder'));
       }, this.view);
+      container.querySelector('main')?.insertAdjacentHTML('beforeend', financeProfilePanel);
     };
+    container.addEventListener('click', event => {
+      if (event.defaultPrevented || !allowed() || !(event.target instanceof Element)) return;
+      const back = event.target.closest<HTMLElement>('[data-role-profile-back]');
+      if (back) { event.preventDefault(); closeFinanceProfile(container); return; }
+      const link = event.target.closest<HTMLAnchorElement>('a[data-finance-person]');
+      if (!link) return;
+      const kind = link.dataset.financePerson as FinancePersonKind;
+      const id = link.dataset.personId;
+      if (!['family','student','parent','teacher'].includes(kind) || !id) return;
+      event.preventDefault(); event.stopPropagation();
+      openFinanceProfile(container, link, kind, id);
+    });
     const focusCurrent = () => { const title = container.querySelector<HTMLElement>('.pr-panel h2, .pr-panel h3') ?? container.querySelector<HTMLElement>('h1'); if (title) { title.tabIndex = -1; focusQuiet(title); } };
     paint();
     return (next: View, invoice?: string) => {

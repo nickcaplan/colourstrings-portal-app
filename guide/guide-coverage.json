@@ -147,6 +147,14 @@
       "page": "getting-started.html",
       "text": "Saved messages appear under",
       "anchor": "message-a-teacher"
+    },
+    "office/teacher-profile": {
+      "page": "office-registers.html",
+      "text": "Open a teacher profile"
+    },
+    "parent/carer-profile": {
+      "page": "parent-home.html",
+      "text": "Open a family profile"
     }
   },
   "exceptions": {
@@ -186,7 +194,7 @@
     },
     "finance-review": {
       "feature": "finance/staff",
-      "surface": "61706a1c429d70f4ce2a00570ba3dcd9f9553a59b5b1cfa1affe346a2b135f96"
+      "surface": "70eb9aac12854600ef759d8e81a90b3654dcb40e314f2cfee729f31c7da390f2"
     },
     "finance-sections": {
       "feature": "finance/balances",
@@ -206,11 +214,11 @@
     },
     "absence-dialog": {
       "feature": "parent/home",
-      "surface": "05d359cea45ba77d1d0499862fc1a73566e050a420db72e8ef2319ccb5a297f0"
+      "surface": "5c1d88adbf6edba58b018350a4fad4d58dd12f1fc2f14682fcd4f9ab8d629dd8"
     },
     "parent-home": {
       "feature": "parent/home",
-      "surface": "05d359cea45ba77d1d0499862fc1a73566e050a420db72e8ef2319ccb5a297f0"
+      "surface": "5c1d88adbf6edba58b018350a4fad4d58dd12f1fc2f14682fcd4f9ab8d629dd8"
     },
     "parent-billing": {
       "feature": "parent/invoices",
@@ -218,7 +226,7 @@
     },
     "parent-register": {
       "feature": "parent/register",
-      "surface": "388ad2739560bd2f88bb89e826a666c77131cf054f469350c678a7ea799cc103"
+      "surface": "803d86513222d2523cfd2c4c87584f116b5c3a63725a56305b41dd5b5c8816e5"
     },
     "parent-timetable": {
       "feature": "parent/timetable",
@@ -258,7 +266,7 @@
     },
     "teacher-contact": {
       "feature": "teachers/contact",
-      "surface": "5ac7c1ac5c733c44815287962b18a97b53e307d11ac2b45bcaef474c350d0640"
+      "surface": "26dfd91e5bae296525bee16d8c826e18ffbe690c75c81a08430e0e718a427e25"
     },
     "teacher-contact-message": {
       "feature": "teachers/contact-message",
@@ -267,7 +275,15 @@
     "teacher-directory": {
       "feature": "teachers/directory",
       "surface": "7eafdeb9640c290fa1f5c138033e2e6d2274eaf7ff61a3bb7e4bec87875c3f8f"
+    },
+    "office-teacher-profile": {
+      "feature": "office/teacher-profile",
+      "surface": "feb59049b3ddcdf2e38c90c1858417fc06643197d1d6db7ab31195806cab5433"
+    },
+    "parent-profile": {
+      "feature": "parent/carer-profile",
+      "surface": "bc26be6b637ae8a51e5a93ca0e24dcc420a10d4e34ed5c1cf1dc0f9866b28425"
     }
   },
-  "appSource": "bcec763b9acef9c9fc9af2554ed58afb8fb5fb56a2faf0186dbf9b8f2ddb399c"
+  "appSource": "cb12938638d36ce9c4e338ef7373f56bffb8c5d965c1cf9ea0d2b73042cb7d90"
 }

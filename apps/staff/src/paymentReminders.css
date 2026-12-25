@@ -19,6 +19,7 @@
 .pr-card fieldset { min-width:0; border:1px solid var(--line2); border-radius:10px; margin:0 0 .65rem; padding:0 .55rem; }
 .pr-card .pr-choice { min-height:44px; display:flex; gap:.45rem; align-items:center; }
 .pr-choice input { flex:none; width:1rem; height:1rem; }
+.pr-recipient-toggle { display:grid; place-items:center; flex:none; min-width:44px; min-height:44px; cursor:pointer; }
 .pr-actions { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center; }
 .pr-actions a, .pr-card .bigbtn { font-size:inherit; min-height:44px; height:auto; max-width:100%; border-radius:10px; margin:0; overflow-wrap:anywhere; }
 .pr-actions a { display:inline-flex; align-items:center; justify-content:center; text-align:center; }

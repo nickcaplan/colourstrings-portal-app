@@ -448,7 +448,7 @@ PAGES["office-dashboard.html"] = dict(
 {steps([
   f"Open the portal as the office (choose <strong>Office</strong> on the <a href='{PORTAL_EXPLORE}'>explore page</a>). The dashboard opens straight away.",
   "The four cards at the top count today's registers done, absences reported by parents, cancelled dates and emails logged.",
-  "Below, <strong>Registers still to finish</strong> lists each teacher and how far they have got. Choose <strong>Open registers</strong> to jump to the registers overview.",
+  "Below, <strong>Registers still to finish</strong> lists each teacher and how far they have got. Choose a teacher's name to open their profile, or <strong>Open registers</strong> to see the registers overview.",
 ])}
 {shot("office-home.png", "The office dashboard with stat cards and registers still to finish")}
 """)
@@ -465,6 +465,9 @@ PAGES["office-registers.html"] = dict(
   "Narrow down by teacher or by department with the filter lists.",
 ])}
 {shot("office-registers.png", "The office registers overview with status, teacher and department filters")}
+<h2>Open a teacher profile</h2>
+<p>Choose a teacher's name in the results, or choose the profile link below a teacher list. The profile shows their classes and, for the Office, their staff record and current pupils. Choose a pupil's name to open their profile. Choose <strong>Back</strong> to return to where you were without losing your register filters.</p>
+{shot("office-teacher-profile.png", "Idris Bellmere's profile opened from the Registers overview")}
 <h2>Fix a past register</h2>
 {steps([
   "Open <strong>Edit a past register</strong> on the right.",
@@ -555,6 +558,9 @@ PAGES["parent-home.html"] = dict(
   "If you have more than one child, use the child chips at the top (<strong>All children</strong> or one child's name) to filter everything you see. Your choice follows you across sections.",
 ])}
 {shot("parent-home.png", "The parent home page with next lessons and child chips")}
+<h2>Open a family profile</h2>
+<p>Choose your name on Home to see your family's pupils. Choose a pupil to see their teachers and lessons. A teacher's name opens their profile. Choose <strong>Back</strong> to return to the page and link you started from.</p>
+{shot("parent-profile.png", "A parent profile showing the pupils in that family")}
 <h2>Report an absence</h2>
 {steps([
   "Choose <strong>Report an absence</strong>.",
@@ -664,6 +670,7 @@ PAGES["office-finance.html"] = dict(
 <p>Open <strong>Payment exceptions</strong> (under the <strong>menu button</strong> on a phone). Choose <strong>Unmatched</strong>, <strong>Possible duplicate</strong> or <strong>Returned</strong> to narrow the list. Choose <strong>All exceptions</strong> to see it all again. On a phone, open a row to see its bank reference and date.</p>
 {shot("finance-exceptions.png", "Payment exceptions with the Returned filter selected and one matching result")}
 <h2 id="family-balances">Check instalments and prepare a reminder</h2>
+<p>Choose a family or pupil name to see their Finance profile. Choose <strong>Back</strong> to return to the same results or invoice. The profile shows Finance information only.</p>
 <p>Search by family name or invoice reference. Choose a status to narrow the list. On a phone, <strong>Totals</strong> sits beside the status control and opens below it.</p>
 {shot("finance-controls.png", "Family balances search and status controls", mobile_alt="Phone: search above the status menu and collapsed Totals button", desktop_alt="Desktop: search and status controls above the totals summary and invoice cards")}
 <p><strong>Due now</strong> is the amount due at the moment. <strong>Outstanding in total</strong> can include later instalments. <strong>Credit balance</strong> is a separate status. On a phone, open <strong>Totals</strong> for the combined amounts for the invoices in the filtered list.</p>

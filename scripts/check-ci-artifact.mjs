@@ -78,6 +78,14 @@ try {
  await p.getByText('Date of birth',{exact:true}).waitFor();
  assert.equal(await q('#portal-search').count(),0);
  await p.getByRole('button',{name:'Back',exact:true}).click();
+ const restoredSearch=q('#portal-search[open]');
+ const restoredResult=restoredSearch.getByRole('option',{name:'Ari Fellwick Pupil',exact:true});
+ await restoredResult.waitFor();
+ assert.equal(await restoredSearch.locator('#portal-query').inputValue(),'fell');
+ assert.equal(await restoredResult.evaluate(el=>el===document.activeElement),true);
+ await p.keyboard.press('Escape');
+ await restoredSearch.waitFor({state:'hidden'});
+ assert.equal(await search.evaluate(el=>el===document.activeElement),true);
  await openSection(p,'Register');
  await q('.gcard-head').first().waitFor();
  await q('.hd-avatar').click();
@@ -159,6 +167,21 @@ try {
   await shot.screenshot({path:`${process.env.PARENT_INVOICE_SHOTS}/own-invoice-${width}-${theme}.png`,fullPage:true});await cs.close();
  }
  console.log('PASS Parent invoices: Finance recipient is optional, invoice questions open a blank message with a fixed Finance destination, and list and direct links respect household and signed-in scope; no send.');
+ await p.goto(`${origin}/parents/`);
+ const homeChildren=p.locator('h2.pagetitle + .pagesub a.person-link');
+ await homeChildren.first().waitFor();
+ const names=['Juno Valegrove','Ari Fellwick'];
+ assert.deepEqual(await homeChildren.allTextContents(),names);
+ assert.equal(new Set(await homeChildren.evaluateAll(links=>links.map(link=>link.pathname))).size,2);
+ const edgeShots=process.env.PORTAL_PROFILE_EDGE_SHOTS;
+ if(edgeShots){await mkdir(edgeShots,{recursive:true});await p.screenshot({path:`${edgeShots}/parent-siblings-390.png`});}
+ for(const name of names){
+  const pupil=homeChildren.filter({hasText:name});
+  await pupil.press('Enter');
+  await p.getByRole('heading',{level:1,name,exact:true}).waitFor();
+  await p.getByRole('button',{name:'Back',exact:true}).click();
+  assert.equal(await pupil.evaluate(el=>el===document.activeElement),true);
+ }
  await logout();await p.reload();await loggedOut();
  await p.goto(`${origin}/staff/registers`);await q('[data-act=role][data-role=office]').click();await fill('office','demo');
  await q('.hd-avatar').waitFor();await openSection(p,'Registers');await p.getByRole('heading',{name:'Registers',exact:true}).waitFor();await logout();
@@ -552,5 +575,5 @@ try {
  }
  console.log('PASS Take a tour: profile-menu launch for teacher, office and parent, every step inside the viewport with buttons inside the card and consistent size at 390 and 1440, Next/Back/arrows, Skip and Escape with focus return, no auto-start, read-only during the tour (marking, theme, profile form and keyboard activation paused, sign-out ends it, all restored after), direct ?tour URL after and without sign-in, no page overflow; no external requests.');
  assert.deepEqual(errors,[]);
- console.log('PASS mock journeys: Staff/Parent/Office isolation, register save after reload, 14px register pills with a single Note icon, teacher surnames shown, pupil About facts, scoped header Search and finance suggestions, guide link in the account menu, Parent compose guard, persistent sign-out; no message sent.');
+ console.log('PASS mock journeys: Staff/Parent/Office isolation, register save after reload, 14px register pills with a single Note icon, teacher surnames shown, pupil About facts, scoped header Search, profile return and Escape focus, finance suggestions, guide link in the account menu, Parent compose guard, persistent sign-out; no message sent.');
 } finally {await browser?.close();await new Promise(ok=>server.close(ok));}

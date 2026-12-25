@@ -1,8 +1,9 @@
+import {PersonTrail, personLink, type PersonRef} from "@cms/core";
 import { toggleHeaderTheme } from "@cms/core";
 import { stagingDirectEntry, teacherContactsAvailable, teacherContactsHref } from "@cms/core";
 import "@cms/core/styles.css";
 import logo from "@cms/core/logo.jpg";
-import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, config } from "@cms/core";
+import { messageHtml, sampleInvoicePdf, DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, DEMO_ACCOUNTS, MockStore, guestEntryHtml, guestRoleLinks, rememberGuestRole, choseGuestParent, toggleHeaderSearch, type HeaderSearchItem, startTour, type TourStep, parseParentRoute, parentSegs, routeSegs, joinPath, joinNames, fmtDate, dayWord, ordSup, applyTheme, installMenuFocus, installStripCentre, installDropdowns, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage, installScrollLock, esc, statusInfo, themeLabel, type PortalView, type Thread, type MessageTarget, type ParentNote, type ParentReport, type TimetableView, type RegisterView, type RegisterTerm, type Status, type InviteInfo, type JoinStage, joinView, forgotView, profileView, headerHtml, config } from "@cms/core";
 
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
 const guestChoice = GUEST ? new URLSearchParams(location.search).get("role") : null;
@@ -42,30 +43,56 @@ const newIds = new Set<string>();
 const msgUnread = (): number => pMsgs.filter((t) => t.unread).length;
 let tab = "home" as Tab;
 let teacherId = "", ptc: import("@cms/core").ParentTeacherCard | null = null;
-/** Teacher names the family can click through to, from the teachers they may message. */
-const teacherLink = (name: string): string => { const t = pTeachers.find((x) => x.name === name); return t ? `<button type="button" class="plink" data-act="teacheropen" data-id="${esc(t.teacherId)}">${esc(name)}</button>` : esc(name); };
+let person: PersonRef | null = null;
+let children: {id:string;name:string}[] = [];
+const profileLink = (kind:PersonRef['kind'],id:string|undefined,name:string) => id && name ? personLink(BASE,{kind,id},name) : esc(name);
+const childLink = (name: string,id?:string) => {
+  const matches = children.filter(p => p.name === name || p.name.split(' ')[0] === name);
+  return profileLink('pupil',id ?? (matches.length === 1 ? matches[0].id : undefined),name);
+};
+/** Resolve names only within the family's visible roster; ambiguity stays plain text. */
+const teacherLink = (name: string,id?:string) => {
+  const matches = pTeachers.filter(t => t.name === name);
+  return profileLink('teacher',id ?? (matches.length === 1 ? matches[0].teacherId : undefined),name);
+};
+const recipientProfile = (id:string) => {
+  const recipient = pRecipients.find(t => t.teacherId === id && pTeachers.some(teacher => teacher.teacherId === id));
+  return recipient ? teacherLink('Profile: ' + recipient.name, recipient.teacherId) : '';
+};
+const contactLink = (name:string,id?:string) => profileLink('parent',id && store.parentPerson(id) ? id : undefined,name);
+const personBack = `<button type="button" class="pf-back" data-act="tcback"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>`;
+function familyProfile() {
+  const pupil = person?.kind === 'pupil' ? store.familyPupilPerson(person.id) : null;
+  const parent = person?.kind === 'parent' ? store.parentPerson(person.id) : null;
+  const heading = pupil?.name ?? parent?.name ?? 'Profile unavailable';
+  const section = (title:string, items:string[]) => items.length ? `<section class="pp-sec"><h2 class="group-title">${esc(title)}</h2><ul class="profile-name-list${title === 'Pupils' ? ' profile-columns' : ''}">${items.map(item=>`<li>${item}</li>`).join('')}</ul></section>` : '';
+  return `<div class="wrap"><div class="content"><div class="phone"><div class="card family-profile"><div class="profile-title">${personBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(heading)}</h1></div>
+    <div class="profile-columns">${pupil ? section('Teachers',pupil.teachers.map(t=>teacherLink(t.name,t.id)))+section('Lessons',pupil.lessons.map(esc)) : ''}${parent ? section('Pupils',parent.pupils.map(p=>childLink(p.name,p.id))) : ''}</div>
+    </div></div></div></div>`;
+}
 function teacherCardView(): string {
   const t = ptc!;
-  const kids = t.children.length ? `<div class="pp-sec"><div class="group-title">Your children with ${esc(t.name)}</div><div class="pp-row">${esc(t.children.join(", "))}</div></div>` : "";
+  const kids = t.children.length ? `<div class="pp-sec"><div class="group-title">Your children with ${esc(t.name)}</div><div class="pp-row">${t.children.map(name=>childLink(name)).join(", ")}</div></div>` : "";
   const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row">${esc(c)}</div>`).join("")}</div>` : "";
   return `<div class="wrap"><div class="content"><div class="phone">${tabsHtml()}<div class="card">
-    <div style="padding:12px 16px 4px"><button type="button" class="pf-back" data-act="tcback"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button><h2 class="pagetitle">${esc(t.name)}</h2>${t.former ? `<div class="pagesub">Former teacher</div>` : ""}</div>
+    <div class="profile-title">${personBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(t.name)}</h1>${t.former ? `<div class="pagesub">Former teacher</div>` : ""}</div>
     <div class="btns person-actions"><button type="button" class="chg" data-act="ptcmsg" data-id="${esc(t.id)}">Message teacher</button>${teacherContactsAvailable() ? `<a class="chg" href="${esc(teacherContactsHref('parent', t.id))}">Contact details</a>` : ""}</div>
-    ${kids}${classes}
+    <div class="profile-columns">${kids}${classes}</div>
   </div></div></div></div>`;
 }
 const BASE = import.meta.env.BASE_URL;
+const profileTrail = new PersonTrail<{person:PersonRef|null;teacherId:string;tab:Tab;kid:string;notes:boolean;invoice:string;sheet:boolean;edit:string|null}>(root);
 let routedFor = "", urlApplied = false;
 function applyUrl() {
   if (!store.session()) return;
   const r = parseParentRoute(routeSegs(BASE, location.pathname));
-  resetCompose(); tab = r.tab === "invoices" && !sampleBilling ? "home" : r.tab; invoiceId = sampleBilling ? r.invoiceId ?? "" : ""; profileOpen = !GUEST && r.profile; teacherId = r.teacherId; notesPage = false; urlApplied = true;
+  resetCompose(); tab = r.tab === "invoices" && !sampleBilling ? "home" : r.tab; invoiceId = sampleBilling ? r.invoiceId ?? "" : ""; profileOpen = !GUEST && r.profile; teacherId = r.teacherId; person = r.person ?? null; notesPage = false; urlApplied = true;
   kidFilter = new URLSearchParams(location.search).get("kid") ?? "";
 }
 function syncUrl() {
   if (!store.session() || joinToken) return;
-  const want = joinPath(BASE, parentSegs({ tab, profile: profileOpen, teacherId, invoiceId })) + (kidFilter ? "?kid=" + encodeURIComponent(kidFilter) : "");
-  if (want !== location.pathname + location.search) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(null, "", want); }
+  const want = joinPath(BASE, parentSegs({ tab, profile: profileOpen, teacherId, invoiceId, person })) + (kidFilter ? "?kid=" + encodeURIComponent(kidFilter) : "");
+  if (want !== location.pathname + location.search) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(profileTrail.routeState(), "", want); }
   urlApplied = false;
   syncHeaderLocation();
 }
@@ -74,7 +101,11 @@ let notesPage = false, notesKid = "";
 let kidFilter = "";
 /** ?kid= may carry an id or a first name. Anything that matches no child falls back to All children. */
 const fixKid = (kids: { id: string; name: string }[]) => { if (!kidFilter) return; const k = kids.find((c) => c.id === kidFilter) ?? kids.find((c) => c.name.split(" ")[0].toLowerCase() === kidFilter.toLowerCase()); kidFilter = k ? k.id : ""; };
-const kidBar = (kids: { id: string; name: string }[], flush = false) => kids.length > 1 ? `<div class="filters${flush ? " kidf" : ""}"><div class="seg" aria-label="Child"><button class="${kidFilter ? "" : "on"}" data-act="kid" data-id="">All children</button>${kids.map((c) => `<button class="${kidFilter === c.id ? "on" : ""}" data-act="kid" data-id="${esc(c.id)}">${esc(c.name.split(" ")[0])}</button>`).join("")}</div></div>` : "";
+const selectedChildProfile = (kids:{id:string;name:string}[],id:string) => {
+  const child = kids.find(p => p.id === id);
+  return child ? `<div class="person-selector-link">${childLink('Profile: '+child.name,child.id)}</div>` : '';
+};
+const kidBar = (kids: { id: string; name: string }[], flush = false) => kids.length > 1 ? `<div class="filters${flush ? " kidf" : ""}"><div class="seg" aria-label="Child"><button class="${kidFilter ? "" : "on"}" data-act="kid" data-id="">All children</button>${kids.map((c) => `<button class="${kidFilter === c.id ? "on" : ""}" data-act="kid" data-id="${esc(c.id)}">${esc(c.name.split(" ")[0])}</button>`).join("")}</div>${selectedChildProfile(kids,kidFilter)}</div>` : "";
 const openNotes = new Set<string>();
 const tabsHtml = () => navHtml(([["home", "Home"], ["timetable", "Timetable"], ["register", "Register"], ["reports", "Reports"], ["invoices", "Invoices"]] as [Tab, string][]).filter(([k]) => k !== "invoices" || (sampleBilling && maySeeGuestInvoices())).filter(([k]) => k !== "reports" || pReports.length > 0).map(([key, l]) => ({ key, label: l, act: "tab" })), tab, "ptabs", "Sections");
 const CAL = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
@@ -100,15 +131,15 @@ function newMsgCard(invoice = false): string {
   const recipient = invoice ? "Finance" : pRecipients.find(t => t.teacherId === saved.recipients[0])?.name ?? "";
   if (!pnOpen) return `<div class="${invoice ? "invoice-ask" : "compose-entry"}">${resumable ? draftPreviewHtml(saved, recipient) : ""}<button type="button" class="bigbtn" data-act="pnopen">${resumable ? "Resume draft" : invoice ? "Ask Finance" : "New message"}</button></div>`;
   const cur = invoice ? "finance" : pRecipients.some((t) => t.teacherId === pnTeacher) ? pnTeacher : "";
-  const to = invoice ? `<h3 id="invoice-question-title" tabindex="-1">Ask Finance</h3><p class="invoice-reference">Invoice ${esc(invoiceId)}</p>` : `<label class="addlbl" for="pnTeacher">To</label><select class="field" id="pnTeacher"><option value=""${cur === "" ? " selected" : ""}>Choose a recipient</option>${pRecipients.map((t) => `<option value="${esc(t.teacherId)}"${t.teacherId === cur ? " selected" : ""}>${esc(t.name)}${t.children.length ? ` (${esc(t.children.join(", "))}${t.former ? ", former teacher" : ""})` : ""}</option>`).join("")}</select>`;
+  const to = invoice ? `<h3 id="invoice-question-title" tabindex="-1">Ask Finance</h3><p class="invoice-reference">Invoice ${esc(invoiceId)}</p>` : `<label class="addlbl" for="pnTeacher">To</label><select class="field" id="pnTeacher"><option value=""${cur === "" ? " selected" : ""}>Choose a recipient</option>${pRecipients.map((t) => `<option value="${esc(t.teacherId)}"${t.teacherId === cur ? " selected" : ""}>${esc(t.name)}${t.children.length ? ` (${t.children.map(esc).join(", ")}${t.former ? ", former teacher" : ""})` : ""}</option>`).join("")}</select><div class="person-selector-link" id="pnTeacherProfile">${recipientProfile(cur)}</div>`;
   return `<div class="msg-card">${to}
     <label class="addlbl" for="pnSubj">Subject</label>${invoice ? `<textarea class="field invoice-subject" id="pnSubj" rows="2" maxlength="120" autocomplete="off">${esc(pnSubj)}</textarea>` : `<input class="field" id="pnSubj" maxlength="120" autocomplete="off" value="${esc(pnSubj)}">`}
     <label class="addlbl" for="pnBody">Message</label><textarea class="field" id="pnBody" rows="5" maxlength="2000" autocomplete="off">${esc(pnBody)}</textarea>
     ${invoice && GUEST ? '<p class="invoice-local-note">Finance is not notified when you save.</p>' : ""}${draftStatusHtml("pnSaved", pnSaved)}${pnErr ? `<div class="alertrow" style="margin:8px 0 0">${esc(pnErr)}</div>` : ""}<div class="pbtns"><button type="button" class="bigbtn" data-act="pnsend"${cur ? "" : " disabled"}>${GUEST ? "Save message" : "Send"}</button><button type="button" class="nc-btn" data-act="pncancel">Close</button></div></div>`;
 }
 function messagesView(): string {
-  const card = (t: Thread): string => `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong>${newIds.has(t.id) ? '<span class="chip Present">New</span>' : ""}</div><div class="msg-to">${t.msgs[0]?.from === "parent" && !t.body ? "To" : "From"} ${t.teacher === "Finance" ? "Finance" : teacherLink(t.teacher)} &middot; ${esc(t.at)}${t.invoiceId ? ` &middot; Invoice ${esc(t.invoiceId)}` : ""}${t.childNames.length ? ` &middot; about ${esc(t.childNames.join(", "))}` : ""}${t.localOnly && t.teacher !== "Finance" ? " · Not delivered" : ""}</div>${t.body ? `<div class="msg-body">${messageHtml(t.body, t.bodyHtml)}</div>` : ""}
-    ${t.msgs.map((m) => `<div class="msg-b ${m.from}"><div class="msg-w">${esc(m.from === "parent" && m.mine !== false ? "You" : m.name)} &middot; ${esc(m.at)}${m.localOnly && t.teacher !== "Finance" ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}
+  const card = (t: Thread): string => `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong>${newIds.has(t.id) ? '<span class="chip Present">New</span>' : ""}</div><div class="msg-to">${t.msgs[0]?.from === "parent" && !t.body ? "To" : "From"} ${t.teacher === "Finance" ? "Finance" : teacherLink(t.teacher)} &middot; ${esc(t.at)}${t.invoiceId ? ` &middot; Invoice ${esc(t.invoiceId)}` : ""}${t.childNames.length ? ` &middot; about ${t.childNames.map(name=>childLink(name)).join(", ")}` : ""}${t.localOnly && t.teacher !== "Finance" ? " · Not delivered" : ""}</div>${t.body ? `<div class="msg-body">${messageHtml(t.body, t.bodyHtml)}</div>` : ""}
+    ${t.msgs.map((m) => `<div class="msg-b ${m.from}"><div class="msg-w">${m.from === "teacher" ? teacherLink(m.name) : m.mine !== false ? "You" : contactLink(m.name,m.by)} &middot; ${esc(m.at)}${m.localOnly && t.teacher !== "Finance" ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}
     ${msgReply === t.id ? `<label class="addlbl" for="msgText">Your reply to ${esc(t.teacher)}</label><textarea class="field" id="msgText" rows="4" maxlength="2000" autocomplete="off">${esc(msgDraft)}</textarea>${draftStatusHtml("msgSaved", msgDraft ? msgSaved : null)}${msgErr ? `<div class="alertrow" style="margin:8px 0 0">${esc(msgErr)}</div>` : ""}<div class="pbtns"><button type="button" class="bigbtn" data-act="msgsend">${GUEST ? "Save message" : "Send reply"}</button><button type="button" class="nc-btn" data-act="msgcancel">Close</button></div>` : `<button type="button" class="nc-btn" data-act="msgopen" data-id="${esc(t.id)}">${drafts.read(draftOwner(), msgKey(t.id)).body ? "Resume reply" : "Reply"}</button>`}</div>`;
   return `<div class="card"><div style="padding:12px 16px 4px"><h2 class="pagetitle">Messages</h2></div>${financeSaved ? '<p class="invoice-local-note" role="status">Message saved. Finance was not notified.</p>' : ""}${newMsgCard()}${pMsgs.length ? pMsgs.map(card).join("") : '<div class="note-meta" style="padding:8px 16px 16px">No messages yet.</div>'}</div>`;
 }
@@ -141,7 +172,7 @@ function reportsView(kids: { id: string; name: string }[]): string {
   const name = kids.find((c) => c.id === kidFilter)?.name;
   const reps = pReports.filter((r) => !name || r.child === name);
   const years = [...new Set(reps.map((r) => r.year))].sort((a, b) => b - a);
-  const body = years.length ? years.map((y) => `<div class="group-title">${y}</div>${reps.filter((r) => r.year === y).map((r) => `<div class="rp-card"><div class="rp-for">${esc(r.child)} &middot; ${esc(r.label)} &middot; ${teacherLink(r.teacher)}</div><div class="rp-body">${esc(r.text)}</div></div>`).join("")}`).join("") : `<div class="note-meta" style="padding:8px 16px 16px">No reports yet${name ? ` for ${esc(name.split(" ")[0])}` : ""}.</div>`;
+  const body = years.length ? years.map((y) => `<div class="group-title">${y}</div>${reps.filter((r) => r.year === y).map((r) => `<div class="rp-card"><div class="rp-for">${childLink(r.child)} &middot; ${esc(r.label)} &middot; ${teacherLink(r.teacher)}</div><div class="rp-body">${esc(r.text)}</div></div>`).join("")}`).join("") : `<div class="note-meta" style="padding:8px 16px 16px">No reports yet${name ? ` for ${esc(name.split(" ")[0])}` : ""}.</div>`;
   return `<div class="card"><div style="padding:12px 16px 4px"><h2 class="pagetitle">Reports</h2></div>${kidBar(kids)}${body}</div>`;
 }
 function timetableView(v: TimetableView): string {
@@ -152,11 +183,11 @@ function timetableView(v: TimetableView): string {
     const dt = new Date(l.iso + "T12:00:00Z"); const dd = ordSup(dt.getUTCDate()), mm = dt.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
     const chip = l.state === "cancelled" ? '<span class="chip Cancelled">No lesson</span>' : l.state === "absence" ? '<span class="chip Late">Absence reported</span>' : l.when === "today" ? `<span class="chip Present">${dayWord(l.iso)}</span>` : "";
     return `<div class="tt-row${l.state === "cancelled" ? " cx" : ""}"><div class="tt-date" aria-hidden="true"><span>${esc(dt.toLocaleDateString("en-GB", {weekday:"short", timeZone:"UTC"}))}</span><strong>${dd}</strong><span>${esc(mm)}</span></div>
-      <div class="tt-main"><div class="tt-what"><strong>${esc(l.what)}</strong> &middot; ${esc(l.time)}</div><div class="tt-sub"><span class="tt-t">${esc(l.teacher)}</span><span class="tt-dot"> &middot; </span><span class="tt-r">${l.roomKind === "usual" ? `${esc(l.room)} (expected)` : esc(l.room)}</span></div>${l.reason && l.state !== "on" ? `<div class="tt-why">${esc(l.reason)}</div>` : ""}<span class="sr-only">${esc(l.date)}</span></div><span class="tt-st">${chip}</span></div>`;
+      <div class="tt-main"><div class="tt-what"><strong>${esc(l.what)}</strong> &middot; ${esc(l.time)}</div><div class="tt-sub"><span class="tt-t">${teacherLink(l.teacher)}</span><span class="tt-dot"> &middot; </span><span class="tt-r">${l.roomKind === "usual" ? `${esc(l.room)} (expected)` : esc(l.room)}</span></div>${l.reason && l.state !== "on" ? `<div class="tt-why">${esc(l.reason)}</div>` : ""}<span class="sr-only">${esc(l.date)}</span></div><span class="tt-st">${chip}</span></div>`;
   }).join("");
   return `${kidBar(v.children, true)}<div class="card ttcard"><div style="padding:12px 16px 4px"><h2 class="pagetitle">Timetable</h2>
-    <div class="pagesub">${v.children.length > 1 ? "" : first ? `${esc(first.day)}s, ${esc(first.time)} with ${esc(first.teacher.replace(/\.$/, ""))}.` : "No lessons found."}</div></div>
-    <div class="tt-kids">${(kidFilter ? v.children.filter((c) => c.id === kidFilter) : v.children).map((c) => `${v.children.length > 1 ? `<div class="group-title">${esc(c.name)}</div>` : ""}<div class="tt-list"><div class="tt-head" aria-hidden="true"><span class="tt-hd">Date</span><div class="tt-main"><span>Lesson</span><span>Teacher</span><span>Room</span></div><span class="tt-st">Status</span></div>${rows(c.id) || '<div class="tt-empty">No upcoming lessons.</div>'}</div>`).join("")}</div></div>`;
+    <div class="pagesub">${v.children.length > 1 ? "" : first ? `${esc(first.day)}s, ${esc(first.time)} with ${teacherLink(first.teacher)}.` : "No lessons found."}</div></div>
+    <div class="tt-kids">${(kidFilter ? v.children.filter((c) => c.id === kidFilter) : v.children).map((c) => `${v.children.length > 1 ? `<div class="group-title">${childLink(c.name,c.id)}</div>` : ""}<div class="tt-list"><div class="tt-head" aria-hidden="true"><span class="tt-hd">Date</span><div class="tt-main"><span>Lesson</span><span>Teacher</span><span>Room</span></div><span class="tt-st">Status</span></div>${rows(c.id) || '<div class="tt-empty">No upcoming lessons.</div>'}</div>`).join("")}</div></div>`;
 }
 function registerView(vs: RegisterView[]): string {
   const bar = kidBar(vs.filter((v, i, all) => all.findIndex((o) => o.childId === v.childId) === i).map((v) => ({ id: v.childId, name: v.child })), true);
@@ -174,7 +205,7 @@ function registerView(vs: RegisterView[]): string {
     const come = regTerm === "year" ? Object.values(v.toCome).reduce((a, b) => a + b, 0) : v.toCome[term.id] ?? 0;
     const tile = (k: string, val: string) => `<div class="rg-t"><strong>${esc(val)}</strong><span>${esc(k)}</span></div>`;
     const body = rows.length ? rows.map((r) => `<div class="row"><span class="d">${esc(r.date)}</span>${r.status ? `<span class="chip ${statusInfo(r.status).chip}" style="flex:none">${esc(statusInfo(r.status).label)}</span>` : '<span class="chip NA" style="flex:none">Pending</span>'}<span>${esc(r.note || (r.status ? "" : "Register not confirmed yet."))}</span></div>`).join("") : `<div class="tt-empty">No lessons recorded yet for ${esc(term.label)}.</div>`;
-    return `<div class="card rg-card"><div class="rg-title" style="padding:12px 16px 4px"><h2 class="pagetitle">${esc(v.child)}'s register</h2>${vs.some((o) => o !== v && o.childId === v.childId) ? `<div class="nc-for" style="margin-top:2px">${esc(v.lesson)}</div>` : ""}</div>
+    return `<div class="card rg-card"><div class="rg-title" style="padding:12px 16px 4px"><h2 class="pagetitle">${childLink(v.child,v.childId)}'s register</h2>${vs.some((o) => o !== v && o.childId === v.childId) ? `<div class="nc-for" style="margin-top:2px">${esc(v.lesson)}</div>` : ""}</div>
       <div class="rg-sum">${tile("Lessons", String(counted.length))}${tile("Attended", String(attended.length))}${tile("Late", String(n("late")))}${tile("Absent", String(n("absent")))}${tile("Attendance", pct === null ? "-" : pct + "%")}</div>
       <div class="note-meta rg-note" style="padding:0 16px 8px">${come ? `${come} lesson${come === 1 ? "" : "s"} still to come.` : ""}</div>
       <div class="hist" style="border-top:1px solid var(--line)">${body}</div></div>`;
@@ -230,36 +261,36 @@ function portal(v: PortalView): string {
   }).join("");
   const multi = v.children.length > 1;
   const noteCard = (n: ParentNote, clamp: boolean) => { const long = n.text.length > 110, open = openNotes.has(n.id);
-    return `<div class="note-card"><div class="who">${esc(n.date)} &middot; ${esc(n.teacher)}</div>${n.kind === "class" ? `<div class="nc-for">Class note &middot; ${esc(n.label)}</div>` : multi ? `<div class="nc-for">${esc(n.childNames[0])}</div>` : ""}<div class="nc-text${clamp && !open ? " clamp" : ""}">${esc(n.text)}</div>${clamp && long ? `<button type="button" class="nc-more" data-act="notemore" data-id="${esc(n.id)}" aria-expanded="${open}">${open ? "Show less" : "Read more"}</button>` : ""}</div>`; };
+    return `<div class="note-card"><div class="who">${esc(n.date)} &middot; ${teacherLink(n.teacher)}</div>${n.kind === "class" ? `<div class="nc-for">Class note &middot; ${esc(n.label)}</div>` : multi ? `<div class="nc-for">${childLink(n.childNames[0],n.childIds[0])}</div>` : ""}<div class="nc-text${clamp && !open ? " clamp" : ""}">${esc(n.text)}</div>${clamp && long ? `<button type="button" class="nc-more" data-act="notemore" data-id="${esc(n.id)}" aria-expanded="${open}">${open ? "Show less" : "Read more"}</button>` : ""}</div>`; };
   const latest = v.children.map((c) => v.noteList.find((n) => n.childIds.includes(c.id))).filter((n, i, a): n is ParentNote => !!n && a.findIndex((x) => x?.id === n.id) === i);
   const notesCard = latest.length ? `<div class="group-title">Latest notes</div>${latest.map((n) => noteCard(n, true)).join("")}${v.noteList.length > latest.length ? `<div style="padding:4px 16px 14px"><button type="button" class="nc-btn" data-act="allnotes">All notes (${v.noteList.length})</button></div>` : ""}` : "";
   const reps = pReports.filter((r) => !r.past).filter((r) => !kidFilter || v.children.find((c) => c.id === kidFilter)?.name === r.child);
-  const reportsCard = reps.length ? `<div class="group-title">End of year reports ${reps[0].year}</div>${reps.map((r) => `<div class="rp-card"><div class="rp-for">${esc(r.child)} &middot; ${esc(r.label)} &middot; ${esc(r.teacher)}</div><div class="rp-body">${esc(r.text)}</div></div>`).join("")}` : "";
+  const reportsCard = reps.length ? `<div class="group-title">End of year reports ${reps[0].year}</div>${reps.map((r) => `<div class="rp-card"><div class="rp-for">${childLink(r.child)} &middot; ${esc(r.label)} &middot; ${teacherLink(r.teacher)}</div><div class="rp-body">${esc(r.text)}</div></div>`).join("")}` : "";
   const shownAll = v.noteList.filter((n) => !notesKid || n.childIds.includes(notesKid));
   let lastM = "";
   const allNotesPage = `<div class="wrap"><div class="content"><div class="phone">${tabsHtml()}<div class="card"><div style="padding:12px 16px 4px"><button type="button" class="nc-btn" data-act="notesback">&larr; Back to Home</button><h2 class="pagetitle" style="margin-top:10px">All notes</h2></div>
-    ${multi ? `<div class="filters"><div class="seg" aria-label="Child"><button class="${notesKid ? "" : "on"}" data-act="notekid" data-id="">All</button>${v.children.map((c) => `<button class="${notesKid === c.id ? "on" : ""}" data-act="notekid" data-id="${esc(c.id)}">${esc(c.name.split(" ")[0])}</button>`).join("")}</div></div>` : ""}
+    ${multi ? `<div class="filters"><div class="seg" aria-label="Child"><button class="${notesKid ? "" : "on"}" data-act="notekid" data-id="">All</button>${v.children.map((c) => `<button class="${notesKid === c.id ? "on" : ""}" data-act="notekid" data-id="${esc(c.id)}">${esc(c.name.split(" ")[0])}</button>`).join("")}</div>${selectedChildProfile(v.children,notesKid)}</div>` : ""}
     ${shownAll.map((n) => { const m = new Date(n.iso + "T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); const h = m !== lastM ? `<div class="nl-month">${esc(m)}</div>` : ""; lastM = m; return h + noteCard(n, false); }).join("") || '<div class="note-meta" style="padding:8px 16px 16px">No notes yet.</div>'}</div></div></div></div>`;
   const sheet = sheetOpen ? `<div class="scrim on" data-act="close"></div><div class="sheet on" role="dialog"><button type="button" class="sheetx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Report an absence</h3>
-    ${v.children.length > 1 ? `<div class="note-meta" style="margin:0 0 6px">Who is away</div>${v.children.map((c) => `<button class="optdates${pickedKids.includes(c.id) ? " sel" : ""}" role="checkbox" aria-checked="${pickedKids.includes(c.id)}" data-act="pickkid" data-k="${esc(c.id)}"><span class="tick">${pickedKids.includes(c.id) ? "&#10003;" : ""}</span>${esc(c.name)}</button>`).join("")}` : ""}
+    ${v.children.length > 1 ? `<div class="note-meta" style="margin:0 0 6px">Who is away</div>${v.children.map((c) => `<button class="optdates${pickedKids.includes(c.id) ? " sel" : ""}" role="checkbox" aria-checked="${pickedKids.includes(c.id)}" data-act="pickkid" data-k="${esc(c.id)}"><span class="tick">${pickedKids.includes(c.id) ? "&#10003;" : ""}</span>${esc(c.name)}</button>${pickedKids.includes(c.id) ? selectedChildProfile(v.children,c.id) : ""}`).join("")}` : ""}
     <div class="note-meta" style="margin:0 0 6px">Tick every date they will miss</div>
     ${v.futureDates.filter((d) => !v.cancelledDates.some((c) => c.date === d)).map((d) => { const done = v.reportedDates.includes(d); const rep = v.reports.find((r) => r.date === d); const on = picked.includes(d); const rm = rep && removeDates.includes(d); const multiRep = !!rep && v.children.length > 1; const ticked = multiRep ? false : rep ? !rm : on; return `<button class="optdates${ticked ? " sel" : ""}" role="checkbox" aria-checked="${ticked}" ${rep ? (v.children.length > 1 ? `data-act="edit" data-id="${esc(rep.id)}"` : `data-act="unpick" data-d="${esc(d)}"`) : `data-act="pick" data-d="${esc(d)}"`}><span class="tick">${ticked || (done && !rep && !multiRep) ? "&#10003;" : ""}</span>${esc(d)}${rep ? (rm ? " (will be removed on save)" : v.children.length > 1 ? " &middot; reported" : " (reported)") : done ? " (already reported)" : ""}</button>`; }).join("")}
     <textarea id="reason" placeholder="Reason (optional)">${esc(reasonText)}</textarea>
     <button class="bigbtn" style="width:100%;margin:0" data-act="send" ${(picked.length || removeDates.length) && (v.children.length < 2 || pickedKids.length) ? "" : "disabled"}>${removeDates.length && !picked.length ? "Save changes" : GUEST ? "Save absence report" : picked.length > 1 ? `Send absence report (${picked.length} dates)` : "Send absence report"}</button></div>` : "";
   const er = editId ? v.reports.find((r) => r.id === editId) : undefined;
   const esheet = er ? `<div class="scrim on" data-act="closeedit"></div><div class="sheet on" role="dialog"><button type="button" class="sheetx" data-act="closeedit" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h3>Change absence report</h3>
-    <div class="note-meta" style="margin:0 0 6px">${esc(er.child)} &middot; tick every date they will miss</div>
+    <div class="note-meta" style="margin:0 0 6px">${childLink(er.child,er.pupilId)} &middot; tick every date they will miss</div>
     ${er.moveTo.map((d) => { const on = editDates.includes(d); return `<button class="optdates${on ? " sel" : ""}" role="checkbox" aria-checked="${on}" data-act="editdate" data-d="${esc(d)}"><span class="tick">${on ? "&#10003;" : ""}</span>${esc(d)}</button>`; }).join("")}
     <textarea id="editreason" placeholder="Reason (optional)">${esc(editReason)}</textarea>
     ${editErr ? `<div class="alertrow" style="margin:0 0 8px">${esc(editErr)}</div>` : ""}
     ${confirming ? `<div class="note-meta" style="margin:4px 0 6px">Remove this absence report for ${esc(er.date)}? ${GUEST ? "The school is not notified." : "The teacher and office will no longer see it."}</div><button class="bigbtn dangerfill" style="width:100%;margin:0 0 8px" data-act="withdrawyes">Yes, remove it</button><button class="bigbtn ghostbtn" style="width:100%;margin:0" data-act="withdrawno">Keep it</button>` : `<button class="bigbtn" style="width:100%;margin:0" data-act="saveedit">${editDates.length ? "Save changes" : "Remove report"}</button>`}</div>` : "";
   if (notesPage) return allNotesPage;
   return `<div class="wrap"><div class="content"><div class="phone">${tabsHtml()}${kidBar(v.children, true)}<div class="card">
-    <div style="padding:12px 16px 4px"><h2 class="pagetitle">${esc(v.family)}</h2><div class="pagesub">${esc(v.child)}${v.nextLessons.length === 1 ? ` &middot; ${esc(v.nextLessons[0].what)} with ${esc(v.nextLessons[0].teacher)}` : ""}</div></div>
-    <div class="pcols"><div class="pc-l"><div class="portal-next"><div class="label">Next lesson${v.nextLessons.length > 1 ? "s" : ""}</div>${v.nextLessons.length ? "" : '<div class="what">No more lessons this term</div>'}${v.nextLessons.map((n) => `${v.nextLessons.length > 1 ? `<div class="when" style="font-weight:700;margin-top:6px">${esc(n.child)}</div>` : ""}<div class="what">${esc(n.what)} &middot; ${esc(n.when)}</div><div class="when">${esc(n.where)}</div>`).join("")}
+    <div style="padding:12px 16px 4px"><h2 class="pagetitle">${contactLink(v.family,store.session()?.userId)}</h2><div class="pagesub">${joinNames(v.children.map(c => childLink(c.name, c.id)))}${v.nextLessons.length === 1 ? ` &middot; ${esc(v.nextLessons[0].what)} with ${teacherLink(v.nextLessons[0].teacher)}` : ""}</div></div>
+    <div class="pcols"><div class="pc-l"><div class="portal-next"><div class="label">Next lesson${v.nextLessons.length > 1 ? "s" : ""}</div>${v.nextLessons.length ? "" : '<div class="what">No more lessons this term</div>'}${v.nextLessons.map((n) => `${v.nextLessons.length > 1 ? `<div class="when" style="font-weight:700;margin-top:6px">${childLink(n.child,n.childId)}</div>` : ""}<div class="what">${esc(n.what)} &middot; ${esc(n.when)}</div><div class="when">${esc(n.where)}</div>`).join("")}
       ${v.cancelledDates.map((c) => `<div class="cxnote"><strong>${esc(c.date)}: no lesson.</strong>${c.reason ? ` ${esc(c.reason)}.` : ""}</div>`).join("")}
       <button class="absence" data-act="open" >${v.absenceReported ? "Report another absence" : "Report an absence"}</button></div>
-    ${reportsCard}${notesCard}</div><div class="pc-r"><div class="group-title">Coming up</div><div class="upc">${v.upcoming.length ? v.upcoming.map((u) => `<div class="upr k-${u.kind}"><div class="upd">${esc(u.date)}</div><div class="ups">${u.kind === "cancelled" ? "No lesson" : "Absence reported"}</div>${u.kind === "absence" || u.reason ? `<div class="upn">${u.kind === "absence" ? esc(u.child) + (u.reason ? " &middot; " : "") : ""}${esc(u.reason)}</div>` : ""}${u.kind === "absence" && u.id ? `<div class="upn upact">${u.changedAt ? `Updated ${esc(u.changedAt)}` : ""}<button type="button" class="nc-btn" data-act="edit" data-id="${esc(u.id)}" aria-label="Change or remove the absence report for ${esc(u.child)}">Change or remove</button></div>` : ""}</div>`).join("") : '<div class="upn" style="padding:10px 16px">No absences reported and no cancelled lessons.</div>'}</div>
+    ${reportsCard}${notesCard}</div><div class="pc-r"><div class="group-title">Coming up</div><div class="upc">${v.upcoming.length ? v.upcoming.map((u) => `<div class="upr k-${u.kind}"><div class="upd">${esc(u.date)}</div><div class="ups">${u.kind === "cancelled" ? "No lesson" : "Absence reported"}</div>${u.kind === "absence" || u.reason ? `<div class="upn">${u.kind === "absence" ? childLink(u.child,u.childId) + (u.reason ? " &middot; " : "") : ""}${esc(u.reason)}</div>` : ""}${u.kind === "absence" && u.id ? `<div class="upn upact">${u.changedAt ? `Updated ${esc(u.changedAt)}` : ""}<button type="button" class="nc-btn" data-act="edit" data-id="${esc(u.id)}" aria-label="Change or remove the absence report for ${esc(u.child)}">Change or remove</button></div>` : ""}</div>`).join("") : '<div class="upn" style="padding:10px 16px">No absences reported and no cancelled lessons.</div>'}</div>
     ${v.children.length > 1 ? '' : `<div class="group-title">This term</div><div class="hist" style="border-top:none">${hist}</div>`}
 </div></div></div></div></div></div>${sheet}${esheet}`;
 }
@@ -285,7 +316,13 @@ async function renderCore() {
   if (rkey !== messageOwner) { financeSaved = false; resetCompose(); resetReply(); messageOwner = rkey; }
   if (rkey !== routedFor) { routedFor = rkey; if (rkey) applyUrl(); }
   if (s && profileOpen) { const pr = await store.profile(); root.innerHTML = header() + profileView(pr, { saved: pfSaved, err: pfErr, pwOk: pfPwOk, pwErr: pfPwErr, name: pfName || pr.name, phone: pfPhone || pr.phone, firstName: pfFirst ?? pr.firstName, demoNote: SHOW_SWITCH, tab: pfTab }); return; }
-  if (s && teacherId) { pTeachers = await store.parentTeachers(); ptc = await store.parentTeacherCard(teacherId); root.innerHTML = header() + teacherCardView(); return; }
+  if (s) children = store.familyPupilNames();
+  if (s && person) { root.innerHTML = header() + familyProfile(); return; }
+  if (s && teacherId) {
+    pTeachers = await store.parentTeachers();
+    ptc = await store.parentTeacherCard(teacherId).catch(() => null);
+    root.innerHTML = header() + (ptc ? teacherCardView() : familyProfile()); return;
+  }
   if (!s && GUEST) { root.innerHTML = header() + guestEntryHtml(); return; }
   if (!s) { root.innerHTML = header() + (forgot.on ? forgotView(forgot.sent, forgot.email) : signIn()); return; }
   pReports = await store.parentReports();
@@ -314,6 +351,8 @@ root.addEventListener("input", (e) => {
 });
 root.addEventListener("change", (e) => { const t = e.target as HTMLSelectElement; if (t.id === "pnTeacher") {
   pnTeacher = t.value; saveCompose();
+  const profile = root.querySelector("#pnTeacherProfile");
+  if (profile) profile.innerHTML = recipientProfile(pnTeacher);
   const send = root.querySelector<HTMLButtonElement>('[data-act="pnsend"]');
   if (send) send.disabled = !pnTeacher;
 } });
@@ -362,12 +401,13 @@ root.addEventListener("click", (e) => {
   b.setAttribute("aria-label", show ? "Hide password" : "Show password");
 }, true);
 
+const readEdit = () => { const r = document.getElementById("editreason") as HTMLTextAreaElement | null; if (r) editReason = r.value; };
 async function parentSearchItems(): Promise<HeaderSearchItem[]> {
   const s = store.session();
   if (!s) return [];
   const open = (change: () => void) => () => {
     if (store.session()?.userId !== s.userId) return;
-    profileOpen = false; notesPage = false; teacherId = ""; sheetOpen = false; editId = null;
+    profileOpen = false; notesPage = false; person = null; teacherId = ""; sheetOpen = false; editId = null;
     change(); window.scrollTo(0, 0);
     void render().then(() => {
       const heading = root.querySelector<HTMLElement>('.pagetitle, main h1, .dash-head h2')
@@ -378,9 +418,19 @@ async function parentSearchItems(): Promise<HeaderSearchItem[]> {
   const pages: [Tab, string][] = [["home", "Home"], ["timetable", "Timetable"], ["register", "Register"]];
   if (pReports.length) pages.push(["reports", "Reports"]);
   if (sampleBilling) pages.push(["invoices", "Invoices"]);
+  const openTeacherFromSearch = (id:string) => (trigger:HTMLElement, resume:(trigger:HTMLElement)=>void) => {
+    if (store.session()?.userId !== s.userId) return;
+    if (teacherId === id) { resume(trigger); return; }
+    profileTrail.open(trigger,draftOwner(),{person,teacherId,tab,kid:kidFilter,notes:notesPage,invoice:invoiceId,sheet:sheetOpen,edit:editId},resume);
+    const reason = root.querySelector<HTMLTextAreaElement>('#reason');
+    if (sheetOpen && reason) reasonText = reason.value;
+    readEdit();
+    profileOpen = false; notesPage = false; person = null; teacherId = id; sheetOpen = false; editId = null; menuOpen = false;
+    void render().then(() => profileTrail.heading());
+  };
   const teachers = await store.parentTeachers();
   return [...pages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { tab = id; invoiceId = ""; resetCompose(); }) })),
-    ...teachers.map(({ teacherId: id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", open: open(() => { teacherId = id; }) }))];
+    ...teachers.map(({ teacherId: id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", openFromSearch: openTeacherFromSearch(id) }))];
 }
 const keepSel = (el: HTMLElement): string => el.closest(".ptabs,.seg,.dates,.roletabs,.picker") ? "[data-act=\"" + el.dataset.act + "\"]" + Object.entries(el.dataset).filter(([k]) => k !== "act").map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase()) + "=\"" + String(v).replace(/"/g, "") + "\"]").join("") : "";
 root.addEventListener("click", async (e) => {
@@ -388,6 +438,10 @@ root.addEventListener("click", async (e) => {
   if (!el) return;
   const keep = keepSel(el);
   const act = el.dataset.act;
+  if (el.matches('a.person-link')) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+  }
   if (GUEST && act && ["profile", "pftab", "forgot", "signout"].includes(act)) return;
   if (act === "searchclose") return;
   if (act === "search") {
@@ -396,20 +450,35 @@ root.addEventListener("click", async (e) => {
     if (trigger) toggleHeaderSearch(trigger, parentSearchItems);
     return;
   }
-  const readEdit = () => { const r = document.getElementById("editreason") as HTMLTextAreaElement | null; if (r) editReason = r.value; };
-  if (act === "profile") { menuOpen = false; profileOpen = true; teacherId = ""; pfTab = "details"; pfSaved = pfErr = pfPwOk = pfPwErr = ""; pfName = pfPhone = ""; pfFirst = undefined; window.scrollTo(0, 0); }
-  else if (act === "teacheropen") { teacherId = el.dataset.id ?? ""; window.scrollTo(0, 0); }
-  else if (act === "tcback") { if (history.length > 1) { history.back(); return; } teacherId = ""; }
+  if (act === "profile") { menuOpen = false; profileOpen = true; teacherId = ""; person = null; pfTab = "details"; pfSaved = pfErr = pfPwOk = pfPwErr = ""; pfName = pfPhone = ""; pfFirst = undefined; window.scrollTo(0, 0); }
+  else if (act === 'teacheropen' || act === 'pupilopen' || act === 'parentopen') {
+    const id = el.dataset.id ?? '';
+    const kind = act === 'teacheropen' ? 'teacher' : act === 'pupilopen' ? 'pupil' : 'parent';
+    if (!id || (kind === 'teacher' && teacherId === id) || (person?.kind === kind && person.id === id)) return;
+    const reason = root.querySelector<HTMLTextAreaElement>('#reason');
+    if (sheetOpen && reason) reasonText = reason.value;
+    readEdit();
+    profileTrail.open(el,draftOwner(),{person,teacherId,tab,kid:kidFilter,notes:notesPage,invoice:invoiceId,sheet:sheetOpen,edit:editId});
+    sheetOpen = false; editId = null;
+    teacherId = kind === 'teacher' ? id : '';
+    person = kind === 'teacher' ? null : {kind,id};
+    menuOpen = false;
+    await render(); profileTrail.heading(); return;
+  }
+  else if (act === 'tcback') {
+    if (profileTrail.returnToSource(draftOwner())) return;
+    person = null; teacherId = '';
+  }
   else if (act === "ptcmsg") { const id = el.dataset.id ?? ""; teacherId = ""; tab = "messages"; resetCompose(); pnOpen = true; pnTeacher = pTeachers.some((t) => t.teacherId === id) ? id : ""; }
   else if (act === "profileback") profileOpen = false;
   else if (act === "pftab") { pfTab = el.dataset.tab === "password" ? "password" : "details"; pfSaved = pfErr = pfPwOk = pfPwErr = ""; }
-  else if (act === "home") { if (GUEST) { location.assign("/explore/"); return; } tab = "home"; notesPage = false; profileOpen = false; menuOpen = false; sheetOpen = false; editId = null; window.scrollTo(0, 0); }
+  else if (act === "home") { if (GUEST) { location.assign("/explore/"); return; } tab = "home"; notesPage = false; profileOpen = false; person = null; teacherId = ""; menuOpen = false; sheetOpen = false; editId = null; window.scrollTo(0, 0); }
   else if (act === "allnotes") { notesPage = true; notesKid = ""; window.scrollTo(0, 0); }
   else if (act === "notesback") { notesPage = false; window.scrollTo(0, 0); }
   else if (act === "notekid") notesKid = el.dataset.id ?? "";
   else if (act === "kid") { kidFilter = el.dataset.id ?? ""; window.scrollTo(0, 0); }
   else if (act === "notemore") { const i = el.dataset.id ?? ""; if (openNotes.has(i)) openNotes.delete(i); else openNotes.add(i); }
-  else if (act === "tab") { if (el.dataset.tab === "invoices" && (!sampleBilling || !maySeeGuestInvoices())) return; resetCompose(); invoiceId = ""; tab = el.dataset.tab as Tab; teacherId = ""; notesPage = false; menuOpen = false; window.scrollTo(0, 0); }
+  else if (act === "tab") { if (el.dataset.tab === "invoices" && (!sampleBilling || !maySeeGuestInvoices())) return; resetCompose(); invoiceId = ""; tab = el.dataset.tab as Tab; teacherId = ""; person = null; notesPage = false; menuOpen = false; window.scrollTo(0, 0); }
   else if (act === "menu") { menuOpen = !menuOpen; menuView = "main"; }
   else if (act === "menuswitch" && GUEST) menuView = "switch";
   else if (act === "menuback") menuView = "main";
@@ -483,11 +552,17 @@ root.addEventListener("click", async (e) => {
 root.addEventListener("toggle", e => { const detail = e.target; if (detail instanceof HTMLDetailsElement && detail.matches(".invoice-breakdown")) invoiceDetailsOpen = detail.open; }, true);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuOpen) { menuOpen = false; void render(); } else if (e.key === "Escape" && (sheetOpen || editId)) { sheetOpen = false; editId = null; void render().then(() => document.querySelector<HTMLElement>(".absence")?.focus()); } });
 store.subscribe(() => { if (!sheetOpen && !editId) void render(); });
-window.addEventListener("popstate", () => { routedFor = ""; sheetOpen = false; editId = null; menuOpen = false; void render(); window.scrollTo(0, 0); });
+window.addEventListener("popstate", () => {
+  const restore = profileTrail.restore(draftOwner());
+  sheetOpen = false; editId = null; menuOpen = false;
+  if (restore) { const v = restore.view; person = v.person; teacherId = v.teacherId; tab = v.tab; kidFilter = v.kid; notesPage = v.notes; invoiceId = v.invoice; sheetOpen = v.sheet; editId = v.edit; }
+  else routedFor = "";
+  void render().then(() => restore ? restore.focus() : person || teacherId ? profileTrail.heading() : window.scrollTo(0,0));
+});
 // Preserve the explicit Parent selection requirement for invoice links, including ?role=parent.
 const explicitParent = GUEST && guestChoice === "parent" && location.pathname === BASE;
 const directParent = GUEST && stagingDirectEntry() && !isGuestInvoicePath() &&
-  ['', 'register', 'timetable', 'reports', 'messages', 'teachers'].includes(routeSegs(BASE, location.pathname)[0] ?? '');
+  ['', 'register', 'timetable', 'reports', 'messages', 'teachers', 'pupils', 'carers'].includes(routeSegs(BASE, location.pathname)[0] ?? '');
 if (explicitParent || directParent) {
   const role = DEMO_ACCOUNTS.find(a => a.session.role === "parent" && a.session.userId === "parent-fixture");
   if (role && (explicitParent || !store.session())) store.demoSwitch(role.email);

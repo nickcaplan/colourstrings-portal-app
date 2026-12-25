@@ -33,4 +33,4 @@
 .teacher-contact-section h2{font-size:1.125rem;margin:0 0 8px}
 .teacher-contact-section p,.teacher-contact-section ul{margin:8px 0 0}
 .teacher-contact-section li+li{margin-top:4px}
-.teacher-contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px 16px;margin:0}
+.teacher-contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:8px 16px;margin:0}

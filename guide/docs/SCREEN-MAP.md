@@ -35,19 +35,19 @@ When a portal release changes one of these screens, update its guide page and re
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
 | Office home (`/staff/`) | office-dashboard.html | 11 Dec 2026 |
-| Registers overview (`/staff/registers`) | office-registers.html | 11 Dec 2026 |
+| Registers overview, filter-preserving Back, and teacher profile (`/staff/registers`, `/staff/teachers/<id>`) | office-registers.html | 25 Dec 2026, Staging candidate |
 | Activity log (`/staff/activity`) | office-activity.html | 11 Dec 2026 |
 | People and roles, including opening a pupil page (`/staff/pupils/<id>`) or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
 | Rooms (`/staff/rooms`) | office-rooms.html | 11 Dec 2026 |
 | Report progress in Office Notes (`/staff/reports` legacy route) | office-reports.html | 11 Dec 2026 |
-| Finance: family balances, payment exceptions, payment reminders, deposits, extras invoices, staff invoices and bursary report (`/explore/finance/`) | office-finance.html | 18 Dec 2026; Family balances search, status and Totals rechecked 19 Dec 2026; overlay dismissal rechecked 23 Dec 2026 |
+| Finance: family balances, payment exceptions, payment reminders, deposits, extras invoices, staff invoices and bursary report (`/explore/finance/`) | office-finance.html | 18 Dec 2026; Family balances search, status and Totals rechecked 19 Dec 2026; overlay dismissal rechecked 23 Dec 2026; Finance profile and return checked 25 Dec 2026 |
 
 ## Parents app
 
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
-| Parent home (`/parents/`) | parent-home.html | 11 Dec 2026 |
+| Parent home, family and teacher profiles (`/parents/`, `/parents/carers/<id>`, `/parents/pupils/<id>`, `/parents/teachers/<id>`) | parent-home.html | 25 Dec 2026, Staging candidate |
 | Report an absence dialog | parent-home.html | 11 Dec 2026 |
 | Timetable (`/parents/timetable`) | parent-timetable.html | 11 Dec 2026 |
 | Register / attendance (`/parents/register`) | parent-register.html | 11 Dec 2026 |
@@ -63,7 +63,6 @@ Real email sending; real accounts and data; real billing and payments; teacher-t
 
 | Portal screen / route | Guide page | Status |
 | --- | --- | --- |
-| Teacher page (`/staff/teachers/<id>`, `/parents/teachers/<id>`) | not-yet-live.html | preview only, do not document until deployed and re-verified |
 | Desktop layout refresh, picker without Done, Reports landing expanded, name-as-heading Home | teacher-register.html, teacher-reports.html, teacher-messages.html (when live) | preview only; re-walk these screens when the preview deploys and update the pages then |
 
 ## Copy review

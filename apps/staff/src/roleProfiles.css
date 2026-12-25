@@ -1,0 +1,23 @@
+a.role-profile-link, .ad-person-profile-link { color:var(--blue-ink); text-decoration:underline; text-underline-offset:.13em; cursor:pointer; }
+a.role-profile-link:hover, .ad-person-profile-link:hover { text-decoration-thickness:2px; }
+.finance-thread-row { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.finance-thread-row > button { flex:1 1 14rem; min-width:0; }
+.finance-thread-row > a { min-height:44px; display:inline-flex; align-items:center; }
+.sg-box .sg-profile-link { display:flex; align-items:center; min-height:44px; padding:0 14px; border-top:1px solid var(--line); text-decoration:none; }
+.sg-box .sg-profile-link:hover { background:var(--blue-soft); text-decoration:underline; }
+a.role-profile-link:focus-visible, .ad-person-profile-link:focus-visible { outline:2px solid var(--blue-ink); outline-offset:2px; border-radius:2px; }
+.role-profile-panel { position:fixed; inset:0; margin:auto; width:min(38rem,calc(100% - 2rem)); max-width:none; max-height:calc(100dvh - 2rem); overflow:auto; overscroll-behavior:contain; padding:0; border:1px solid var(--line2); border-radius:16px; color:var(--ink); background:var(--surface); box-shadow:0 1.5rem 5rem #0005; }
+.role-profile-panel::backdrop { background:#081322a1; }
+.role-profile-content { padding:1.25rem 1.4rem 1.5rem; }
+.role-profile-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-bottom:.8rem; border-bottom:1px solid var(--line2); }
+.role-profile-heading h2 { margin:0; overflow-wrap:anywhere; }
+.role-profile-heading h2:focus { outline:none; }
+.role-profile-kicker { margin:0 0 .2rem; color:var(--muted); font-size:.8rem; font-weight:650; }
+.role-profile-facts { display:grid; gap:.45rem; margin:1rem 0 0; }
+.role-profile-facts > div { display:grid; grid-template-columns:minmax(7rem, .7fr) minmax(0,1.3fr); gap:.65rem; padding:.55rem 0; border-bottom:1px solid var(--line2); }
+.role-profile-facts dt { color:var(--muted); font-weight:650; }
+.role-profile-facts dd { min-width:0; margin:0; overflow-wrap:anywhere; }
+.role-profile-panel [data-role-profile-back] { min-height:44px; flex:none; white-space:nowrap; }
+@media(max-width:34rem) { .role-profile-content { padding:1rem; } .role-profile-facts > div { grid-template-columns:minmax(0,1fr); gap:.12rem; } }
+.role-profile-facts > div:has(a) a { display:inline-flex; min-height:44px; align-items:center; }
+.role-profile-heading { flex-wrap:wrap; }

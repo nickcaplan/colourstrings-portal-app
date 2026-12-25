@@ -11,6 +11,6 @@ export const stagingDirectEntry = () => import.meta.env.VITE_PORTAL_STAGING_DIRE
 export function roleForStagingStaff(section: string, selected?: string | null): 'teacher' | 'office' | undefined {
   if (['registers', 'rooms', 'people', 'activity'].includes(section)) return 'office';
   if (['register', 'timetable', 'messages'].includes(section)) return 'teacher';
-  if (['', 'notes', 'pupils', 'teachers'].includes(section)) return selected === 'office' ? 'office' : 'teacher';
+  if (['', 'notes', 'pupils', 'teachers', 'carers'].includes(section)) return selected === 'office' ? 'office' : 'teacher';
   return undefined;
 }

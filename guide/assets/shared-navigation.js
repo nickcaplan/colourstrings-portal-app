@@ -40,7 +40,7 @@ function complete(state, restore, navigated = false) {
   state.finish?.(!navigated);
 }
 
-function listenForBack() {
+export function installNavigationHistory() {
   if (listening) return;
   listening = true;
   // Capture keeps transient history entries away from the apps' own route handlers.
@@ -79,7 +79,7 @@ function listenForBack() {
 /** Open a transient, labelled native dialog over the current route. */
 export function openNavigationPanel(panel,trigger,options = {}) {
   if (active || panel.open || !panel.isConnected || !trigger.isConnected) return false;
-  listenForBack();
+  installNavigationHistory();
   const events = new AbortController();
   const state = {panel,trigger,events,url:location.href,x:window.scrollX,y:window.scrollY,token:++serial,
     findTrigger:options.findTrigger,onClose:options.onClose,scrollMode:history.scrollRestoration};

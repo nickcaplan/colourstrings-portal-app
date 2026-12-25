@@ -68,6 +68,9 @@
 .ad-sibling-editor { margin:.9rem 0; }
 .ad-sibling-editor summary { cursor:pointer; }
 .ad-sibling-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:.3rem .75rem; }
+.ad-sibling-choice { display:flex; align-items:center; gap:.3rem; min-width:0; }
+#ad-edit .ad-sibling-choice > label { flex:1 1 auto; }
+.ad-sibling-choice > a { display:inline-flex; align-items:center; min-height:44px; max-width:8rem; font-size:.78rem; }
 #ad-edit .ad-sibling-choices label { display:flex; gap:.6rem; min-width:0; align-items:center; min-height:44px; margin:0; padding:.3rem .45rem; cursor:pointer; border-radius:8px; }
 .ad-sibling-choices label:focus-within { outline:2px solid var(--blue-ink); outline-offset:-2px; }
 .ad-sibling-choices input { inline-size:1.15em; block-size:1.15em; flex:none; }
@@ -122,6 +125,9 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-family h2 { color:var(--muted); font-size:.9rem; margin:0; }
 .ad-family-rows { display:flex; flex-wrap:wrap; gap:.45rem; }
 .ad-family-item { width:12rem; min-width:0; max-width:100%; min-height:48px; border:1px solid var(--line2); border-radius:10px; background:var(--surface); color:var(--ink); padding:.35rem .6rem; display:flex; align-items:center; gap:.35rem; justify-content:space-between; text-align:start; font:inherit; cursor:pointer; overflow-wrap:anywhere; }
+.ad-family-row { display:flex; align-items:center; gap:.3rem; min-width:0; }
+.ad-family-row > a { display:inline-flex; align-items:center; min-height:44px; max-width:8.5rem; overflow-wrap:anywhere; font-size:.78rem; }
+.ad-family-row .ad-family-item { flex:0 1 12rem; }
 .ad-family-item > span:first-child { min-width:0; }
 .ad-family-item strong, .ad-family-item small { display:block; line-height:1.22; }
 .ad-family-item strong { font-size:.9rem; }
@@ -171,6 +177,9 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-family h2 { margin-bottom:.3rem; }
   .ad-family-rows { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ad-family-item { width:100%; min-width:0; min-height:58px; padding:.3rem .45rem; }
+  .ad-family-row { display:grid; grid-template-columns:minmax(0,1fr); gap:0; align-content:start; min-width:0; }
+  .ad-family-row .ad-family-item { width:100%; flex:none; }
+  .ad-family-row > a { max-width:none; width:100%; min-height:44px; padding:.2rem .45rem; justify-content:flex-start; font-size:.72rem; }
   .ad-family-item strong { font-size:.82rem; }
   .ad-family-id { display:none; }
   .ad-editor-head,.ad-editor-content { padding-inline:.75rem; }
@@ -213,6 +222,10 @@ body:has(.ad-message[open]) { overflow:hidden; }
 .ad-card-link::after { content:''; position:absolute; inset:0; border-radius:inherit; }
 .ad-card-link:focus-visible { outline:none; }
 .ad-card-link:focus-visible::after { outline:2px solid var(--blue-ink); outline-offset:2px; }
+.ad-board .ad-card-title { display:flex; align-items:baseline; flex-wrap:wrap; gap:.35rem .65rem; }
+.ad-board .ad-card-summary h3 .ad-person-profile-link { position:relative; z-index:2; color:var(--ink); text-decoration:underline; text-underline-offset:.15em; }
+.ad-board .ad-card-summary h3 .ad-person-profile-link:hover { color:var(--blue-ink); text-decoration:underline; }
+.ad-card-application-link { font-size:.72em; color:var(--blue-ink); text-decoration:underline; text-underline-offset:.13em; }
 .ad-board .ad-card .ad-move { position:relative; z-index:1; display:flex; background:transparent; border-color:transparent; color:var(--blue-ink); padding-inline:.55rem; margin-left:auto; }
 .ad-board .ad-card .ad-move:hover { background:var(--blue-soft); }
 .ad-card-summary, .ad-card-meta { display:contents; }
@@ -227,6 +240,8 @@ body:has(.ad-message[open]) { overflow:hidden; }
   .ad-board .ad-card-summary { display:grid; justify-items:start; gap:.15rem; min-width:0; }
   .ad-board .ad-card-summary [data-repeats-lane] { display:none; }
   .ad-board .ad-card-summary h3, .ad-board .ad-card-summary p { margin:0; }
+  .ad-application-label { display:none; }
+  .ad-board .ad-card-title { column-gap:.45rem; max-width:100%; }
   .ad-board .ad-card-summary h3 { max-width:100%; line-height:1.2; overflow-wrap:anywhere; }
   .ad-board .ad-card-summary .ad-stage { padding:.1em .4em; max-width:100%; overflow-wrap:anywhere; }
   .ad-board .ad-card-meta { display:flex; flex-wrap:wrap; column-gap:.7em; row-gap:.12em; min-width:0; font-size:.875rem; line-height:1.25; }

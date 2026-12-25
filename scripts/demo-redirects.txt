@@ -17,8 +17,11 @@
 /staff/messages /staff/ 200
 /parents/messages /parents/ 200
 /staff/pupils/* /staff/ 200
+/staff/carers/* /staff/ 200
 /staff/teachers/* /staff/ 200
 /parents/teachers/* /parents/ 200
+/parents/pupils/* /parents/ 200
+/parents/carers/* /parents/ 200
 /parents/reports /parents/ 200
 /parents/invoices /parents/ 200
 /parents/invoices/* /parents/ 200

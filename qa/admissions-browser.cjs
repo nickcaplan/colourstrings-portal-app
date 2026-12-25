@@ -179,7 +179,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
       const card=page.locator(`[data-lane=waiting] [data-card=${id}]`);
       assert.ok(await card.locator('.ad-card-ref').isVisible());
       assert.match(await card.locator('.ad-card-ref').innerText(),new RegExp(id));
-      assert.ok(await card.getByRole('link',{name:`Lumi Marshlark, ${id}`,exact:true}).isVisible());
+      assert.ok(await card.getByRole('link',{name:`Open application for Lumi Marshlark, ${id}`,exact:true}).isVisible());
      }
      assert.equal(await firstCard.locator('.ad-card-ref').isVisible(),false);
      await save('board-duplicate-references');
@@ -450,10 +450,10 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      await contact.fill('Lumi draft');await merrin.click();assert.equal(await contact.inputValue(),'Merrin draft');
      await lumi.getByText('Draft',{exact:true}).waitFor();await goLumi();assert.equal(await contact.inputValue(),'Lumi draft');
      await button('Cancel edit').click();await heading('Lumi Marshlark').waitFor();
-     await page.getByRole('link',{name:'Merrin Marshlark',exact:true}).click();await button('Resume editing').click();
+     await page.locator('.ad-linked-family > div').filter({hasText:'Merrin Marshlark'}).getByRole('link',{name:'Open application',exact:true}).click();await button('Resume editing').click();
      assert.equal(await contact.inputValue(),'Merrin draft');
      await goLumi();assert.equal(await contact.inputValue(),'');await saveDetails().click();
-     await page.getByRole('link',{name:'Merrin Marshlark',exact:true}).click();await button('Resume editing').click();
+     await page.locator('.ad-linked-family > div').filter({hasText:'Merrin Marshlark'}).getByRole('link',{name:'Open application',exact:true}).click();await button('Resume editing').click();
      assert.equal(await contact.inputValue(),'Merrin draft','Saving Lumi does not clear Merrin’s draft');
      await contact.fill('Rowena');
    }
@@ -532,7 +532,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))),true,'Save clears the exit guard');
    await page.reload();await heading('Merrinella Cinderfern').waitFor();
    const linked=name=>page.getByRole('link',{name,exact:true});
-   await linked('Hollin Copperfern').click();await heading('Hollin Copperfern').waitFor();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Hollin Copperfern'}).getByRole('link',{name:'Open application',exact:true}).click();await heading('Hollin Copperfern').waitFor();
    await page.locator('.ad-stage').getByText('Waiting list',{exact:true}).waitFor();
    await linked('Merrinella Cinderfern').waitFor();
    assert.equal(await linked('Lumi Marshlark').count(),0,'No transitive family match');
@@ -555,7 +555,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await separate.getByRole('heading',{name:'Merrin Marshlark',exact:true}).waitFor();await separate.close();
    assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).sort()),existingLocalKeys);
    assert.equal(await page.evaluate(()=>Object.values(localStorage).some(value=>value.includes('Cinderfern'))),false);
-   await page.getByRole('link',{name:'Lumi Marshlark'}).click();await heading('Lumi Marshlark').waitFor();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Lumi Marshlark'}).getByRole('link',{name:'Open application',exact:true}).click();await heading('Lumi Marshlark').waitFor();
    await button('Send trial invitation email').click();await heading('Review email').waitFor();
    const trialDialog=page.getByRole('dialog',{name:'Review email',exact:true});
    const dialogRect=await trialDialog.evaluate(d=>{const r=d.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,innerW:innerWidth,innerH:innerHeight};});
@@ -633,12 +633,12 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    }
    assert.equal(await button('Record Finance handoff').count(),0);await action('Record signed terms');
    assert.equal(await button('Record enrolment').count(),0);await action('Record Finance handoff');await action('Record Finance clearance');await action('Record enrolment');
-   await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Merrinella Cinderfern'}).getByRole('link',{name:'Open application',exact:true}).click();await page.locator('.ad-stage').getByText('New enquiry',{exact:true}).waitFor();
    await page.getByRole('link',{name:'Back to applications'}).click();await choose('Closed');
    assert.equal(await page.locator('.ad-lane .ad-card').count(),1);await page.getByText('Enrolled',{exact:true}).waitFor();
    await page.reload();await heading('Admissions').waitFor();assert.equal(await page.getByText('Enrolled',{exact:true}).count(),1);
    const archived=page.locator('[data-card=ADM-106]');assert.equal(await archived.locator('[data-move]').count(),0);
-   await archived.getByRole('link').click();await heading('Lumi Marshlark').waitFor();
+   await archived.locator('[data-open]').click();await heading('Lumi Marshlark').waitFor();
    const audit=page.locator('.ad-audit');assert.equal(await audit.evaluate(el=>el.open),false);
    await audit.locator(':scope > summary').click();await verifyLayout();await save('audit-log');
    assert.equal(await audit.getByText('Not sent',{exact:true}).count(),3);
@@ -648,7 +648,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    assert.equal(await audit.getByText('Rowan Valefern',{exact:true}).count(),8);
    assert.equal(await audit.getByText('Indra Amberwick',{exact:true}).count(),1);
    assert.equal(await audit.getByText('Actor not recorded',{exact:true}).count(),1);
-   await page.getByRole('link',{name:'Merrinella Cinderfern'}).click();
+   await page.locator('.ad-linked-family > div').filter({hasText:'Merrinella Cinderfern'}).getByRole('link',{name:'Open application',exact:true}).click();
    assert.equal(await audit.locator('time').count(),0,'Sibling email never enters this child’s log');
    await page.getByRole('link',{name:'Back to applications'}).click();
    await button('Move Merrinella').click();await page.getByRole('dialog').getByRole('button',{name:/Withdraw application/}).click();
@@ -661,7 +661,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    await actor('Indra Amberwick').check();
    await withdrawal.getByLabel('Reason').fill('Family asked to withdraw.');await save('withdraw');await confirmWithdrawal.click();
    const closedCard=page.locator('[data-lane=closed] [data-card=ADM-101]');
-   await closedCard.getByText('Withdrawn',{exact:true}).waitFor();await closedCard.getByRole('link').click();
+   await closedCard.getByText('Withdrawn',{exact:true}).waitFor();await closedCard.locator('[data-open]').click();
    await audit.locator(':scope > summary').click();
    await audit.getByText('Application withdrawn',{exact:true}).waitFor();
    await audit.getByText('Indra Amberwick',{exact:true}).waitFor();
@@ -680,7 +680,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
    if(width===390&&colorScheme==='light'){
      await page.getByRole('link',{name:'Back to applications'}).click();
      const waiting=page.locator('[data-lane=waiting] [data-card=ADM-102]');
-     await waiting.getByRole('link').click();await button('Edit details').click();
+     await waiting.locator('[data-open]').click();await button('Edit details').click();
      await page.getByLabel('Email',{exact:true}).fill('');await saveDetails().click();
      await page.getByRole('link',{name:'Back to applications'}).click();
      await button('Move Hollin').click();await page.getByRole('dialog').getByRole('button',{name:/Send trial invitation email/}).click();
@@ -694,7 +694,7 @@ const type={'.html':'text/html','.js':'application/javascript','.json':'applicat
      assert.equal(await actor('Indra Amberwick').isChecked(),true);
      await actor('Rowan Valefern').check();await button('Send email').click();
      const trial=page.locator('[data-lane=trial] [data-card=ADM-102]');
-     await trial.getByText('Trial invited',{exact:true}).waitFor();await trial.getByRole('link').click();
+     await trial.getByText('Trial invited',{exact:true}).waitFor();await trial.locator('[data-open]').click();
      await audit.locator(':scope > summary').click();await audit.getByText('Trial invitation',{exact:false}).click();
      await audit.getByText('family.changed@example.test',{exact:false}).waitFor();
      await button('Edit details').click();await page.getByLabel('Email',{exact:true}).fill('later.changed@example.test');await saveDetails().click();

@@ -1,7 +1,7 @@
 import { esc } from './format';
 import { icon, type IconName } from './icons';
 import { tourReadOnly } from './tourState';
-import { presentMenu, closeNavigationPanel, followNavigationLink, navigationLinkSelected, openNavigationPanel, rememberNavigationFocus, restoreNavigationFocus } from './shared-navigation.js';
+import { installNavigationHistory, presentMenu, closeNavigationPanel, followNavigationLink, navigationLinkSelected, openNavigationPanel, rememberNavigationFocus, restoreNavigationFocus } from './shared-navigation.js';
 
 export interface HeaderDestination { label: string; href: string }
 
@@ -53,6 +53,9 @@ export function syncHeaderLocation(): void {
 }
 
 export function installHeaderNavigation(): void {
+  // Register before the app's popstate handlers so transient Search history
+  // is consumed before route rendering (including a return that reopens Search).
+  installNavigationHistory();
   let head: HTMLElement | null;
   let shortcuts: HTMLElement | null;
   let consumedUrl: string | undefined;

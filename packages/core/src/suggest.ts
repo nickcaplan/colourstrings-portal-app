@@ -11,8 +11,8 @@ export function installSuggest(
   input: HTMLInputElement,
   box: HTMLElement,
   items: () => SuggestItem[],
-  onPick: (item: SuggestItem) => void,
-  options?: { onEscape?: () => void; onMatch?: (count: number) => void; boundedOverlay?: boolean; emptyItems?: () => SuggestItem[]; scrollActive?: boolean; keepVisibleOnBlur?: boolean },
+  onPick: (item: SuggestItem, option: HTMLElement) => void,
+  options?: { onEscape?: () => void; onMatch?: (count: number) => void; boundedOverlay?: boolean; emptyItems?: () => SuggestItem[]; scrollActive?: boolean; keepVisibleOnBlur?: boolean; keepOpenOnPick?: (item: SuggestItem) => boolean },
 ): () => void {
   let matches: SuggestItem[] = [];
   let active = -1;
@@ -39,7 +39,12 @@ export function installSuggest(
     box.style.visibility = r.bottom > top && r.top < bottom ? 'visible' : 'hidden';
   };
   const close = (): void => { frame?.abort(); frame = null; box.hidden = true; active = -1; input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant"); };
-  const pick = (i: number): void => { const item = matches[i]; if (item) { close(); onPick(item); } };
+  const pick = (i: number): void => {
+    const item = matches[i], option = box.querySelector<HTMLElement>(`[data-sg="${i}"]`);
+    if (!item || !option) return;
+    if (!options?.keepOpenOnPick?.(item)) close();
+    onPick(item, option);
+  };
   const paint = (): void => {
     const q = input.value.trim().toLowerCase();
     matches = (q ? items().filter(x => `${x.label} ${x.hint ?? ""}`.toLowerCase().includes(q)) : options?.emptyItems?.() ?? []).slice(0, 6);
@@ -47,7 +52,7 @@ export function installSuggest(
     if (!matches.length) { close(); return; }
     active = -1;
     input.removeAttribute("aria-activedescendant");
-    box.innerHTML = matches.map((m, i) => `<button type="button" class="sg-opt" role="option" tabindex="-1" id="${box.id}-${i}" data-sg="${i}" aria-selected="false"><span class="sg-label">${esc(m.label)}</span>${m.hint ? `<span class="sg-hint">${esc(m.hint)}</span>` : ""}</button>`).join("");
+    box.innerHTML = matches.map((m, i) => `<button type="button" class="sg-opt" role="option" tabindex="-1" id="${box.id}-${i}" data-sg="${i}" data-sg-id="${esc(m.id)}" aria-selected="false"><span class="sg-label">${esc(m.label)}</span>${m.hint ? `<span class="sg-hint">${esc(m.hint)}</span>` : ""}</button>`).join("");
     box.hidden = false;
     if (options?.boundedOverlay) {
       box.scrollTop = 0;
