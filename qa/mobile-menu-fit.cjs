@@ -14,7 +14,7 @@ function attach(context) {
     let name = url.pathname;
     if (name.endsWith('/')) name += 'index.html';
     else if (name.startsWith('/guide/') && !path.extname(name)) name += '.html';
-    const file = path.resolve(root,`.${name}`);
+    const file = path.resolve(root,url.pathname==='/explore/staff/people' || url.pathname==='/explore/staff/people/' ? './explore/staff/index.html' : `.${name}`);
     if (!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()) return route.fulfill({status:404});
     return route.fulfill({path:file,contentType:mime[path.extname(file)] || 'application/octet-stream'});
   });
@@ -111,6 +111,19 @@ async function inspect(page,menu,selector,name,expectDocument=false,shot=false) 
           await inspect(p,menu,'nav a',`${role}-menu-${tag}`,role==='Finance'&&w===320&&scale===200,[320,932].includes(w)&&scale===200&&theme==='dark'&&['Finance','Guide'].includes(role));
           await p.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
           await p.waitForFunction(el=>document.activeElement===el,await toggle.elementHandle());
+          if (role === 'Office' && w === 390 && scale === 100 && theme === 'dark') {
+            // The destination region keeps keyboard focus without a panel outline.
+            await toggle.press('Enter');
+            await menu.getByRole('link',{name:'People',exact:true}).press('Enter');
+            await p.getByRole('heading',{name:'People and roles',exact:true}).waitFor();
+            const content = p.locator('.content[tabindex="-1"]');
+            await p.waitForFunction(el=>document.activeElement===el,await content.elementHandle());
+            assert.equal(await content.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+            await p.keyboard.press('Tab');
+            const add = p.getByRole('button',{name:'Add pupil',exact:true});
+            assert.ok(await add.evaluate(el=>document.activeElement===el && getComputedStyle(el).outlineStyle==='solid'));
+            await p.goto(origin+route);
+          }
           if (role==='Guide') continue;
           await p.locator('.hd-avatar').tap();
           const account = p.locator('.hd-menu[role="menu"]');
