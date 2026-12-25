@@ -47,7 +47,7 @@ When a portal release changes one of these screens, update its guide page and re
 
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
-| Parent home and family profiles (`/parents/`, `/parents/carers/<id>`, `/parents/pupils/<id>`) | parent-home.html | 25 Dec 2026, Staging candidate |
+| Parent home, family and teacher profiles (`/parents/`, `/parents/carers/<id>`, `/parents/pupils/<id>`, `/parents/teachers/<id>`) | parent-home.html | 25 Dec 2026, Staging candidate |
 | Report an absence dialog | parent-home.html | 11 Dec 2026 |
 | Timetable (`/parents/timetable`) | parent-timetable.html | 11 Dec 2026 |
 | Register / attendance (`/parents/register`) | parent-register.html | 11 Dec 2026 |
