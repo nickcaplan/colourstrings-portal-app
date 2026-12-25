@@ -42,7 +42,7 @@ export class DemoMessageDrafts {
     } catch { return false; }
   }
 }
-export const draftCaption = (saved: boolean | null): string => saved === null ? "" : saved ? "Draft saved on this device" : "Couldn't save this draft on this device";
+export const draftCaption = (saved: boolean | null): string => saved === null ? "" : saved ? "Draft saved" : "Couldn't save this draft";
 export const draftStatusHtml = (id: string, saved: boolean | null): string => `<div id="${id}" class="draft-status${saved === false ? " draft-failed" : ""}" role="status">${esc(draftCaption(saved))}</div>`;
 export function showDraftStatus(id: string, saved: boolean | null): void {
   const status = document.getElementById(id), caption = draftCaption(saved);

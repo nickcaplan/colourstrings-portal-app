@@ -1,6 +1,6 @@
 import type { TeacherContactRole } from './teacherContactsRoute';
 import { stagingDirectEntry } from "./stagingDirectEntry";
-import { stagingFiction, stagingDays, stagingMessageHistory } from "./stagingFiction";
+import { stagingFiction, stagingDays, stagingMessageHistory, stagingTeacherRecord } from "./stagingFiction";
 import { SAMPLE_PARENT_INVOICES, GUEST_NOT_YET_DUE, type ParentInvoice } from "./parentInvoices";
 // MOCK DATA ONLY (screens say nothing about this, so keep this note). Placeholder people, saved in this browser's localStorage. No real pupil data belongs here.
 // Replaced by a Supabase-backed RegisterStore once a project exists (decision pending).
@@ -886,9 +886,27 @@ export class MockStore implements RegisterStore {
   teacherContacts() {
     if (!CLEAN || !this.guestLocalMessages || !this.localPeople) return [];
     return this.s.teachers.filter(t => this.teacherIdentity(t.id)).map(t => ({
-      id: t.id, name: t.name, department: t.localDepartment || TEACHER_INSTRUMENT[t.id] || '',
+      id: t.id, name: t.name,
+      subjects: t.localDepartment?.split('/').map(subject => subject === 'Bass' ? 'Double bass' : subject)
+        ?? stagingTeacherRecord(t.id)?.subjects ?? [],
       email: t.localDepartment ? '' : `${t.id}@example.test`,
     })).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  /** Fictional Office record. The contact URL alone does not select an Office session. */
+  teacherOfficeRecord(teacherId: string) {
+    if (!stagingDirectEntry() || !CLEAN || !this.guestLocalMessages || !this.localPeople || this.kind !== 'staff') return null;
+    const actor = this.session();
+    if (actor?.role !== 'office' || !actor.held?.some(r => r === 'office' || r === 'director')) return null;
+    const teacher = this.s.teachers.find(t => t.id === teacherId);
+    if (!teacher || !this.teacherIdentity(teacherId)) return null;
+    const fixture = stagingTeacherRecord(teacherId);
+    const roles = this.rolesOf(teacherId, 'teacher');
+    return {
+      started: fixture?.started, dbs: fixture ? { checked: fixture.dbsChecked } : null,
+      room: teacher.room,
+      roles: roles.held.map(role => HELD_ROLE_LABEL[role]),
+      pupils: this.pupilsOf(teacherId).map(id => this.pupilFullName(id)).sort((a, b) => a.localeCompare(b)),
+    };
   }
   private contactSender(role: TeacherContactRole): { id: string; name: string } | null {
     if (!CLEAN || !this.guestLocalMessages || !this.localPeople) return null;

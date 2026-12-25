@@ -135,17 +135,17 @@
     },
     "teachers/directory": {
       "page": "getting-started.html",
-      "text": "from the Menu in the Teacher, Parent, Finance or Admissions view",
+      "text": "Instrument or class",
       "anchor": "find-a-teacher"
     },
     "teachers/contact": {
       "page": "getting-started.html",
-      "text": "Choose a teacher to see their work email",
+      "text": "Choose a teacher to see their teaching areas and email",
       "anchor": "find-a-teacher"
     },
     "teachers/contact-message": {
       "page": "getting-started.html",
-      "text": "the message stays on this device and will not be sent",
+      "text": "Saved messages appear under",
       "anchor": "message-a-teacher"
     }
   },
@@ -258,12 +258,16 @@
     },
     "teacher-contact": {
       "feature": "teachers/contact",
-      "surface": "7f98bfbe7ca3c5b30f9364c7dbe6148aadd381f3f9c1dbda9ae2ddaa3d5b9b91"
+      "surface": "764ce4bcb97fc90a7899469554fff7a3d331d0d709b6655e423248651756ef22"
     },
     "teacher-contact-message": {
       "feature": "teachers/contact-message",
-      "surface": "83067d183d5e0b38fba980f366f545f423d074fc237729b1150b76fb00efd446"
+      "surface": "f17767d6989952c7f97cb8e0f25f38d1f235617c22af315dbad0e936416fa076"
+    },
+    "teacher-directory": {
+      "feature": "teachers/directory",
+      "surface": "7eafdeb9640c290fa1f5c138033e2e6d2274eaf7ff61a3bb7e4bec87875c3f8f"
     }
   },
-  "appSource": "54a415f27f9a5b9ef6532fa059a018ca65e8f35cc2919e23a8e49a7c16e34832"
+  "appSource": "a71b201a2daa963a05559e188fdae99b5146e9146fa3d099de9fa266e1b69b1f"
 }

@@ -111,6 +111,8 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
           await p.goto(guideOrigin+'/guide/');
           await returnToPortal(p.getByRole('link',{name:'explore the portal without signing in',exact:true}),'/explore/','Explore Colourstrings');
           await p.goto(guideOrigin+'/guide/getting-started');
+          await p.getByText('Choose Switch view to change roles.',{exact:true}).waitFor();
+          assert.equal(await p.getByText(/example controls/i).count(),0);
           await returnToPortal(p.getByRole('link',{name:'Admissions guide',exact:true}),'/explore/admissions/guide/','Admissions guide');
         }
       }

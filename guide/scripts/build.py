@@ -301,18 +301,20 @@ PAGES["getting-started.html"] = dict(
 <p>On a computer, frequently used sections also appear between the school logo and Search.</p>
 {shot("section-menu.png", "The Teacher Menu on a phone and on a computer")}
 <h2 id="find-a-teacher">Find a teacher</h2>
-<p>In Staging, open <strong>Teachers</strong> from the Menu in the Teacher, Parent, Finance or Admissions view. In the Office view, choose <strong>People</strong>, then choose a teacher’s name.</p>
-<p>Choose a teacher to see their work email. The addresses are examples and do not receive email. Teachers added in this browser do not have an example address.</p>
-{shot("teacher-contact.png", "Teacher contact details showing an example work email and the Message teacher button")}
+<p>Open <strong>Teachers</strong> from the Menu in the Teacher, Parent, Finance or Admissions view. In the Office view, choose <strong>People</strong>, then a teacher’s name. From there, choose <strong>Teachers</strong> to open the full directory.</p>
+<p>Use <strong>Instrument or class</strong> to filter the directory. Choose <strong>All teachers</strong> to clear the filter.</p>
+{shot("teacher-directory.png", "Teachers directory filtered to Piano")}
+<p>Choose a teacher to see their teaching areas and email. In the Office view, their staff record shows their start date, usual room, roles and DBS check, followed by their assigned pupils.</p>
+{shot("teacher-contact.png", "Office view of a teacher contact with email, the staff record and assigned pupils")}
 <h3 id="message-a-teacher">Message a teacher</h3>
-<p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. The form tells you that the message stays on this device and will not be sent. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
+<p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
 {shot("teacher-contact-message.png", "The teacher message form showing the selected teacher, subject, message and Save message button")}
-<p>Teachers see these threads in <strong>Messages</strong>. In the Parent view, use the existing Messages section for conversations linked to your child.</p>
+<p>Saved messages appear under <strong>Messages</strong> on the teacher’s contact page. In the Parent view, use the existing Messages section for conversations linked to your child.</p>
 <h2>Search the Portal</h2>
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
 <h2>Switch view and get help</h2>
-<p>In Explore, choose Switch view at the top right. This opens the example controls without signing in.</p>
+<p>Choose <strong>Switch view</strong> to change roles.</p>
 {shot("account-menu.png", "The Teacher Switch view panel showing Take a tour and User guide")}
 <ul>
   <li><strong>Switch view</strong>: choose Teacher, Office, Finance, Parent or Admissions. In the Teacher view, you can also choose another teacher.</li>

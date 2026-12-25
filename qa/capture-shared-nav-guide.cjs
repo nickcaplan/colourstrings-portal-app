@@ -56,8 +56,12 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
     await cleanShot('office-'+section,page.locator('.portal-shortcuts a[aria-current="page"]').count() && width>=700 ? page.locator('.portal-shortcuts a[aria-current="page"]') : page.locator('.content').first());
    }
    await visit('/explore/staff/people');
-   await page.locator('.plist .teacher-contact-link').first().click();
-   await cleanShot('teacher-contact',page.locator('.teacher-contact-facts'));
+   await page.locator('.plist .teacher-contact-link').filter({hasText:'Nell Wrenford'}).click();
+   await cleanShot('teacher-contact',page.locator('.teacher-contact-email'));
+   await page.getByRole('link',{name:'Teachers',exact:true}).click();
+   await page.getByRole('combobox',{name:'Instrument or class'}).selectOption('Piano');
+   await cleanShot('teacher-directory',page.locator('.teacher-contact-list'));
+   await page.locator('.teacher-contact-link').filter({hasText:'Nell Wrenford'}).click();
    await button('Message teacher').click();
    await cleanShot('teacher-contact-message',page.getByRole('textbox',{name:'Message',exact:true}));
    await goRole('Parent');await cleanShot('parent-home',button('Report an absence'));
