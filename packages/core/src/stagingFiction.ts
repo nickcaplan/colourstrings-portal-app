@@ -1,20 +1,23 @@
 // Written from scratch for Staging. No imports from the school's register or standard fixture.
 const extendedRoster = import.meta.env.MODE === 'portal-guest' && import.meta.env.VITE_PORTAL_GUEST_TARGET === 'staging';
 const extraTeachers = [
-  { id: 't-alder', name: 'Maren Whitlock', room: 'Studio Rowan' },
-  { id: 't-birch', name: 'Etta Fenbrook', room: 'Studio Aspen' },
-  { id: 't-beech', name: 'Ivo Ashcombe', room: 'Studio Beech' },
-  { id: 't-hazel', name: 'Rhea Marlowe', room: 'Studio Hazel' },
-  { id: 't-lime', name: 'Seth Dunsmere', room: 'Studio Lime' },
-  { id: 't-willow', name: 'Anya Greythorn', room: 'Studio Chestnut' },
-  { id: 't-yew', name: 'Oren Fieldwick', room: 'Studio Yew' },
+  { id: 't-alder', name: 'Maren Whitlock', room: 'Studio Rowan', subjects: ["Cello"], started: '2022-09-17', dbsChecked: '2025-08-27' },
+  { id: 't-birch', name: 'Etta Fenbrook', room: 'Studio Aspen', subjects: ["Kindergarten"], started: '2021-09-11', dbsChecked: '2024-08-29' },
+  { id: 't-beech', name: 'Ivo Ashcombe', room: 'Studio Beech', subjects: ["Guitar"], started: '2023-01-14', dbsChecked: '2025-12-18' },
+  { id: 't-hazel', name: 'Rhea Marlowe', room: 'Studio Hazel', subjects: ["Violin"], started: '2024-09-14', dbsChecked: '2024-08-21' },
+  { id: 't-lime', name: 'Seth Dunsmere', room: 'Studio Lime', subjects: ["Double bass"], started: '2020-09-12', dbsChecked: '2025-08-20' },
+  { id: 't-willow', name: 'Anya Greythorn', room: 'Studio Chestnut', subjects: ["Piano"], started: '2023-09-16', dbsChecked: '2026-08-19' },
+  { id: 't-yew', name: 'Oren Fieldwick', room: 'Studio Yew', subjects: ["Ensemble"], started: '2025-01-11', dbsChecked: null },
 ];
-export const stagingTeachers = [
-  { id: 't-maple', name: 'Nell Wrenford', room: 'Studio Birch' },
-  { id: 't-oak', name: 'Idris Bellmere', room: 'Studio Willow' },
-  { id: 't-elm', name: 'Cleo Fernwick', room: 'Studio Maple' },
+const stagingTeachingRoster = [
+  { id: 't-maple', name: 'Nell Wrenford', room: 'Studio Birch', subjects: ["Piano"], started: '2019-09-14', dbsChecked: '2025-08-20' },
+  { id: 't-oak', name: 'Idris Bellmere', room: 'Studio Willow', subjects: ["Flute"], started: '2021-09-11', dbsChecked: '2024-08-28' },
+  { id: 't-elm', name: 'Cleo Fernwick', room: 'Studio Maple', subjects: ["Violin", "Viola"], started: '2020-09-12', dbsChecked: '2026-08-19' },
   ...(extendedRoster ? extraTeachers : []),
 ];
+// Keep record fields out of the ordinary browser-local teacher list. All values here are invented.
+export const stagingTeachers = stagingTeachingRoster.map(({ id, name, room }) => ({ id, name, room }));
+export const stagingTeacherRecord = (id: string) => stagingTeachingRoster.find(t => t.id === id);
 export const stagingPupils = ['Milo Alderby', 'Tess Brookmere', 'Orin Dalefer'];
 export const stagingLessonDate = '2026-12-12';
 export const stagingDays = ['2026-11-14','2026-11-21','2026-12-05',stagingLessonDate,'2026-12-19','2027-01-16','2027-01-30'];

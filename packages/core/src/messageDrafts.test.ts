@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
-import { DemoMessageDrafts, emptyDraft, draftPreviewHtml } from "./messageDrafts";
+import { DemoMessageDrafts, emptyDraft, draftCaption, draftPreviewHtml, showDraftStatus } from "./messageDrafts";
 import { htmlToText, messageHtml, sanitizeEmailHtml } from "./richtext";
 
 it("keeps drafts separate by owner, active view and reply", () => {
@@ -45,4 +45,23 @@ it("makes a plain-text, escaped and bounded draft cue", () => {
   expect(cue).toContain("To: Sam &lt;example&gt;");
   expect(draftPreviewHtml({ ...emptyDraft(), body: "<p>" }, "", false)).toContain("&lt;p&gt;");
   expect(draftPreviewHtml({ ...emptyDraft(), subject: "A".repeat(120) }, "", false)).toContain("A".repeat(95) + "…");
+});
+
+it("shows a neutral and truthful autosave status", () => {
+  expect(draftCaption(null)).toBe("");
+  expect(draftCaption(true)).toBe("Draft saved");
+  expect(draftCaption(false)).toBe("Couldn't save this draft");
+  const status = document.createElement("p");
+  status.id = "spec-draft-status";
+  document.body.append(status);
+  try {
+    showDraftStatus(status.id, false);
+    expect(status.textContent).toBe("Couldn't save this draft");
+    expect(status.classList.contains("draft-failed")).toBe(true);
+    showDraftStatus(status.id, true);
+    expect(status.textContent).toBe("Draft saved");
+    expect(status.classList.contains("draft-failed")).toBe(false);
+    showDraftStatus(status.id, null);
+    expect(status.textContent).toBe("");
+  } finally { status.remove(); }
 });

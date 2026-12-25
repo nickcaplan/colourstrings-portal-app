@@ -2,3 +2,6 @@
 
 - The public Portal uses fictional records. Do not commit school records, local credentials or real school connection settings.
 - Production app releases come from checked GitHub main artifacts. Keep PR previews opt-in and publish matching guide updates with user-facing changes.
+
+- The Staging Teachers directory shows each teacher’s instrument or class; the filter matches each subject separately for teachers who teach more than one. The shared contact card shows Email, teaching areas and scoped messages. It never offers a send action.
+- In the fictional Staging Office view, the same card shows the start date, roles, usual room, DBS recording status and assigned pupils. The contact link’s role parameter does not grant access to this section. Keep it out of Teacher, Parent, Finance and Admissions. This browser-only prototype is not a production permission model. Real staff or pupil records need server-side access checks; never publish them as client fixtures.

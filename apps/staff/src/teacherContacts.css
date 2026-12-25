@@ -4,7 +4,14 @@
 :root:not([data-theme="dark"]) .contact-logo-dark,:root[data-theme="dark"] .contact-logo-light{display:none}
 .teacher-contact{max-width:720px;margin:16px auto;padding:16px;overflow-wrap:anywhere}
 .teacher-contact .pagetitle{margin:12px 0 4px;font-size:clamp(1.375rem,calc(1rem + 2.5vw),2rem)}
-.teacher-contact-list{padding:0;margin:12px 0 0;list-style:none}
+.teacher-contact-filter{display:grid;gap:4px;max-width:20rem;margin-top:12px}
+.teacher-contact-filter label{font-weight:600;line-height:1.3}
+.teacher-contact-select{position:relative;color:var(--text)}
+.teacher-contact-select::after{content:"";position:absolute;inset-inline-end:14px;top:50%;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.teacher-contact-filter select{appearance:none;width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 32px 6px 8px;background:var(--card);color:var(--text);font:inherit}
+.teacher-contact-filter select:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
+.teacher-contact-results{margin:8px 0;color:var(--muted);font-size:.875rem}
+.teacher-contact-list{padding:0;margin:0;list-style:none}
 .teacher-contact-list li{border-top:1px solid var(--line)}
 .teacher-contact-link{min-height:44px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;font:inherit;color:var(--blue-ink);text-decoration:none;overflow-wrap:anywhere}
 .teacher-contact-link:hover strong,.teacher-contact-link:focus-visible strong{text-decoration:underline}
@@ -16,9 +23,14 @@
 .teacher-contact-facts dd,.teacher-contact-meta{margin:4px 0 0}
 .teacher-contact-form .field{width:100%;min-width:0;font-size:1rem}
 .teacher-contact-form textarea{max-height:220px;resize:vertical;scroll-margin-block:16px}
-.teacher-contact-form .recipient-hint{margin:12px 0 4px}
 .teacher-contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .teacher-contact-actions .bigbtn{width:auto;margin:0}
 .teacher-contact .alertrow[hidden]{display:none}
 .teacher-contact-thread{border-top:1px solid var(--line);padding:8px 0}
-.teacher-contact-facts dd span{display:inline-block;max-width:100%;vertical-align:top}
+.teacher-contact-email dd span{display:inline-block;max-width:100%;vertical-align:top}
+
+.teacher-contact-section{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.teacher-contact-section h2{font-size:1.125rem;margin:0 0 8px}
+.teacher-contact-section p,.teacher-contact-section ul{margin:8px 0 0}
+.teacher-contact-section li+li{margin-top:4px}
+.teacher-contact-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:8px 16px;margin:0}

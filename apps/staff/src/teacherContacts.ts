@@ -1,7 +1,7 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
 import logoDark from '../../../packages/core/src/logo-dark.svg';
-import { applyTheme, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, focusQuiet, guestRoleLinks, hasDraftContent, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, type TeacherContactRole } from '@cms/core';
+import { applyTheme, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, fmtDate, focusQuiet, guestRoleLinks, hasDraftContent, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, type TeacherContactRole } from '@cms/core';
 import './teacherContacts.css';
 
 const root = document.getElementById('app')!;
@@ -12,7 +12,8 @@ const exits: Record<TeacherContactRole, string> = {
 const rawRole = new URLSearchParams(location.search).get('from');
 const role = TEACHER_CONTACT_ROLES.find(r => r === rawRole);
 const store = new MockStore(role === 'parent' ? 'parents' : 'staff', false, 'cms-portal-guest-v1', true, true);
-if ((role === 'office' || role === 'teacher' || role === 'parent') && !store.session()) {
+// Private staff-record fields require the active Office view, entered via People and roles.
+if ((role === 'teacher' || role === 'parent') && !store.session()) {
   const example = DEMO_ACCOUNTS.find(a => a.session.role === role);
   if (example) store.demoSwitch(example.email);
 }
@@ -26,7 +27,50 @@ const changed = 'Your Portal view or recipient changed. Close this message and r
 const selectedId = () => new URLSearchParams(location.search).get('teacher') || '';
 const selected = () => store.teacherContacts().find(t => t.id === selectedId());
 const heading = (text: string) => `<h1 class="pagetitle" id="teacher-contact-title" tabindex="-1">${esc(text)}</h1>`;
-const contactHref = (id?: string) => role ? teacherContactsHref(role, id) : '/explore/';
+type Contact = ReturnType<MockStore['teacherContacts']>[number];
+const filterParam = 'teaches';
+const teachingAreas = (contacts: Contact[]) => [...new Set(contacts.flatMap(t => t.subjects))].sort((a, b) => a.localeCompare(b, 'en-GB'));
+function activeFilter(areas: string[]) {
+  const value = new URLSearchParams(location.search).get(filterParam) ?? '';
+  return areas.includes(value) ? value : '';
+}
+function contactHref(id?: string, filter?: string) {
+  if (!role) return '/explore/';
+  const url = new URL(teacherContactsHref(role, id), location.origin);
+  filter ??= activeFilter(teachingAreas(store.teacherContacts()));
+  if (filter) url.searchParams.set(filterParam, filter);
+  return url.pathname + url.search;
+}
+function contactRows(contacts: Contact[], filter: string) {
+  const rows = filter ? contacts.filter(t => t.subjects.includes(filter)) : contacts;
+  return {
+    count: rows.length,
+    html: rows.map(t => `<li><a class="teacher-contact-link" href="${esc(contactHref(t.id, filter))}" data-contact-act="open"><span><strong>${esc(t.name)}</strong>${t.subjects.length ? `<small>${esc(t.subjects.join(', '))}</small>` : ''}</span><span aria-hidden="true">›</span></a></li>`).join(''),
+  };
+}
+const resultSummary = (count: number) => count ? `${count} ${count === 1 ? 'teacher' : 'teachers'}` : 'No teachers found.';
+function directory() {
+  const contacts = store.teacherContacts(), areas = teachingAreas(contacts), filter = activeFilter(areas);
+  const rows = contactRows(contacts, filter);
+  return `<div class="teacher-contact-filter"><label for="teacher-contact-filter">Instrument or class</label><div class="teacher-contact-select"><select id="teacher-contact-filter" name="${filterParam}"><option value="">All teachers</option>${areas.map(area => `<option value="${esc(area)}"${area === filter ? ' selected' : ''}>${esc(area)}</option>`).join('')}</select></div></div>
+    <p id="teacher-contact-results" class="teacher-contact-results" role="status">${resultSummary(rows.count)}</p>
+    <ul class="teacher-contact-list"${rows.count ? '' : ' hidden'}>${rows.html}</ul>`;
+}
+function officeDetails(t: Contact) {
+  const record = role === 'office' ? store.teacherOfficeRecord(t.id) : null;
+  if (!record) return '';
+  const date = (iso: string) => `<time datetime="${esc(iso)}">${esc(fmtDate(iso, { year: true }))}</time>`;
+  return `<section class="teacher-contact-section" aria-labelledby="teacher-office-record"><h2 id="teacher-office-record">Staff record</h2>
+    <dl class="teacher-contact-facts teacher-contact-grid">
+      ${record.started ? `<div><dt>Started</dt><dd>${date(record.started)}</dd></div>` : ''}
+      ${record.room ? `<div><dt>Usual room</dt><dd>${esc(record.room)}</dd></div>` : ''}
+      <div><dt>Roles</dt><dd>${esc(record.roles.join(', '))}</dd></div>
+      ${record.dbs ? `<div><dt>DBS check</dt><dd>${record.dbs.checked ? `Recorded ${date(record.dbs.checked)}` : 'Not recorded'}</dd></div>` : ''}
+    </dl></section>
+    <section class="teacher-contact-section" aria-labelledby="teacher-office-pupils"><h2 id="teacher-office-pupils">Pupils</h2>
+      ${record.pupils.length ? `<ul>${record.pupils.map(name => `<li>${esc(name)}</li>`).join('')}</ul>` : '<p>No pupils assigned.</p>'}
+    </section>`;
+}
 const back = (href: string, label: string, act = '') => `<a class="chg teacher-contact-back" href="${esc(href)}"${act ? ` data-contact-act="${act}"` : ''}><span aria-hidden="true">‹</span> ${esc(label)}</a>`;
 function activateHeading() { focusQuiet(root.querySelector<HTMLElement>('#teacher-contact-title')); }
 function showError(text: string, focus = true) {
@@ -47,24 +91,24 @@ function render() {
   const draft = display ? drafts.read(draftOwner(display.role, display.sender), key(display.recipient)) : emptyDraft();
   const threads = t && role ? store.teacherContactMessages(role, t.id) : [];
   const body = t ? `${back(contactHref(), 'Teachers', 'list')}${heading(t.name)}
-    ${!composing && t.department ? `<p class="pagesub">${esc(t.department)}</p>` : ''}
-    ${!composing && t.email ? `<dl class="teacher-contact-facts"><div><dt>Work email</dt><dd>${t.email.split(/(?=@)/u).map(part => `<span>${esc(part)}</span>`).join('')}</dd></div></dl>` : ''}
+    ${!composing && t.subjects.length ? `<p class="pagesub">${esc(t.subjects.join(', '))}</p>` : ''}
+    ${!composing && t.email ? `<dl class="teacher-contact-facts teacher-contact-email"><div><dt>Email</dt><dd>${t.email.split(/(?=@)/u).map(part => `<span>${esc(part)}</span>`).join('')}</dd></div></dl>` : ''}
     ${role && store.session()?.role !== role && role !== 'finance' && role !== 'admissions' ? `<a class="chg" href="${esc(role === 'office' ? guestRoleLinks.office : exits[role])}">Open ${role === 'office' ? 'Office' : role === 'parent' ? 'Parent' : 'Teacher'} view</a>` : ''}
     ${sender && !composing ? `<button type="button" class="bigbtn" data-contact-act="compose">${hasDraftContent(draft.subject, draft.body) ? 'Resume draft' : 'Message teacher'}</button>` : ''}
     ${composing ? `<form id="teacher-contact-message" class="teacher-contact-form" novalidate autocomplete="off">
       <p><strong>To:</strong> ${esc(t.name)}</p>
       <label class="addlbl" for="teacher-contact-subject">Subject</label><input class="field" id="teacher-contact-subject" name="subject" required maxlength="120" value="${esc(draft.subject)}">
       <label class="addlbl" for="teacher-contact-body">Message</label><textarea class="field" id="teacher-contact-body" name="body" required rows="4" maxlength="5000">${esc(draft.body)}</textarea>
-      <p id="teacher-contact-local" class="recipient-hint">This message stays on this device. It will not be sent.</p>
       <p id="teacher-contact-draft" class="draft-status" role="status"></p>
       <p id="teacher-contact-error" class="alertrow" role="alert" tabindex="-1" hidden></p>
-      <div class="teacher-contact-actions"><button type="submit" class="bigbtn" aria-describedby="teacher-contact-local">Save message</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
+      <div class="teacher-contact-actions"><button type="submit" class="bigbtn">Save message</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
     </form>` : ''}
-    <p id="teacher-contact-saved" class="alertrow ok" role="status" tabindex="-1" hidden>Message saved on this device. Nothing was sent.</p>
+    <p id="teacher-contact-saved" class="alertrow ok" role="status" tabindex="-1" hidden>Message saved.</p>
+    ${!composing ? officeDetails(t) : ''}
     ${threads.length ? `<section aria-labelledby="teacher-contact-history"><h2 id="teacher-contact-history">Messages</h2>${threads.slice().reverse().map(th => `<article class="teacher-contact-thread"><h3>${esc(th.subject)}</h3>${th.messages.map(m => `<div><p class="teacher-contact-meta">${m.mine ? 'You' : esc(t.name)} · ${esc(m.at)}</p><p class="msg-body">${esc(m.text)}</p></div>`).join('')}</article>`).join('')}</section>` : ''}`
     : `${back(role ? exits[role] : '/explore/', role === 'office' ? 'People and roles' : 'Back')}${heading('Teachers')}
        ${selectedId() ? '<p role="status">Teacher not found.</p>' : ''}
-       ${role ? `<ul class="teacher-contact-list">${store.teacherContacts().map(x => `<li><a class="teacher-contact-link" href="${esc(contactHref(x.id))}" data-contact-act="open"><span><strong>${esc(x.name)}</strong>${x.department ? `<small>${esc(x.department)}</small>` : ''}</span><span aria-hidden="true">›</span></a></li>`).join('')}</ul>` : '<p>Choose a Portal view to open the teacher directory.</p><a class="chg" href="/explore/">Choose a view</a>'}`;
+       ${role ? directory() : '<p>Choose a Portal view to open the teacher directory.</p><a class="chg" href="/explore/">Choose a view</a>'}`;
   root.innerHTML = `<header class="teacher-contact-top"><a href="/explore/" aria-label="Explore Colourstrings"><img class="contact-logo-light" src="${esc(logo)}" alt=""><img class="contact-logo-dark" src="${esc(logoDark)}" alt=""></a></header><main class="wrap"><div class="content"><section class="card teacher-contact" aria-labelledby="teacher-contact-title">${body}</section></div></main>`;
 }
 applyTheme();
@@ -90,6 +134,23 @@ root.addEventListener('click', event => {
     render();
     focusQuiet(root.querySelector<HTMLElement>(composing ? '#teacher-contact-subject' : '[data-contact-act="compose"]'));
   }
+});
+root.addEventListener('change', event => {
+  if (!(event.target instanceof HTMLSelectElement) || event.target.id !== 'teacher-contact-filter') return;
+  const url = new URL(location.href);
+  const contacts = store.teacherContacts(), areas = teachingAreas(contacts);
+  const value = areas.includes(event.target.value) ? event.target.value : '';
+  if (value) url.searchParams.set(filterParam, value); else url.searchParams.delete(filterParam);
+  history.replaceState(null, '', url);
+  const rows = contactRows(contacts, value);
+  const list = root.querySelector<HTMLUListElement>('.teacher-contact-list')!;
+  list.innerHTML = rows.html;
+  list.hidden = !rows.count;
+  root.querySelector('#teacher-contact-results')!.textContent = resultSummary(rows.count);
+});
+// Clear rendered Office-only details if another tab changes the active Staff view.
+window.addEventListener('storage', event => {
+  if (role === 'office' && !composing && selectedId() && (event.key === null || event.key === 'cms-portal-guest-v1-session-staff')) render();
 });
 root.addEventListener('input', event => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>('#teacher-contact-message');

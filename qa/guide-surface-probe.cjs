@@ -88,12 +88,13 @@ async function probe(root,hosted=false){
           await list.waitFor();
           const record=async id=>{
             await page.evaluate(()=>document.fonts.ready);
-            const state=await page.locator('.teacher-contact :is(h1,h2,dt,dd,a,button,label)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [e.textContent.trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
+            const state=await page.locator('.teacher-contact :is(h1,h2,dt,dd,a,button,label,select,[role=status],li)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [(e instanceof HTMLSelectElement ? e.value : e.textContent.trim()),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
             (rendered[id]??=[]).push([width,height,theme,state]);
           };
+          await page.getByRole('combobox',{name:'Instrument or class'}).selectOption('Piano');
           await record('teachers/directory');
-          await list.getByRole('link').first().click();
-          await page.locator('.teacher-contact-facts dd').waitFor();
+          await list.locator('a').filter({hasText:'Nell Wrenford'}).click();
+          await page.locator('.teacher-contact-email dd').waitFor();
           await record('teachers/contact');
           await page.getByRole('button',{name:'Message teacher',exact:true}).click();
           await page.getByRole('textbox',{name:'Message',exact:true}).waitFor();
