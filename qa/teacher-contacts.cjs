@@ -99,7 +99,7 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await page.locator('.teacher-contact-email dd').waitFor();
         let id = new URL(page.url()).searchParams.get('teacher');
         if (role === 'teacher' && !await button('Message teacher').count()) {
-          await page.getByRole('link',{name:'Teachers',exact:true}).click();
+          await page.getByRole('main').getByRole('link',{name:'Teachers',exact:true}).click();
           await page.locator('.teacher-contact-list li').last().getByRole('link').click();
           await page.locator('.teacher-contact-email dd').waitFor();
           id = new URL(page.url()).searchParams.get('teacher');
@@ -174,7 +174,8 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
       await page.goBack();
       assert.equal(await filter.inputValue(),'Kindergarten');
       await directory.getByRole('link').click();
-      await page.getByRole('link',{name:'Teachers',exact:true}).click();
+      // The desktop Portal shortcut and this filtered Back link share a label.
+      await page.getByRole('main').getByRole('link',{name:'Teachers',exact:true}).click();
       assert.equal(await filter.inputValue(),'Kindergarten');
       assert.equal(await directory.getByRole('link').evaluate(e=>e===document.activeElement),true);
       await page.reload();
@@ -265,7 +266,7 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         assert.equal(await page.locator('.teacher-contact-email').count(),0);
         const expectedLocal = {'Staff status':'Active','Usual room':'Studio Linden','Roles':'Teacher','Date of birth':'Not recorded','DBS status':'Not recorded','Registration':'Not recorded'};
         for (const [label,value] of Object.entries(expectedLocal)) assert.equal(await page.getByText(label,{exact:true}).locator('..').locator('dd').innerText(),value);
-        await page.getByRole('link',{name:'Teachers',exact:true}).click();
+        await page.getByRole('main').getByRole('link',{name:'Teachers',exact:true}).click();
         await filter.selectOption('Viola');
         assert.deepEqual(await directoryNames(),['Ada Fenlake','Cleo Fernwick']);
         await goto(`${base}?from=parent&teacher=${localId}`);

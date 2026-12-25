@@ -1,7 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import logoDark from '../../../packages/core/src/logo-dark.svg';
-import { applyTheme, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, focusQuiet, guestRoleLinks, hasDraftContent, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, fromTeacherDirectory, restoreTeacherDirectory, type TeacherContactRole } from '@cms/core';
+import { applyTheme, choseGuestParent, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, focusQuiet, guestRoleLinks, hasDraftContent, headerHtml, icon, installHeaderNavigation, installMenuFocus, installScrollLock, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, fromTeacherDirectory, restoreTeacherDirectory, toggleHeaderSearch, toggleHeaderTheme, type HeaderDestination, type HeaderSearchItem, type TeacherContactRole } from '@cms/core';
 import './teacherContacts.css';
 import {officeTeacherDetails} from './officeTeacherDetails';
 
@@ -18,6 +17,28 @@ if ((role === 'teacher' || role === 'parent') && !store.session()) {
   const example = DEMO_ACCOUNTS.find(a => a.session.role === role);
   if (example) store.demoSwitch(example.email);
 }
+let menuOpen = false, menuView: 'main' | 'switch' = 'main';
+let parentReportsAvailable = false;
+const account = () => {
+  if (role === 'admissions') return {userId:'',name:'Admissions',role:'admissions' as const,email:''};
+  if (role === 'finance') return {userId:'finance:guest-fixture',name:'Finance',role:'finance' as const,email:''};
+  const session = store.session();
+  return session && session.role === role ? session : null;
+};
+const destinations = (): HeaderDestination[] => {
+  if (!role || !account()) return [];
+  const entries = (base: string, sections: [string,string][]) => sections.map(([suffix,label]) => ({href:base+suffix,label}));
+  const sections = role === 'teacher' ? entries('/explore/staff/', [['register','Register'],['timetable','Timetable'],['notes','Notes'],['messages','Messages']])
+    : role === 'office' ? entries('/explore/staff/', [['registers','Registers'],['activity','Activity'],['people','People'],['rooms','Rooms'],['notes','Notes']])
+    : role === 'parent' ? entries('/explore/parents/', [['timetable','Timetable'],['register','Register'],...(parentReportsAvailable ? [['reports','Reports'] as [string,string]] : []),...(import.meta.env.VITE_PORTAL_PUBLIC_SAMPLE_INVOICES === '1' && choseGuestParent() && account()?.userId === 'parent-fixture' ? [['invoices','Invoices'] as [string,string]] : []),['messages','Messages']])
+    : role === 'finance' ? entries('/explore/finance/', [['','Finance'],['extras/','Extras invoices'],['staff/','Staff invoices'],['bursary/','Bursary report'],['exceptions/','Payment exceptions'],['reminders/','Payment reminders'],['deposits/','Deposits']])
+    : entries('/explore/admissions/', [['','Admissions']]);
+  return [...sections,{href:teacherContactsHref(role),label:'Teachers'}];
+};
+const knownTeacherAccounts = () => role === 'teacher' && account() ? store.demoAccounts().filter(a=>a.role === 'teacher') : [];
+const currentHeader = () => headerHtml({ logo, homeHref:'/explore/', destinations:destinations(), session:account(), open:menuOpen, view:menuView, demo:false, guest:true, search:!!account() && role !== 'admissions', accounts:knownTeacherAccounts(), admissionsExample:role==='admissions', guide:{href:role==='admissions'?'/explore/admissions/guide/':'/guide/',label:'User guide'} });
+const updateHeader = () => { const header = root.querySelector('#teacher-contact-header'); if (header) header.innerHTML = currentHeader(); };
+function closeMenu() { menuOpen = false; menuView = 'main'; updateHeader(); }
 const drafts = new DemoMessageDrafts(undefined, 'cms-portal-guest-v1:draft:');
 const key = (id: string) => `contact:${id}`;
 // The storage owner remains compatible with existing contact drafts, but the
@@ -70,6 +91,17 @@ function currentComposer() {
   if (!composing || composing.recipient !== selectedId() || composing.role !== new URLSearchParams(location.search).get('from')) return null;
   return store.teacherContactSenderId(composing.role, composing.recipient) === composing.sender ? composing : null;
 }
+function searchItems(): HeaderSearchItem[] {
+  if (!role || !account()) return [];
+  const profiles = store.teacherContacts(role==='office');
+  return [
+    ...destinations().map(dest=>({id:dest.href,label:dest.label,hint:'Page',suggest:true,open:()=>location.assign(dest.href)})),
+    ...profiles.map(t=>({id:`teacher:${t.id}`,label:t.name,hint:'Teacher',open:()=>{
+      composing = null; history.pushState(null,'',contactHref(t.id)); render(); activateHeading();
+    }})),
+    ...(role==='office'||role==='teacher' ? store.directorySearch().pupils.map(p=>({id:`pupil:${p.id}`,label:p.name,hint:'Pupil',open:()=>location.assign(`/explore/staff/pupils/${encodeURIComponent(p.id)}`)})) : []),
+  ];
+}
 function render() {
   const t = selected();
   const sender = role && t ? store.teacherContactSenderId(role, t.id) : '';
@@ -80,14 +112,14 @@ function render() {
     ${!composing && t.subjects.length ? `<p class="pagesub">${esc(t.subjects.join(', '))}</p>` : ''}
     ${!composing && t.email ? `<dl class="teacher-contact-facts teacher-contact-email"><div><dt>Email</dt><dd>${t.email.split(/(?=@)/u).map(part => `<span>${esc(part)}</span>`).join('')}</dd></div></dl>` : ''}
     ${role && store.session()?.role !== role && role !== 'finance' && role !== 'admissions' ? `<a class="chg" href="${esc(role === 'office' ? guestRoleLinks.office : exits[role])}">Open ${role === 'office' ? 'Office' : role === 'parent' ? 'Parent' : 'Teacher'} view</a>` : ''}
-    ${sender && !composing ? `<button type="button" class="bigbtn" data-contact-act="compose">${hasDraftContent(draft.subject, draft.body) ? 'Resume draft' : 'Message teacher'}</button>` : ''}
+    ${sender && !composing ? `<button type="button" class="bigbtn teacher-contact-cta" data-contact-act="compose"><span>${hasDraftContent(draft.subject, draft.body) ? 'Resume draft' : 'Message teacher'}</span><span class="teacher-contact-cta-icon" aria-hidden="true">${icon('mail')}</span></button>` : ''}
     ${composing ? `<form id="teacher-contact-message" class="teacher-contact-form" novalidate autocomplete="off">
       <p><strong>To:</strong> ${esc(t.name)}</p>
       <label class="addlbl" for="teacher-contact-subject">Subject</label><input class="field" id="teacher-contact-subject" name="subject" required maxlength="120" value="${esc(draft.subject)}">
       <label class="addlbl" for="teacher-contact-body">Message</label><textarea class="field" id="teacher-contact-body" name="body" required rows="4" maxlength="5000">${esc(draft.body)}</textarea>
       <p id="teacher-contact-draft" class="draft-status" role="status"></p>
       <p id="teacher-contact-error" class="alertrow" role="alert" tabindex="-1" hidden></p>
-      <div class="teacher-contact-actions"><button type="submit" class="bigbtn">Save message</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
+      <div class="teacher-contact-actions"><button type="submit" class="bigbtn">Save message${icon('check')}</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
     </form>` : ''}
     <p id="teacher-contact-saved" class="alertrow ok" role="status" tabindex="-1" hidden>Message saved.</p>
     ${!composing ? officeTeacherDetails(role === 'office' ? store.teacherOfficeRecord(t.id) : null, p => `<a class="plink person-link" data-record-pupil href="/explore/staff/pupils/${encodeURIComponent(p.id)}">${esc(p.name)}</a>`) : ''}
@@ -95,10 +127,33 @@ function render() {
     : `${back(role ? exits[role] : '/explore/', role === 'office' ? 'People and roles' : 'Back')}${heading('Teachers')}
        ${selectedId() ? '<p role="status">Teacher not found.</p>' : ''}
        ${role ? directory() : '<p>Choose a Portal view to open the teacher directory.</p><a class="chg" href="/explore/">Choose a view</a>'}`;
-  root.innerHTML = `<header class="teacher-contact-top"><a href="/explore/" aria-label="Explore Colourstrings"><img class="contact-logo-light" src="${esc(logo)}" alt=""><img class="contact-logo-dark" src="${esc(logoDark)}" alt=""></a></header><main class="wrap"><div class="content"><section class="card teacher-contact" aria-labelledby="teacher-contact-title">${body}</section></div></main>`;
+  root.innerHTML = `<div id="teacher-contact-header">${currentHeader()}</div><main class="wrap"><div class="content"><section class="card teacher-contact" aria-labelledby="teacher-contact-title">${body}</section></div></main>`;
 }
 applyTheme();
+installHeaderNavigation(); installMenuFocus(); installScrollLock();
 render();
+if (role === 'parent' && account()) void store.parentReports().then(reports=>{
+  if (reports.length) { parentReportsAvailable = true; updateHeader(); }
+}).catch(()=>{});
+root.addEventListener('click', event=>{
+  const trigger = (event.target as HTMLElement).closest<HTMLElement>('[data-act]');
+  switch (trigger?.dataset.act) {
+    case 'theme': toggleHeaderTheme(root); return;
+    case 'menu': menuOpen = !menuOpen; menuView = 'main'; updateHeader(); return;
+    case 'menuswitch': menuView = 'switch'; updateHeader(); return;
+    case 'menuback': menuView = 'main'; updateHeader(); return;
+    case 'menuclose': closeMenu(); return;
+    case 'profile': location.assign('/explore/admissions/'); return;
+    case 'search': if (trigger) toggleHeaderSearch(trigger,searchItems); return;
+    case 'switchto': {
+      const teacher = knownTeacherAccounts().find(a=>a.email === trigger?.dataset.email);
+      if (!teacher) return;
+      store.demoSwitch(teacher.email); menuOpen = false; menuView = 'main'; composing = null;
+      location.assign(teacherContactsHref('teacher')); return;
+    }
+  }
+});
+document.addEventListener('keydown', event=>{ if (event.key==='Escape' && menuOpen) closeMenu(); });
 root.addEventListener('click', event => {
   const el = (event.target as HTMLElement).closest<HTMLElement>('[data-contact-act]');
   if (!el || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -136,7 +191,9 @@ root.addEventListener('change', event => {
 });
 // Clear rendered Office-only details if another tab changes the active Staff view.
 window.addEventListener('storage', event => {
-  if (role === 'office' && !composing && selectedId() && (event.key === null || event.key === 'cms-portal-guest-v1-session-staff')) render();
+  if (role && (event.key === null || event.key === `cms-portal-guest-v1-session-${role === 'parent' ? 'parents' : 'staff'}`)) {
+    if (composing) updateHeader(); else render();
+  }
 });
 root.addEventListener('input', event => {
   const form = (event.target as HTMLElement).closest<HTMLFormElement>('#teacher-contact-message');
@@ -168,7 +225,7 @@ root.addEventListener('submit', event => {
     showError(error instanceof Error ? error.message : 'The message was not saved.');
   }
 });
-window.addEventListener('popstate', () => { composing = null; render(); activateHeading(); });
+window.addEventListener('popstate', () => { composing = null; menuOpen = false; menuView = 'main'; render(); activateHeading(); });
 
 root.addEventListener('click', event => {
   const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-record-pupil]');

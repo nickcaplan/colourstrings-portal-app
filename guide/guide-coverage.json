@@ -160,6 +160,11 @@
       "page": "getting-started.html",
       "anchor": "search-the-portal",
       "text": "type a teacher or pupil"
+    },
+    "teacher/search-profile": {
+      "page": "getting-started.html",
+      "anchor": "search-the-portal",
+      "text": "a colleague’s profile shows what they teach"
     }
   },
   "exceptions": {
@@ -271,15 +276,15 @@
     },
     "teacher-contact": {
       "feature": "teachers/contact",
-      "surface": "74479da7fbf22c67909bc52d3bb4d31cea7f03b69e01507b5e4cdea52faecde3"
+      "surface": "cb65b96ae5b62bd2ebd56ab420c95c906c0259bfa0319d76d0b8f2dc2c1f9c99"
     },
     "teacher-contact-message": {
       "feature": "teachers/contact-message",
-      "surface": "f17767d6989952c7f97cb8e0f25f38d1f235617c22af315dbad0e936416fa076"
+      "surface": "9eba24b133762d6e2a5c79dadcf6b0a3a78f49c0deae9d9049bc345be9a1c17a"
     },
     "teacher-directory": {
       "feature": "teachers/directory",
-      "surface": "7eafdeb9640c290fa1f5c138033e2e6d2274eaf7ff61a3bb7e4bec87875c3f8f"
+      "surface": "95e60203883cbd50499afb3c217898ba2d674581e87528be3137d015d126c179"
     },
     "office-teacher-profile": {
       "feature": "office/teacher-profile",
@@ -292,7 +297,11 @@
     "teacher-people-search": {
       "feature": "teacher/people-search",
       "surface": "d194eaf871cd34ee257a735905976ca3b8ebe5e00a32aa2c827c1cda91ba9a78"
+    },
+    "teacher-search-profile": {
+      "feature": "teacher/search-profile",
+      "surface": "877c038b6a7a333f2ebebf24d98cf91ddedd80d943aa0f9bf21f630d80bd4007"
     }
   },
-  "appSource": "c0a1bd05089b71a80dfb6201bf3ab763ad17eb38283ff8f6275557ee1e89c649"
+  "appSource": "c3c765f6cf4fdf31212a5b0fb8166ed5053d5fc0caf1d0aa7ae44aae68c4a891"
 }

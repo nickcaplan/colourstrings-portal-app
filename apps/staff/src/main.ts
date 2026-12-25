@@ -11,7 +11,7 @@ import {
   DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage,
   DEMO_ACCOUNTS, MockStore, LOCAL_TEACHER_DEPARTMENTS, termWeekStart, guestEntryHtml, guestRoleLinks, rememberGuestRole, parseStaffRoute, staffSegs, routeSegs, joinPath, STATUSES, esc, fmtDate, dayWord, ordSup, joinNames, longDate, statusInfo,
   AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
-  icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type TourStep,
+  icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type SearchLocation, type TourStep,
 } from "@cms/core";
 
 const GUEST = import.meta.env.MODE === "portal-guest" && location.pathname.startsWith("/explore/");
@@ -358,11 +358,16 @@ function personView(): string {
   }
   if (person?.kind === "teacher" && tp) {
     const t = tp;
+    // Use the same teacher-visible directory facts as Menu > Teachers, never the Office record.
+    const contact = store.session()?.role === "teacher" && teacherContactsAvailable() ? store.teacherContacts().find(row => row.id === t.id) : undefined;
+    const contactDetails = contact ? `<section class="pp-sec" aria-labelledby="teacher-profile-contact"><h2 id="teacher-profile-contact" class="group-title">Teaching and contact</h2>
+      ${contact.subjects.length || contact.email ? `<dl class="profile-facts">${contact.subjects.length ? `<div><dt>Teaching areas</dt><dd>${esc(contact.subjects.join(', '))}</dd></div>` : ''}${contact.email ? `<div><dt>School email</dt><dd class="teacher-profile-email">${contact.email.split(/(?=@)/u).map(part => `<span>${esc(part)}</span>`).join('')}</dd></div>` : ''}</dl>` : ''}
+      <div class="person-actions"><a class="chg contact-details-action" href="${esc(teacherContactsHref('teacher', t.id))}"><span>Contact details</span><span class="contact-details-icon" aria-hidden="true">${icon('mail')}</span></a></div></section>` : "";
     const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row"><span class="pp-what">${esc(c.name)}</span><span class="pp-who">${c.teachers.map((x) => x.id === t.id ? esc(x.name) : `${link("teacher",x.id,x.name)}`).join(" · ")}</span></div>`).join("")}</div>` : "";
     const lessons = t.lessons.length ? `<div class="pp-sec"><div class="group-title">This lesson day</div>${t.lessons.map((l) => `<div class="pp-row"><span>${esc(l.time)}</span><span class="pp-what">${l.group ? esc(l.group) : link("pupil",l.pupilId,l.title)}</span></div>`).join("")}</div>` : "";
     return `<div class="wrap"><div class="content"><div class="phone">${tabs}<div class="card">
       <div class="profile-title">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(t.name)}</h1>${t.department ? `<div class="pagesub">${esc(t.department)}</div>` : ""}</div>
-      <div class="profile-columns">${t.total ? `<div class="pp-sec"><div class="group-title">Register</div><div class="pp-row ghost">${t.marked} of ${t.total} marked</div></div>` : ""}${classes}</div>${lessons}<div class="person-office-fields">${officeTeacherDetails(store.teacherOfficeRecord(t.id),p => link('pupil',p.id,p.name))}</div>
+      <div class="profile-columns">${t.total ? `<div class="pp-sec"><div class="group-title">Register</div><div class="pp-row ghost">${t.marked} of ${t.total} marked</div></div>` : ""}${classes}</div>${contactDetails}${lessons}<div class="person-office-fields">${officeTeacherDetails(store.teacherOfficeRecord(t.id),p => link('pupil',p.id,p.name))}</div>
     </div></div></div></div>`;
   }
   return `<div class="wrap"><div class="content"><div class="phone"><div class="card teacher-contact">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">Profile unavailable</h1></div></div></div></div>`;
@@ -622,6 +627,31 @@ const pupilNamed = (name: string) => {
 const visibleParentName = (id: string | undefined,name: string) => link('parent',id && store.parentPerson(id) ? id : undefined,name);
 const ownerKey = () => { const s = store.session(); return s ? `${s.role}:${s.userId}` : ''; };
 const profileTrail = new PersonTrail<{person:PersonRef|null;tab:OfficeTab;view:TeacherView;date:string}>(root);
+// The contact page is a separate document. Preserve this return only for the
+// fictional Teacher directory lane, where the ordinary in-memory trail may be lost.
+const teacherSearchOrigin = 'fictionalTeacherSearchOrigin', teacherSearchFrom = 'fictionalTeacherSearchFrom';
+type TeacherSearchReturn = { owner:string; source:SearchLocation };
+let nextTeacherSearchFrom: string | undefined;
+function takeTeacherSearchOrigin(): SearchLocation | undefined {
+  const entry = history.state?.[teacherSearchOrigin] as TeacherSearchReturn | undefined;
+  if (!entry) return;
+  const { [teacherSearchOrigin]:_, ...rest } = history.state;
+  history.replaceState(rest, '');
+  const src = entry.source;
+  if (teacherContactsAvailable() && store.session()?.role === 'teacher' && entry.owner === ownerKey() &&
+    typeof src?.query === 'string' && src.query.length <= 80 && /^teacher:[\w.+-]{1,180}$/u.test(src.resultId) &&
+    Number.isFinite(src.scroll) && Number.isFinite(src.resultScroll) &&
+    store.teacherContacts().some(t => `teacher:${t.id}` === src.resultId)) return src;
+}
+function restoreTeacherSearch(src: SearchLocation) {
+  const trigger = root.querySelector<HTMLElement>('.portal-shared-head [data-act="search"]');
+  if (trigger) toggleHeaderSearch(trigger, staffSearchItems, src);
+}
+function backToTeacherSearch(): boolean {
+  if (!teacherContactsAvailable() || store.session()?.role !== 'teacher' ||
+    person?.kind !== 'teacher' || !history.state?.personFrom || history.state[teacherSearchFrom] !== ownerKey()) return false;
+  history.back(); return true;
+}
 /** /staff/?tour opens Take a tour once signed in. Read before the ?as=office handling cleans the URL. */
 const wantTour = new URLSearchParams(location.search).has("tour");
 let routedFor = "", urlApplied = false;
@@ -635,7 +665,14 @@ function syncUrl() {
   if (GUEST_CHOOSER) return;
   const s = store.session(); if (!s || joinToken || (s.role !== "teacher" && s.role !== "office")) return;
   const want = joinPath(BASE, staffSegs(s.role, { tView, oTab, date: viewDate, profile: profileOpen, person }));
-  if (want !== location.pathname) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(profileTrail.routeState(), "", want); }
+  if (want !== location.pathname) {
+    if (urlApplied) history.replaceState(null, "", want);
+    else {
+      const trail = profileTrail.routeState();
+      history.pushState(trail && nextTeacherSearchFrom ? {...trail,[teacherSearchFrom]:nextTeacherSearchFrom} : trail, "", want);
+    }
+  }
+  nextTeacherSearchFrom = undefined;
   urlApplied = false;
   syncHeaderLocation();
 }
@@ -1261,11 +1298,15 @@ function staffSearchItems(): HeaderSearchItem[] {
       if (heading) { heading.tabIndex = -1; heading.focus(); }
     });
   };
-  const openPersonFromSearch = (ref: PersonRef) => (trigger: HTMLElement, resume: (trigger:HTMLElement)=>void) => {
+  const openPersonFromSearch = (ref: PersonRef) => (trigger: HTMLElement, resume: (trigger:HTMLElement)=>void, source: SearchLocation) => {
     if (store.session()?.userId !== s.userId || store.session()?.role !== s.role) return;
     if (person?.kind === ref.kind && person.id === ref.id) { resume(trigger); return; }
     tcIncludedOpen = root.querySelector<HTMLDetailsElement>('.tc-included details')?.open ?? tcIncludedOpen;
     profileTrail.open(trigger, ownerKey(), {person,tab:oTab,view:tView,date:viewDate}, resume);
+    if (s.role === 'teacher' && ref.kind === 'teacher' && teacherContactsAvailable()) {
+      nextTeacherSearchFrom = ownerKey();
+      history.replaceState({...history.state,[teacherSearchOrigin]:{owner:nextTeacherSearchFrom,source}}, '');
+    }
     profileOpen = false; person = ref; sheet = null; menuOpen = false;
     if (officeEdit) { store.openAsOffice(null); officeEdit = false; }
     void render().then(() => profileTrail.heading());
@@ -1341,7 +1382,7 @@ root.addEventListener("click", async (e) => {
     await render(); profileTrail.heading(); return;
   }
   else if (act === 'personback') {
-    if (profileTrail.returnToSource(ownerKey()) || backToTeacherDirectory()) return;
+    if (profileTrail.returnToSource(ownerKey()) || backToTeacherSearch() || backToTeacherDirectory()) return;
     person = null;
   }
   else if (act === "pupilemail") { person = null; tView = "messages"; tcOpen = true; tcToOpen = false; tcLane = "families"; tcAuds = ["pupils"]; tcPick = [id]; tcQuery = ""; }
@@ -1524,10 +1565,16 @@ root.addEventListener("change", (e) => {
 store.subscribe(() => { if (!sheet && !termOpen && !addPerson) void render(); });
 window.addEventListener("popstate", () => {
   const restore = profileTrail.restore(ownerKey());
+  const search = takeTeacherSearchOrigin();
   sheet = null; pick = ""; menuOpen = false;
   if (restore) { const v = restore.view; person = v.person; oTab = v.tab; tView = v.view; viewDate = v.date; }
   else routedFor = "";
-  void render().then(() => restore ? restore.focus() : person ? profileTrail.heading() : window.scrollTo(0,0));
+  void render().then(() => {
+    if (restore) restore.focus();
+    else if (search) restoreTeacherSearch(search);
+    else if (person) profileTrail.heading();
+    else window.scrollTo(0,0);
+  });
 });
 if (GUEST && !GUEST_CHOOSER) {
   const explicit = location.pathname === BASE && (guestChoice === 'teacher' || guestChoice === 'office') ? guestChoice : undefined;
@@ -1548,5 +1595,11 @@ if (!GUEST && new URLSearchParams(location.search).get("as") === "office") {
   if (SHOW_SWITCH && store.session() && store.session()!.role !== "office") { const a = store.demoAccounts().find((x) => x.role === "office"); if (a) store.demoSwitch(a.email); }
   history.replaceState(null, "", BASE);
 }
-void render().then(() => { if (person && isFromTeacherDirectory()) profileTrail.heading(); });
+void render().then(() => {
+  if (person && isFromTeacherDirectory()) profileTrail.heading();
+  const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (nav?.type !== 'back_forward') return;
+  const search = takeTeacherSearchOrigin();
+  if (search) restoreTeacherSearch(search);
+});
 if (wantTour) void render().then(() => { if (store.session()) beginStaffTour(); });

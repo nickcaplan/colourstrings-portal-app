@@ -4,11 +4,11 @@ import { closeNavigationPanel, openNavigationPanel } from "./shared-navigation.j
 import { installSuggest, type SuggestItem } from "./suggest";
 
 type SearchResume = (trigger: HTMLElement) => void;
-type SearchLocation = { query: string; resultId: string; scroll: number; resultScroll: number };
+export type SearchLocation = { query: string; resultId: string; scroll: number; resultScroll: number };
 export type HeaderSearchItem = SuggestItem & { suggest?: boolean } & (
   { open: () => void; openOverSearch?: never; openFromSearch?: never } |
   { open?: never; openOverSearch: (option: HTMLElement, search: HTMLDialogElement) => void; openFromSearch?: never } |
-  { open?: never; openOverSearch?: never; openFromSearch: (trigger: HTMLElement, resume: SearchResume) => void }
+  { open?: never; openOverSearch?: never; openFromSearch: (trigger: HTMLElement, resume: SearchResume, source: SearchLocation) => void }
 );
 
 /** The panel is scoped to the current signed-in header and discarded on app navigation. */
@@ -67,7 +67,7 @@ export function toggleHeaderSearch(trigger: HTMLElement, load: () => HeaderSearc
     if (choice.openFromSearch) {
       const source = {query:input.value, resultId:choice.id, scroll:panel.scrollTop, resultScroll:box.scrollTop};
       void closeNavigationPanel(panel).then(sameRoute => {
-        if (sameRoute) choice.openFromSearch?.(trigger, next => toggleHeaderSearch(next, load, source));
+        if (sameRoute) choice.openFromSearch?.(trigger, next => toggleHeaderSearch(next, load, source), source);
       });
       return;
     }

@@ -11,7 +11,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Account menu: Switch view, Take a tour, User guide; Admissions has a role-only Profile; long menus use the page, without paging | getting-started.html | 25 Dec 2026, Staging candidate |
 | Portal and Guide search: suggested pages, icon-only X dismisses without navigation; Portal search matches exact text first, allows small typos, opens teacher and pupil profiles by name and restores the query on Back | getting-started.html#search-the-portal | 25 Dec 2026 |
 | Shared Menu: current section, X and theme controls; long menus use the page, without paging | getting-started.html | 25 Dec 2026, Staging candidate |
-| Teachers directory with instrument/class filter, contact and new message in all five Staging roles, plus Office-only staff status, personal and parking details and current pupils (`/explore/staff/teacher-contacts/`) | getting-started.html | 25 Dec 2026, Staging candidate |
+| Teachers directory with instrument/class filter, contact and new message in all five Staging roles, with the shared Portal menu, plus Office-only staff status, personal and parking details and current pupils (`/explore/staff/teacher-contacts/`) | getting-started.html | 25 Dec 2026, Staging candidate |
 | Notifications bell | getting-started.html | 11 Dec 2026 |
 | Profile (`/staff/profile`, `/parents/profile`) — not reachable in the no-login preview | not covered for now | 11 Dec 2026 |
 
@@ -19,6 +19,7 @@ When a portal release changes one of these screens, update its guide page and re
 
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
+| Teacher profile from a name: teaching areas, school email and Contact details; Back restores Search | getting-started.html#search-the-portal | 25 Dec 2026, Staging candidate |
 | Teacher home (`/staff/`) | teacher-register.html (intro) | 11 Dec 2026 |
 | Register day view (`/staff/register`, `/staff/register/<date>`) | teacher-register.html | 11 Dec 2026 |
 | Status picker (Present/Late/Absent/Cancelled/N/A) | teacher-register.html | 11 Dec 2026 |
