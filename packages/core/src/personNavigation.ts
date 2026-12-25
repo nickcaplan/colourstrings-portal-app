@@ -12,14 +12,10 @@ export function parsePersonSegments(segments: string[]): PersonRef | null {
   try { const decoded = decodeURIComponent(id); return /^[\w.+-]{1,180}$/.test(decoded) ? {kind,id:decoded} : null; }
   catch { return null; }
 }
-export function personLink(base: string, ref: PersonRef, name: string, {wrappedArrow = false} = {}): string {
+export function personLink(base: string, ref: PersonRef, name: string, {alignedArrow = false} = {}): string {
   const path = `${base.replace(/\/$/,'')}/${personSegments(ref).join('/')}`;
-  const words = wrappedArrow ? name.trimEnd().match(/^(.*?)(\S+)$/us) : null;
-  const ending = words?.[2].match(/\P{M}\p{M}*|\p{M}+/gu) ?? [];
-  const last = ending.pop();
-  const label = words && last ? `<span class="person-link-label">${esc(words[1])}<span class="person-link-tail">${esc(ending.join(''))}<span class="person-link-end">${esc(last)}<span class="person-link-arrow" aria-hidden="true"></span></span></span></span>` : esc(name);
-  const attrs = words ? ` aria-label="${esc(name)}"` : '';
-  return `<a class="plink person-link${words ? ' person-link-flow' : ''}" href="${esc(path)}" data-act="${ref.kind}open" data-id="${esc(ref.id)}"${attrs}>${label}</a>`;
+  const label = alignedArrow ? `<span class="person-link-label">${esc(name)}</span><span class="person-link-arrow" aria-hidden="true"></span>` : esc(name);
+  return `<a class="plink person-link${alignedArrow ? ' person-link-aligned' : ''}" href="${esc(path)}" data-act="${ref.kind}open" data-id="${esc(ref.id)}">${label}</a>`;
 }
 
 // Keep source state in memory, not in the URL or persistent storage. History

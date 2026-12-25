@@ -130,19 +130,44 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const roomField=p.getByRole('textbox',{name:'Room for Nell Wrenford',exact:true});
         await roomLink.hover(); await fit(); await shot('office-rooms-links');
         assert.equal(await roomLink.evaluate(a=>getComputedStyle(a).textDecorationLine),'none');
-        assert.ok(await p.locator('.rooms-editor .person-link-flow').evaluateAll(anchors => {
+        await p.evaluate(()=>document.fonts.ready);
+        const arrows = await p.locator('.rooms-editor .person-link-aligned:visible').evaluateAll(anchors => {
           const aligned=a=>{
-            const arrow=a.querySelector('.person-link-arrow'), last=a.querySelector('.person-link-end').firstChild;
-            const range=new Range();range.selectNode(last);
-            const {top,bottom,right}=range.getBoundingClientRect(), cue=arrow.getBoundingClientRect(), hit=a.getBoundingClientRect();
+            const arrow=a.querySelector('.person-link-arrow'), label=a.querySelector('.person-link-label');
+            const cue=arrow.getBoundingClientRect(), text=label.getBoundingClientRect(), hit=a.getBoundingClientRect();
             return /^polygon\(/.test(getComputedStyle(arrow).clipPath) && getComputedStyle(a,'::after').display==='none' &&
-              cue.width>=8 && cue.height>0 && cue.top<bottom && cue.bottom>top && cue.left>=right-.5 && cue.right<=hit.right+.5;
+              cue.width>=8 && cue.height>0 && cue.left>=text.right-.5 && Math.abs(cue.right-hit.right)<.5 && cue.top>=hit.top && cue.bottom<=hit.bottom;
           };
-          if(!anchors.length||!anchors.every(aligned))return false;
-          const first=anchors[0], text=first.querySelector('.person-link-tail').firstChild, before=text.textContent;
-          try {text.textContent='W'.repeat(64);return aligned(first)&&document.documentElement.scrollWidth<=innerWidth;}
+          if(!anchors.length||!anchors.every(aligned))return null;
+          const first=anchors[0], text=first.querySelector('.person-link-label'), before=text.textContent;
+          const x=anchors.map(a=>a.querySelector('.person-link-arrow').getBoundingClientRect().x);
+          try {text.textContent='W'.repeat(64);return {x,longNameFits:aligned(first)&&document.documentElement.scrollWidth<=innerWidth};}
           finally {text.textContent=before;}
-        }),'The arrow must stay beside the final word, including an unusually long name');
+        });
+        assert.ok(arrows?.longNameFits && arrows.x.every(x=>Math.abs(x-arrows.x[0])<.5),'Rooms profile arrows must share one fixed column and never escape their own link');
+        if(scale===100){
+          for(const phoneWidth of width===390?[390,360]:[width]){
+            if(width===390)await p.setViewportSize({width:phoneWidth,height});
+            const clipped=await p.locator('.roomrow:visible:has(.room-expectation)').evaluateAll(rows=>rows.map(row=>{
+              const hint=row.querySelector('.room-placeholder'), cue=row.querySelector('.room-expectation');
+              const a=document.createRange();a.selectNode(hint.firstChild);
+              const roomText=[...a.getClientRects()].filter(r=>r.width>0);
+              const {top,bottom,right}=cue.getBoundingClientRect(), field=hint.previousElementSibling.getBoundingClientRect();
+              const teacher=row.querySelector('.person-link-label');
+              const t=document.createRange();t.selectNodeContents(teacher);
+              const teacherText=[...t.getClientRects()].filter(r=>r.width>0);
+              const roomFits=roomText.length===1&&roomText[0].top<bottom&&roomText[0].bottom>top&&right<=field.right;
+              return {teacher:teacher.textContent,room:hint.textContent,fits:roomFits&&teacherText.length===1};
+            }));
+            assert.ok(clipped.length>=6,'Expected room regression must test populated fixtures');
+            assert.deepEqual(clipped.filter(row=>!row.fits),[],`Full names and room hints should fit on one line at ${phoneWidth}px and normal text size`);
+            if(phoneWidth===360||phoneWidth===390){
+              const save=p.getByRole('button',{name:'Save rooms',exact:true});
+              assert.ok(await save.evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight),'Compact Rooms keeps Save visible on an ordinary phone');
+            }
+          }
+          if(width===390)await p.setViewportSize({width,height});
+        }
         assert.ok((await roomLink.boundingBox()).height>=44);
         // Test the layout by the actual editor width and root text size, not device names.
         const roomLayout=await roomField.evaluate(input=>{
@@ -158,7 +183,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         assert.ok(roomLayout.fieldHeight>=44);
         assert.equal(roomLayout.sideBySide,roomLayout.wide,'Rooms only use two columns when both controls fit');
         assert.ok(roomLayout.pitch<=(roomLayout.wide?58:scale===100?96:140),'Room rows must remain compact');
-        assert.equal(roomLayout.roomHint,roomLayout.placeholder);
+        assert.equal(roomLayout.roomHint,roomLayout.placeholder.replace(/ \(expected\)$/," expected"));
         assert.ok(roomLayout.cueFits,'The expected room must fit without clipping');
         const beforeRoom=await roomField.inputValue();
         await roomLink.press('Enter'); await focused(heading('Nell Wrenford'));

@@ -58,7 +58,8 @@
   .ptabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(23,32,43,.15)}
   .ptabs button:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
   .rooms-editor{container-type:inline-size}
-  .roomrow{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0 8px;padding-block:3px;font-size:.9375rem}
+  @media (max-width:416px){.rooms-card .filters{padding-inline:11px}}
+  .roomrow{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0 6px;padding-block:3px;font-size:.9375rem}
   .room-name{min-width:0;font-weight:600;overflow-wrap:anywhere}
   .room-name:not(:has(a)){padding-block:4px}
   .room-edit-field{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;font-size:max(16px,.9375rem)}
@@ -66,9 +67,15 @@
   .roomrow .field{width:100%;min-width:0;min-height:44px;margin:0;padding:5px 9px;font-size:inherit;background:var(--surface2);color:var(--ink);border-color:var(--line2)}
   .roomrow .field::placeholder{color:transparent}
   @media(forced-colors:active){.roomrow .field::placeholder{forced-color-adjust:none}}
-  .room-placeholder{align-self:center;padding:5px 10px;color:var(--muted);overflow-wrap:anywhere;pointer-events:none}
+  .room-placeholder{align-self:center;padding:5px 9px;color:var(--muted);font-size:max(14px,.9375rem);overflow-wrap:anywhere;pointer-events:none}
   .room-edit-field .field:not(:placeholder-shown) + .room-placeholder{visibility:hidden}
-  @container (min-width:18rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(11rem,1.55fr)}}
+  .room-expectation{font-size:.8em;white-space:nowrap}
+  @container (min-width:18rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(10.3125rem,1.1fr)}}
+  @container (18rem <= width < 23rem){
+    .roomrow .field,.room-placeholder{padding-inline:7px}
+    .room-placeholder{font-size:.875rem}
+  }
+  @container (min-width:23rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(11.875rem,1.58fr)}}
   .kgteam-who{font-weight:500;font-size:.8125rem;color:var(--muted)}
   .kgsub{border-left:3px solid var(--line2);padding-left:10px;margin:2px 0 8px}
   .kgtoggle{width:262px;max-width:100%;justify-content:space-between;min-height:44px;margin-block:4px 6px}
@@ -1105,13 +1112,10 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .person-link{display:inline-flex;align-items:center;gap:.32em;min-height:44px;max-width:100%;overflow-wrap:anywhere;text-decoration:none;border-radius:4px}
 :is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application)::after,
 a.ad-card-application-link::before,.person-link-arrow{content:"";display:inline-block;inline-size:.8em;block-size:.8em;min-inline-size:.55rem;flex:none;background:currentColor;clip-path:polygon(0 43%,71% 43%,46% 17%,56% 7%,100% 50%,56% 93%,46% 83%,71% 57%,0 57%);pointer-events:none}
-/* Keep the arrow with the final word at narrow widths and enlarged text.
-   A very long final word may break, but the arrow cannot leave its last character. */
-.person-link-flow{justify-content:flex-start}
-a.person-link-flow::after{display:none}
-.person-link-label{min-width:0}
-.person-link-tail{display:inline-block;max-width:100%;overflow-wrap:anywhere}
-.person-link-end{display:inline-flex;align-items:center;gap:.32em;white-space:nowrap}
+/* Rooms reserves one aligned column for the arrow inside each profile link. */
+.person-link-aligned{display:grid;inline-size:100%;grid-template-columns:minmax(0,1fr) auto;gap:.35em}
+a.person-link-aligned::after{display:none}
+.person-link-label{min-width:0;overflow-wrap:anywhere}
 /* Editable link labels can include long URLs and nonbreaking spaces.
    A single outlined action makes the whole label clickable, with no loose icon. */
 :is(.rte a,.msg-body a,.msg-t a){
