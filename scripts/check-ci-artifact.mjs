@@ -167,6 +167,21 @@ try {
   await shot.screenshot({path:`${process.env.PARENT_INVOICE_SHOTS}/own-invoice-${width}-${theme}.png`,fullPage:true});await cs.close();
  }
  console.log('PASS Parent invoices: Finance recipient is optional, invoice questions open a blank message with a fixed Finance destination, and list and direct links respect household and signed-in scope; no send.');
+ await p.goto(`${origin}/parents/`);
+ const homeChildren=p.locator('h2.pagetitle + .pagesub a.person-link');
+ await homeChildren.first().waitFor();
+ const names=['Juno Valegrove','Ari Fellwick'];
+ assert.deepEqual(await homeChildren.allTextContents(),names);
+ assert.equal(new Set(await homeChildren.evaluateAll(links=>links.map(link=>link.pathname))).size,2);
+ const edgeShots=process.env.PORTAL_PROFILE_EDGE_SHOTS;
+ if(edgeShots){await mkdir(edgeShots,{recursive:true});await p.screenshot({path:`${edgeShots}/parent-siblings-390.png`});}
+ for(const name of names){
+  const pupil=homeChildren.filter({hasText:name});
+  await pupil.press('Enter');
+  await p.getByRole('heading',{level:1,name,exact:true}).waitFor();
+  await p.getByRole('button',{name:'Back',exact:true}).click();
+  assert.equal(await pupil.evaluate(el=>el===document.activeElement),true);
+ }
  await logout();await p.reload();await loggedOut();
  await p.goto(`${origin}/staff/registers`);await q('[data-act=role][data-role=office]').click();await fill('office','demo');
  await q('.hd-avatar').waitFor();await openSection(p,'Registers');await p.getByRole('heading',{name:'Registers',exact:true}).waitFor();await logout();
