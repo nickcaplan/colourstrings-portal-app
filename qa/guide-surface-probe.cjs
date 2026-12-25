@@ -110,7 +110,7 @@ async function probe(root,hosted=false){
           await page.getByRole('button',{name:'Search',exact:true}).click();
           const modal=page.locator('#portal-search[open]');
           const input=modal.getByRole('combobox');
-          await input.fill('Bellmere');
+          await input.fill('Belmere');
           const match=modal.getByRole('option',{name:'Idris Bellmere Teacher',exact:true});
           await match.waitFor();
           await page.evaluate(()=>document.fonts.ready);
