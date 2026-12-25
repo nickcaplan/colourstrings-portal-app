@@ -37,7 +37,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Office home (`/staff/`) | office-dashboard.html | 11 Dec 2026 |
 | Registers overview (`/staff/registers`) | office-registers.html | 11 Dec 2026 |
 | Activity log (`/staff/activity`) | office-activity.html | 11 Dec 2026 |
-| People and roles, including opening a pupil page or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
+| People and roles, including opening a pupil page (`/staff/pupils/<id>`) or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
 | Rooms (`/staff/rooms`) | office-rooms.html | 11 Dec 2026 |
 | Report progress in Office Notes (`/staff/reports` legacy route) | office-reports.html | 11 Dec 2026 |

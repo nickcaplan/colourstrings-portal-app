@@ -145,7 +145,7 @@
     },
     "teachers/contact-message": {
       "page": "getting-started.html",
-      "text": "The message stays in this browser and nothing is sent",
+      "text": "the message stays on this device and will not be sent",
       "anchor": "message-a-teacher"
     }
   },
@@ -258,12 +258,12 @@
     },
     "teacher-contact": {
       "feature": "teachers/contact",
-      "surface": "0ccb3263a335d93b53db18ada14e9806e4f4edc410155ff4dbe7c05aa82e8b44"
+      "surface": "7f98bfbe7ca3c5b30f9364c7dbe6148aadd381f3f9c1dbda9ae2ddaa3d5b9b91"
     },
     "teacher-contact-message": {
       "feature": "teachers/contact-message",
-      "surface": "f8e2a017861e0f6e28a4ee1744da0c9c9f93f851b056e89648149d0e00513988"
+      "surface": "83067d183d5e0b38fba980f366f545f423d074fc237729b1150b76fb00efd446"
     }
   },
-  "appSource": "c4267b8420df878078344518c1bc032f17665560a2d0f396dccec41dc3fb8c46"
+  "appSource": "54a415f27f9a5b9ef6532fa059a018ca65e8f35cc2919e23a8e49a7c16e34832"
 }

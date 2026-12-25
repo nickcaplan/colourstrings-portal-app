@@ -305,7 +305,7 @@ PAGES["getting-started.html"] = dict(
 <p>Choose a teacher to see their work email. The addresses are examples and do not receive email. Teachers added in this browser do not have an example address.</p>
 {shot("teacher-contact.png", "Teacher contact details showing an example work email and the Message teacher button")}
 <h3 id="message-a-teacher">Message a teacher</h3>
-<p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. Choose <strong>Save message</strong>. The message stays in this browser and nothing is sent. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
+<p>Choose <strong>Message teacher</strong>, check the name next to <strong>To</strong>, then add a subject and your message. The form tells you that the message stays on this device and will not be sent. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
 {shot("teacher-contact-message.png", "The teacher message form showing the selected teacher, subject, message and Save message button")}
 <p>Teachers see these threads in <strong>Messages</strong>. In the Parent view, use the existing Messages section for conversations linked to your child.</p>
 <h2>Search the Portal</h2>

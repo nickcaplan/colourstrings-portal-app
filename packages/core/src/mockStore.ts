@@ -895,26 +895,31 @@ export class MockStore implements RegisterStore {
     if (role === 'finance' || role === 'admissions') return { id: `directory:${role}`, name: role === 'finance' ? 'Finance' : 'Admissions' };
     const me = this.session();
     if (!me || me.role !== role || (role === 'teacher' && (this.kind !== 'staff' || !this.teacherIdentity(me.userId)))) return null;
-    return role === 'teacher' ? { id: this.colleagueUser().userId, name: me.name } : {
+    return role === 'teacher' ? { id: me.userId, name: me.name } : {
       id: `directory:${role}:${me.userId}`, name: role === 'office' ? 'Office' : `${me.name} (Parent)`,
     };
   }
-  teacherContactCanMessage(role: TeacherContactRole, teacherId: string) {
+  private isContactRecipient(sender: string, teacherId: string) {
+    return sender !== teacherId && this.teacherContacts().some(t => t.id === teacherId);
+  }
+  teacherContactSenderId(role: TeacherContactRole, teacherId: string) {
     const actor = this.contactSender(role);
-    return !!actor && actor.id !== teacherId && this.teacherContacts().some(t => t.id === teacherId);
+    return actor && this.isContactRecipient(actor.id, teacherId) ? actor.id : '';
   }
   teacherContactMessages(role: TeacherContactRole, teacherId: string) {
     const actor = this.contactSender(role);
-    if (!actor || !this.teacherContactCanMessage(role, teacherId)) return [];
+    if (!actor || !this.isContactRecipient(actor.id, teacherId)) return [];
     return this.ownColleagueThreads(actor.id).filter(t => (t.sender === actor.id && t.recipient === teacherId) || (t.sender === teacherId && t.recipient === actor.id))
       .map(t => ({ id: t.id, subject: t.subject, messages: t.messages.map(m => ({ text: m.text, at: m.at, mine: m.author === actor.id })) }));
   }
-  startTeacherContactMessage(role: TeacherContactRole, recipient: string, subject: string, text: string): void {
+  startTeacherContactMessage(role: TeacherContactRole, expectedSender: string, recipient: string, subject: string, text: string): void {
     requireTourWritable();
+    // Read current saved state before adding to the shared browser-local inbox.
+    this.s = this.load();
     const actor = this.contactSender(role);
-    if (!actor || !this.teacherContactCanMessage(role, recipient)) throw new Error('Choose a teacher you can message.');
-    if (role === 'teacher') { this.startColleagueThread(recipient, subject, text); return; }
-    this.addColleagueThread(actor.id, recipient, subject, text, { contactSender: actor.name });
+    if (!actor || actor.id !== expectedSender) throw new Error('Your Portal view changed. Close this message and reopen it.');
+    if (!this.isContactRecipient(actor.id, recipient)) throw new Error('This teacher is no longer available to message.');
+    this.addColleagueThread(actor.id, recipient, subject, text, { contactSender: role === 'teacher' ? undefined : actor.name });
   }
   replyToColleague(thread: string, text: string, textHtml?: string): void {
     requireTourWritable();
