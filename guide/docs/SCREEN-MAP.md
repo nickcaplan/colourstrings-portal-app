@@ -67,7 +67,7 @@ Real email sending; real accounts and data; real billing and payments; teacher-t
 
 ## Link styling recheck, 25 December 2026
 
-Profile links use arrows in the Portal. Recaptured the affected phone and desktop examples in both themes for Office home, activity, registers, rooms, people and the teacher records; Teacher register, status and message examples; Parent home, absence, timetable, attendance and family profile; and the Finance balances, sections and staff invoices examples. Guide article links are separate from the app’s person links.
+Profile links use arrows in the Portal. Recaptured the affected phone and desktop examples in both themes for Office home, activity, registers, rooms, people and the teacher records; Teacher register, status and message examples; Parent home, absence, timetable, attendance and family profile; and the Finance balances, sections and staff invoices examples. The Guide also uses arrows in article text and button-style links to open full-size screenshots or return to Explore.
 
 ## Copy review
 

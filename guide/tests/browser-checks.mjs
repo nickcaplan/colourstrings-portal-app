@@ -171,6 +171,17 @@ try {
   const pd = await ctxDark.newPage();
   await pd.goto(baseURL, { waitUntil: "load" });
   check("dark device starts in dark mode", (await pd.$eval("html", el => el.getAttribute("data-theme"))) === "dark", "prefers-color-scheme");
+  for (const chapter of ['index.html','getting-started.html','office-people.html','office-rooms.html']) {
+    await pd.goto(new URL(chapter,baseURL).href);
+    const underlines=await pd.locator('main a:visible,.page-footer a:visible').evaluateAll(anchors=>anchors.filter(a=>getComputedStyle(a).textDecorationLine.includes('underline')).length);
+    check(`${chapter} renders no underlined article, screenshot or footer links`,underlines===0);
+  }
+  const full= pd.getByRole('link',{name:'Open full-size screenshot',exact:true});
+  const footer=pd.getByRole('link',{name:'explore without signing in',exact:true});
+  for (const link of [full,footer]) {
+    await link.focus();
+    check('Guide bottom link is a 44px CTA with keyboard focus',await link.evaluate(el=>el===document.activeElement && el.getBoundingClientRect().height>=44 && getComputedStyle(el).outlineStyle==='solid'));
+  }
   await ctxDark.close();
 
   // --- 4. Desktop: no hamburger, sidebar visible, search filters

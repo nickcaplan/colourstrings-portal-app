@@ -84,6 +84,32 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const nellHome = unfinished.getByRole('link',{name:'Nell Wrenford',exact:true});
         const idrisHome = unfinished.getByRole('link',{name:'Idris Bellmere',exact:true});
         await nellHome.scrollIntoViewIfNeeded(); await fit(); await shot('office-home-teacher-links');
+        if(width===390 && scale===100){
+          // Render both link cue types in the real Portal stylesheet at the
+          // widths where an inline-block used to leave the cue on its own.
+          const wrap=await p.evaluate(()=>{
+            const container=document.createElement('div');
+            container.style.cssText='position:absolute;left:0;top:0;overflow:hidden;z-index:10;';
+            document.body.append(container);
+            try {
+              for(const className of ['msg-body','msg-t','rte']) for(const href of ['https://example.test/','mailto:policy@example.test']) for (const suffix of ['', ' ']) {
+                container.className=className;
+                container.style.font='16px/20px Arial';
+                const link=document.createElement('a');
+                link.href=href;link.textContent='Read the school policy'+suffix;container.replaceChildren(link);
+                for(let width=150;width<=190;width++){
+                  container.style.width=`${width}px`;
+                  const lastWord=new Range();lastWord.setStart(link.firstChild,16);lastWord.setEnd(link.firstChild,22);
+                  const word=lastWord.getBoundingClientRect();
+                  const cue=[...link.getClientRects()].at(-1);
+                  if(cue.top!==word.top || cue.right<=word.right || cue.right>container.getBoundingClientRect().right+.5 || getComputedStyle(link).backgroundImage==='none') return {className,width,href,suffix,cue:[cue.top,cue.right],word:[word.top,word.right],container:container.getBoundingClientRect().right,background:getComputedStyle(link).backgroundImage};
+                }
+              }
+              return null;
+            } finally { container.remove(); }
+          });
+          assert.equal(wrap,null,`Inline link cue must sit beside its final word: ${JSON.stringify(wrap)}`);
+        }
         for (const [trigger,teacher] of [[nellHome,'Nell Wrenford'],[idrisHome,'Idris Bellmere']]) {
           await trigger.scrollIntoViewIfNeeded();
           const restoreY = await p.evaluate(()=>scrollY);
@@ -281,7 +307,10 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const card=p.locator('[data-card=ADM-101]');
         const applicant=card.getByRole('link',{name:'Merrin Marshlark',exact:true});
         await arrowLink(applicant);
-        await arrowLink(card.locator('[data-open]'),'::before');
+        const application=card.locator('[data-open]');
+        await arrowLink(application,'::before');
+        assert.equal(await application.innerText(),'Application');
+        assert.ok((await applicant.boundingBox()).height>=44 && (await application.boundingBox()).height>=44);
         await shot('admissions-board-links');
         await applicant.click();
         const admissionDialog=p.locator('#ad-person-profile[open]');
@@ -297,5 +326,21 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         console.log(`PASS person profiles ${width}px ${theme} ${scale}%: exact names, history, focus, role boundaries and responsive columns`);
       } finally { await ctx.close(); }
     }
+    const fallback=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568},colorScheme:'dark'});
+    try {
+      if(!hosted) await fallback.route('**/*',async route=>{
+        if(route.request().url()===origin+'/portal-link-fallback-check')return route.fulfill({status:404,path:path.join(root,'404.html'),contentType:'text/html'});
+        return route.abort();
+      });
+      const page=await fallback.newPage();
+      assert.equal((await page.goto(origin+'/portal-link-fallback-check')).status(),404);
+      const home=page.getByRole('link',{name:'Go to Home',exact:true});
+      await home.waitFor();await page.keyboard.press('Tab');
+      const style=await home.evaluate(el=>[getComputedStyle(el).textDecorationLine,el===document.activeElement,getComputedStyle(el).outlineStyle]);
+      assert.deepEqual(style,['none',true,'solid']);
+      assert.equal(await home.getAttribute('href'),'/');
+      assert.ok((await home.boundingBox()).height>=44);
+      console.log('PASS no-script 404 Home CTA is visible and keyboard focusable');
+    } finally { await fallback.close(); }
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});

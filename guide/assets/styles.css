@@ -157,6 +157,21 @@ figure img {
   margin-top: 60px; padding-top: 16px; border-top: 1px solid var(--line);
   color: var(--muted); font-size: .85rem;
 }
+/* Article links use a trailing arrow. Keep it with the last word at narrow widths. */
+main :where(p,li,.tip,.warn) a:not(.guide-chapter a), .page-footer a {
+  text-decoration: none; font-weight: 600; border-radius: 4px;
+}
+main :where(p,li,.tip,.warn) a:not(.guide-chapter a)::after { content: "\00a0\2192" / ""; }
+main :where(p,li,.tip,.warn) a[href^="http"]::after { content: "\00a0\2197" / ""; }
+main :where(p,li,.tip,.warn) a:not(.guide-chapter a):hover, .page-footer a:hover { background: var(--accent-soft); }
+main :where(p,li,.tip,.warn) a:not(.guide-chapter a):focus-visible, .page-footer a:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.guide-shot .shot-full a, .page-footer a { min-block-size: 44px; padding: 9px 10px;
+  border: 1px solid var(--line); border-radius: 10px; color: var(--accent);
+}
+.page-footer a, .guide-shot .shot-full .shot-light, [data-theme="dark"] .guide-shot .shot-full .shot-dark { display: inline-block; }
+.page-footer a::after { content: "\00a0\2192" / ""; }
 mark { background: var(--mark-bg); border-radius: 3px; padding: 0 1px; }
 
 @media (max-width: 860px) {
