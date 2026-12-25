@@ -792,7 +792,7 @@ export class MockStore implements RegisterStore {
       const familyId = e.familyId!;
       const family = [...DEMO_ACCOUNTS, ...this.s.accounts].find(a => a.session.role === 'parent' && this.household(a.session.userId) === familyId)?.session.name ?? 'Family';
       const messages = this.threadMsgs(e, familyId).filter(m => m.localOnly === true).map(m => this.displayMessage(m));
-      return { id:e.id, subject:e.subject, family, invoice:e.invoiceId, messages, unread:messages.some(m => m.from === 'parent' && !m.read), ts:messages.at(-1)?.ts ?? e.ts ?? 0 };
+      return { id:e.id, subject:e.subject, family, familyId, invoice:e.invoiceId, messages, unread:messages.some(m => m.from === 'parent' && !m.read), ts:messages.at(-1)?.ts ?? e.ts ?? 0 };
     }).filter(e => e.messages.length).sort((a,b) => b.ts-a.ts);
   }
   financeRead(id?: string) {

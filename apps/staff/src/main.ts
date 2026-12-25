@@ -217,7 +217,7 @@ function saveCompose(): void {
   tcSaved = hasDraftContent(tcSubj, tcBody, true) ? saved : null;
   showDraftStatus("tcSaved", tcSaved);
 }
-function resetCompose(): void { tcOpen = tcToOpen = false; tcErr = tcSubj = tcBody = tcQuery = ""; tcPick = []; tcAuds = []; tcLane = "families"; tcSaved = null; }
+function resetCompose(): void { tcOpen = tcToOpen = tcIncludedOpen = false; tcErr = tcSubj = tcBody = tcQuery = ""; tcPick = []; tcAuds = []; tcLane = "families"; tcSaved = null; }
 function resetReply(): void { tmReply = tmDraft = tmErr = ""; tmSaved = null; }
 function savedRecipients(saved: ReturnType<DemoMessageDrafts["read"]>): string {
   const colleagues = tColleagues.filter(t => saved.recipients.includes(`colleague:${t.id}`));
@@ -235,7 +235,7 @@ function pupilPickerHtml(audiences: string[], pupils: string[]): string {
   const available = tAud.pupils.filter(p => !coveredIds.has(p.id));
   const q = tcQuery.trim().toLowerCase();
   const groupSummary = groups.length === 1 ? `${groups[0].label} selected` : `${groups.length} groups selected`;
-  const disclosure = included.length ? `<div class="tc-included"><p>${esc(groupSummary)}</p><details><summary>View included pupils (${included.length})</summary><ul>${included.map(p => `<li>${link("pupil",p.id,p.name)}</li>`).join("")}</ul></details></div>` : "";
+  const disclosure = included.length ? `<div class="tc-included"><p>${esc(groupSummary)}</p><details${tcIncludedOpen ? " open" : ""}><summary>View included pupils (${included.length})</summary><ul>${included.map(p => `<li>${link("pupil",p.id,p.name)}</li>`).join("")}</ul></details></div>` : "";
   if (!available.length) return disclosure;
   return `${disclosure}<fieldset class="pfield"><legend>${included.length ? "Other pupils" : "Individual pupils"} (${available.length})</legend><label for="tcQ" class="addlbl">Find a pupil</label><input class="field" id="tcQ" type="search" autocomplete="off" value="${esc(tcQuery)}"><div class="pkidlist tcl">${available.map(p => `<span class="pcheck" data-n="${esc(p.name.toLowerCase())}"${q && !p.name.toLowerCase().includes(q) ? " hidden" : ""}><input type="checkbox" data-tcpick="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${pupils.includes(p.id) ? " checked" : ""}> ${link("pupil",p.id,p.name)}</span>`).join("")}</div><p id="tcNoPupils" role="status"${available.some(p => p.name.toLowerCase().includes(q)) ? " hidden" : ""}>No pupils match.</p></fieldset>`;
 }
@@ -324,7 +324,7 @@ let pick = "";
 let viewDate = "";
 const regOpen = new Set<string>();
 let tView: "home" | "day" | "timetable" | "notes" | "messages" = "home";
-let tAud: MessageAudience = { groups: [], pupils: [] }, tcOpen = false, tcAuds: string[] = [], tcToOpen = false, tcSubj = "", tcBody = "", tcPick: string[] = [], tcQuery = "", tcErr = "", offThreads: TeacherThread[] = [];
+let tAud: MessageAudience = { groups: [], pupils: [] }, tcOpen = false, tcAuds: string[] = [], tcToOpen = false, tcSubj = "", tcBody = "", tcPick: string[] = [], tcIncludedOpen = false, tcQuery = "", tcErr = "", offThreads: TeacherThread[] = [];
 let tColleagues: ReturnType<MockStore["colleagueRecipients"]> = [], colleagueThreads: ColleagueThread[] = [];
 let tThreads: TeacherThread[] = [], tmReply = "", tmErr = "", tmDraft = "";
 const tmNew = new Set<string>();
@@ -1055,7 +1055,7 @@ root.addEventListener("submit", async (e) => {
     if (!GUEST_PEOPLE || session?.role !== "teacher") return;
     const receipt = document.getElementById("teacherInvoiceStatus");
     if (!receipt) return;
-    try { receipt.textContent = submitTeacherSampleInvoice(session.name, String(f.get("period") ?? "")); }
+    try { receipt.textContent = submitTeacherSampleInvoice({id:session.userId,name:session.name}, String(f.get("period") ?? "")); }
     catch { receipt.textContent = "This browser could not save the invoice."; }
     receipt.hidden = false; return;
   }
@@ -1257,14 +1257,23 @@ function staffSearchItems(): HeaderSearchItem[] {
       if (heading) { heading.tabIndex = -1; heading.focus(); }
     });
   };
+  const openPersonFromSearch = (ref: PersonRef) => (trigger: HTMLElement, resume: (trigger:HTMLElement)=>void) => {
+    if (store.session()?.userId !== s.userId || store.session()?.role !== s.role) return;
+    if (person?.kind === ref.kind && person.id === ref.id) { resume(trigger); return; }
+    tcIncludedOpen = root.querySelector<HTMLDetailsElement>('.tc-included details')?.open ?? tcIncludedOpen;
+    profileTrail.open(trigger, ownerKey(), {person,tab:oTab,view:tView,date:viewDate}, resume);
+    profileOpen = false; person = ref; sheet = null; menuOpen = false;
+    if (officeEdit) { store.openAsOffice(null); officeEdit = false; }
+    void render().then(() => profileTrail.heading());
+  };
   const directory = store.directorySearch();
   const officePages: [OfficeTab, string][] = [["home", "Home"], ["registers", "Registers"], ["activity", "Activity"], ["people", "People"], ...(!GUEST ? [["onboarding", "Onboarding"] as [OfficeTab, string]] : []), ["rooms", "Rooms"], ["notes", "Notes"]];
   if (officeFinanceAccount()) officePages.push(["finance", "Finance"]);
   const teacherPages: [typeof tView, string][] = [["home", "Home"], ["day", "Register"], ["timetable", "Timetable"], ["notes", "Notes"]];
   const pages = s.role === "office" ? officePages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { oTab = id; }) }))
     : teacherPages.map(([id, label]) => ({ id, label, hint: "Page", suggest: id !== "home", open: open(() => { tView = id; regOpen.clear(); viewDate = ""; }) }));
-  return [...pages, ...directory.pupils.map(({ id, name }) => ({ id: `pupil:${id}`, label: name, hint: "Pupil", open: open(() => { person = { kind: "pupil", id }; }) })),
-    ...directory.teachers.map(({ id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", open: open(() => { person = { kind: "teacher", id }; }) }))];
+  return [...pages, ...directory.pupils.map(({ id, name }) => ({ id: `pupil:${id}`, label: name, hint: "Pupil", openFromSearch: openPersonFromSearch({kind:"pupil",id}) })),
+    ...directory.teachers.map(({ id, name }) => ({ id: `teacher:${id}`, label: name, hint: "Teacher", openFromSearch: openPersonFromSearch({kind:"teacher",id}) }))];
 }
 const keepSel = (el: HTMLElement): string => el.closest(".ptabs,.seg,.dates,.roletabs,.picker") ? "[data-act=\"" + el.dataset.act + "\"]" + Object.entries(el.dataset).filter(([k]) => k !== "act").map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase()) + "=\"" + String(v).replace(/"/g, "") + "\"]").join("") : "";
 root.addEventListener("click", async (e) => {
@@ -1322,6 +1331,7 @@ root.addEventListener("click", async (e) => {
   else if (act === 'pupilopen' || act === 'teacheropen' || act === 'parentopen') {
     const kind = act === 'pupilopen' ? 'pupil' : act === 'teacheropen' ? 'teacher' : 'parent';
     if (person?.kind === kind && person.id === id) return;
+    tcIncludedOpen = root.querySelector<HTMLDetailsElement>('.tc-included details')?.open ?? tcIncludedOpen;
     profileTrail.open(el,ownerKey(),{person,tab:oTab,view:tView,date:viewDate});
     person = {kind,id}; sheet = null; menuOpen = false;
     await render(); profileTrail.heading(); return;

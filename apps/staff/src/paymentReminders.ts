@@ -20,7 +20,7 @@ function pdf(invoice: Invoice): string {
 }
 
 interface Draft { subject: string; body: string; contacts: string[]; attach: boolean; saved: boolean | null }
-interface Simulation { invoice: string; subject: string; contacts: string[]; attachment: string | null }
+interface Simulation { invoice: string; subject: string; contacts: Invoice['contacts']; attachment: string | null }
 
 /** A Portal-only mock flow. No mail client, finance adapter or write to the school's data. */
 export class PaymentReminders {
@@ -50,7 +50,7 @@ export class PaymentReminders {
     try {
       const record = JSON.parse(localStorage.getItem(this.key(invoice)) ?? 'null');
       if (record?.state !== 'simulated' || typeof record.subject !== 'string' || !Array.isArray(record.contacts) || typeof record.attach !== 'boolean') return undefined;
-      const contacts = invoice.contacts.filter(c => record.contacts.includes(c.id)).map(c => c.name);
+      const contacts = invoice.contacts.filter(c => record.contacts.includes(c.id));
       if (!contacts.length || !record.subject.trim()) return undefined;
       return { invoice: invoice.id, subject: record.subject.slice(0, 120), contacts, attachment: record.attach ? filename(invoice) : null };
     } catch { return undefined; }
@@ -87,19 +87,19 @@ export class PaymentReminders {
     const finished = !!this.receipt(invoice);
     const ledger = invoiceLedger(invoice.id);
     return `<div class="pr-layout"><section class="card pr-card" aria-labelledby="pr-account"><h2 id="pr-account">Family account</h2>
-      <label for="pr-family">Find family or invoice</label><div class="sg-wrap"><input class="field" id="pr-family" type="search" placeholder="Search for family" maxlength="80" autocomplete="off"><div class="sg-box" id="pr-family-options" hidden></div></div><p class="pr-date" id="pr-family-match" role="status"></p><p><strong>${financePersonLink('family', invoice.family)}</strong></p>
-      <dl><div><dt>Pupils</dt><dd>${financePupilNames(invoice.pupils)}</dd></div>${[['Invoice', invoice.id], ['Total', amount(invoice.total)], ['Paid to date', amount(paid(invoice))], [owed(invoice) < 0 ? 'Credit balance' : 'Outstanding in total', amount(Math.abs(owed(invoice)))], ['Due now', amount(invoice.dueNow)]].map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+      <label for="pr-family">Find family or invoice</label><div class="sg-wrap"><input class="field" id="pr-family" type="search" placeholder="Search for family" maxlength="80" autocomplete="off"><div class="sg-box" id="pr-family-options" hidden></div></div><p class="pr-date" id="pr-family-match" role="status"></p><p><strong>${financePersonLink('family', invoice.familyId, invoice.family)}</strong></p>
+      <dl><div><dt>Pupils</dt><dd>${financePupilNames(invoice)}</dd></div>${[['Invoice', invoice.id], ['Total', amount(invoice.total)], ['Paid to date', amount(paid(invoice))], [owed(invoice) < 0 ? 'Credit balance' : 'Outstanding in total', amount(Math.abs(owed(invoice)))], ['Due now', amount(invoice.dueNow)]].map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
       <div class="pr-actions"><a class="notebtn sec"${stagingDirectEntry() ? ' data-finance-pdf' : ''} download="${filename(invoice)}" href="${pdf(invoice)}">${stagingDirectEntry() ? 'Preview invoice PDF' : 'Invoice PDF'} ${esc(invoice.id)}</a>${this.canPrepare && !draft && !finished ? '<button class="bigbtn" type="button" data-reminder="prepare">Prepare reminder</button>' : ''}</div>${ledger.length ? `<details class="pr-ledger"><summary>Instalments and matched payments</summary><ul>${ledger.map(row => `<li><div><strong>${esc(row.date)}</strong><span>${amount(row.pence)} · ${esc(row.state)}</span></div>${row.matched ? `<span class="pr-date">Bank match: ${esc(row.matched)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}</section>
       <section class="card pr-card" aria-labelledby="pr-reminder"><h2 id="pr-reminder" tabindex="-1">Reminder</h2>
-      <p class="pr-invoice-context"><strong>${financePersonLink('family', invoice.family)}</strong> <span>${esc(invoice.id)} · ${amount(invoice.dueNow)} due now</span></p>
-      ${draft && !finished ? `<fieldset><legend>To</legend>${invoice.contacts.map(c => `<div class="pr-choice"><input type="checkbox" aria-label="${esc(c.name)}" name="pr-contact" value="${esc(c.id)}"${check(draft.contacts.includes(c.id))}> ${financePersonLink('parent',c.name)}</div>`).join('')}</fieldset>
+      <p class="pr-invoice-context"><strong>${financePersonLink('family', invoice.familyId, invoice.family)}</strong> <span>${esc(invoice.id)} · ${amount(invoice.dueNow)} due now</span></p>
+      ${draft && !finished ? `<fieldset><legend>To</legend>${invoice.contacts.map(c => `<div class="pr-choice"><input type="checkbox" aria-label="${esc(c.name)}" name="pr-contact" value="${esc(c.id)}"${check(draft.contacts.includes(c.id))}> ${financePersonLink('parent',c.id,c.name)}</div>`).join('')}</fieldset>
       <label for="pr-subject">Subject</label><textarea class="field" id="pr-subject" rows="1" maxlength="120">${esc(draft.subject)}</textarea>
       <label for="pr-message">Message</label><textarea class="field" id="pr-message" rows="5" maxlength="2000">${esc(draft.body)}</textarea>
       <label class="pr-choice"><input type="checkbox" id="pr-attach"${check(draft.attach)}> <span>Attach invoice <span class="pr-ref">${invoice.id}</span></span></label>
       ${draftStatusHtml('pr-saved', draft.saved)}<p id="pr-action-hint" role="status">${esc(this.validation(draft))}</p><button class="bigbtn" aria-describedby="pr-action-hint" type="button" data-reminder="simulate"${disable(!this.canSimulate)}>Save reminder</button>` : this.announced && finished ? '' : `<p>${finished ? 'Reminder saved. Not sent.' : owed(invoice) < 0 ? 'This family has a credit balance. No reminder is needed.' : owed(invoice) === 0 ? 'This invoice is paid.' : !this.canPrepare ? 'There is no amount due now.' : 'No reminder prepared.'}</p>`}
       ${this.saveError ? '<p class="alertrow" role="alert">Could not save the reminder. Your draft is still open.</p>' : ''}
       <p class="pr-result" role="status"${this.announced ? '' : ' hidden'}>${this.announced ? 'Reminder saved. Not sent.' : ''}</p>
-      ${simulated.length ? `<div class="pr-history"><h3 id="pr-confirm" tabindex="-1">Reminder history</h3><ul>${simulated.map(s => `<li><strong>${esc(s.subject)}</strong><span>${esc(s.invoice)} · To: ${s.contacts.map(name => financePersonLink('parent', name)).join(', ')}</span><span>${esc(s.attachment ?? 'No attachment')}</span></li>`).join('')}</ul></div>` : ''}</section></div>`;
+      ${simulated.length ? `<div class="pr-history"><h3 id="pr-confirm" tabindex="-1">Reminder history</h3><ul>${simulated.map(s => `<li><strong>${esc(s.subject)}</strong><span>${esc(s.invoice)} · To: ${s.contacts.map(c => financePersonLink('parent', c.id, c.name)).join(', ')}</span><span>${esc(s.attachment ?? 'No attachment')}</span></li>`).join('')}</ul></div>` : ''}</section></div>`;
   }
   mount(target: HTMLElement, officeAccount: () => string): void {
     const allowed = () => !!this.account && this.account === officeAccount();

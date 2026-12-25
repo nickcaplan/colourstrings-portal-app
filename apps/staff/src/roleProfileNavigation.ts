@@ -1,5 +1,5 @@
 type ProfileStep = { trigger: HTMLElement; content: DocumentFragment; scroll: number };
-type ProfileState = { trigger: HTMLElement; x: number; y: number; steps: ProfileStep[] };
+type ProfileState = { trigger: HTMLElement; x: number; y: number; steps: ProfileStep[]; suggestion?: { list:HTMLElement; input:HTMLInputElement; query:string; id:string } };
 let activePanel: HTMLDialogElement | undefined;
 const states = new WeakMap<HTMLDialogElement, ProfileState>();
 
@@ -10,10 +10,16 @@ function restore(panel: HTMLDialogElement): void {
   if (!state) return;
   window.scrollTo({ left: state.x, top: state.y, behavior: 'instant' });
   if (state.trigger.isConnected && state.trigger.getClientRects().length) state.trigger.focus({preventScroll:true});
-  else if (state.trigger.matches('.sg-profile-link')) {
-    const list = state.trigger.closest('.sg-box');
-    const input = list?.parentElement?.querySelector<HTMLInputElement>('input[role="combobox"]');
-    input?.focus({preventScroll:true});
+  else if (state.suggestion) {
+    const {list,input,query,id} = state.suggestion;
+    if (!input.isConnected || input.value !== query) return;
+    input.focus({preventScroll:true});
+    // Focusing the combobox may repaint and redecorate the suggestions.
+    queueMicrotask(() => {
+      if (document.activeElement !== input || input.value !== query || list.hidden) return;
+      Array.from(list.querySelectorAll<HTMLElement>('[data-finance-suggestion]'))
+        .find(link=>link.dataset.financeSuggestion===id)?.focus({preventScroll:true});
+    });
   }
 }
 
@@ -46,7 +52,11 @@ export function openRoleProfilePanel(panel: HTMLDialogElement, trigger: HTMLElem
     panel.innerHTML = markup;
   } else {
     wirePanel(panel);
-    states.set(panel, {trigger, x:window.scrollX, y:window.scrollY, steps:[]});
+    const id = trigger.dataset.financeSuggestion;
+    const list = id ? trigger.closest<HTMLElement>('.sg-box') : null;
+    const input = list?.parentElement?.querySelector<HTMLInputElement>('input[role="combobox"]');
+    const suggestion = id && list && input ? {id,list,input,query:input.value} : undefined;
+    states.set(panel, {trigger, x:window.scrollX, y:window.scrollY, steps:[], suggestion});
     activePanel = panel;
     panel.innerHTML = markup;
     panel.showModal();

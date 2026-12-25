@@ -20,18 +20,18 @@ export function personLink(base: string, ref: PersonRef, name: string): string {
 // Keep source state in memory, not in the URL or persistent storage. History
 // entries contain only a marker so a pasted profile URL cannot go Back out of the Portal.
 export class PersonTrail<T> {
-  private entries = new Map<number,{owner:string; view:T; scroll:[number,number]; action:string; id:string; index:number}>();
+  private entries = new Map<number,{owner:string; view:T; scroll:[number,number]; action:string; id:string; index:number; resume?:(trigger:HTMLElement)=>void}>();
   private next = 0;
   private from: number | undefined;
   constructor(private readonly root: HTMLElement) {}
   private selectors(action: string,id: string) {
-    return Array.from(this.root.querySelectorAll<HTMLElement>(`[data-act="${CSS.escape(action)}"][data-id="${CSS.escape(id)}"]`));
+    return Array.from(this.root.querySelectorAll<HTMLElement>(`[data-act="${CSS.escape(action)}"]`)).filter(node=>(node.dataset.id ?? '') === id);
   }
-  open(trigger: HTMLElement, owner: string, view: T) {
+  open(trigger: HTMLElement, owner: string, view: T, resume?: (trigger:HTMLElement)=>void) {
     const action = trigger.dataset.act ?? '', id = trigger.dataset.id ?? '';
     // Keep each departure separate so nested profiles can return to their own trigger.
     const entry = ++this.next;
-    this.entries.set(entry,{owner,view,scroll:[scrollX,scrollY],action,id,index:this.selectors(action,id).indexOf(trigger)});
+    this.entries.set(entry,{owner,view,scroll:[scrollX,scrollY],action,id,index:this.selectors(action,id).indexOf(trigger),resume});
     if (this.entries.size > 64) this.entries.delete(this.entries.keys().next().value!);
     history.replaceState({...history.state,personOrigin:entry},'');
     this.from = entry;
@@ -54,7 +54,8 @@ export class PersonTrail<T> {
       const candidates = this.selectors(entry.action,entry.id);
       const target = candidates[entry.index] ?? candidates.find(node => node.getClientRects().length);
       window.scrollTo({left:entry.scroll[0],top:entry.scroll[1],behavior:'instant'});
-      target?.focus({preventScroll:true});
+      if (target && entry.resume) entry.resume(target);
+      else target?.focus({preventScroll:true});
     }};
   }
   heading() {

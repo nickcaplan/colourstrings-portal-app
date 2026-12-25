@@ -25,11 +25,11 @@ export class Deposits {
       const money: [string, string][] = [];
       if (outstanding || !d.held) money.push(['Outstanding', amount(outstanding)]);
       if (d.held) money.push(['Held', amount(d.held)]);
-      return financeListRow(d.pupil, d.family, money, `<h3>${financePersonLink('student', d.pupil)}</h3><p>${financePersonLink('family', d.family)}</p>${summary([['Deposit total', amount(d.total)], ['Invoiced', amount(d.invoiced)], ['Bursary', amount(d.bursary)], ['Held', amount(d.held)], ['Outstanding', amount(depositOutstanding(d))]])}`, '', { title: 'student', reference: 'family' });
+      return financeListRow(d.pupil, d.family, money, `<h3>${financePersonLink('student', d.pupilId, d.pupil)}</h3><p>${financePersonLink('family', d.familyId, d.family)}</p>${summary([['Deposit total', amount(d.total)], ['Invoiced', amount(d.invoiced)], ['Bursary', amount(d.bursary)], ['Held', amount(d.held)], ['Outstanding', amount(depositOutstanding(d))]])}`, '', { title: {kind:'student',id:d.pupilId}, reference: {kind:'family',id:d.familyId} });
     }).join('')}</ul>`;
     const paintTx = () => {
       const list = depositTransactions.filter(t => !this.refundsOnly || t.refund);
-      tx.innerHTML = `<p role="status">${list.length} ${list.length === 1 ? 'transaction' : 'transactions'}</p><ul class="pr-list">${list.map(t => `<li class="card pr-card"><h3>${t.id}</h3>${t.refund ? '<span class="chip NA">Refund</span>' : ''}${summary([['Date', t.date], ['Pupil', financePersonLink('student', t.pupil), true], ['Detail', t.detail], ['Amount', amount(t.amount)]])}</li>`).join('')}</ul>`;
+      tx.innerHTML = `<p role="status">${list.length} ${list.length === 1 ? 'transaction' : 'transactions'}</p><ul class="pr-list">${list.map(t => `<li class="card pr-card"><h3>${t.id}</h3>${t.refund ? '<span class="chip NA">Refund</span>' : ''}${summary([['Date', t.date], ['Pupil', financePersonLink('student', t.pupilId, t.pupil), true], ['Detail', t.detail], ['Amount', amount(t.amount)]])}</li>`).join('')}</ul>`;
     };
     for (const button of Array.from(target.querySelectorAll<HTMLButtonElement>('[data-dep-filter]'))) button.onclick = () => {
       if (!allowed()) return;

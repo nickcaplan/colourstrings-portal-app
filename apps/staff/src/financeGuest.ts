@@ -77,10 +77,9 @@ root.addEventListener('click', e => {
       ...finance.searchItems((view, invoice) => {
         if (messagesOpen) { messagesOpen = false; render(); }
         openView?.(view, invoice);
-      }, (kind, name) => {
+      }, (kind, id, option, search) => {
         const workspace = root.querySelector<HTMLElement>('#finance-workspace');
-        const profileTrigger = root.querySelector<HTMLElement>('#finance-top [data-act=search]');
-        if (workspace && profileTrigger) openFinanceProfile(workspace, profileTrigger, kind, name);
+        if (workspace && currentAccount()) openFinanceProfile(workspace, option, kind, id, search);
       }),
       {id:'finance-messages',label:'Messages',open:()=>showMessages()},
     ]);

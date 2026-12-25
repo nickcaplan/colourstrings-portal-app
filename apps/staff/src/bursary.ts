@@ -21,7 +21,7 @@ export class BursaryReport {
     const paint = () => {
       const list = bursaries[this.year] ?? [];
       const total = list.reduce((sum, x) => sum + x.award, 0);
-      rows.innerHTML = list.length ? `<p role="status">${list.length} ${list.length === 1 ? 'award' : 'awards'} · ${amount(total)} total</p><ul class="pr-list">${list.map(x => `<li class="card pr-card"><h3>${financePersonLink('student', x.pupil)}</h3><p>${financePersonLink('family', x.family)}</p><dl><div><dt>Award</dt><dd>${amount(x.award)}</dd></div><div><dt>Note</dt><dd>${esc(x.note)}</dd></div></dl></li>`).join('')}</ul>` : '<p role="status">No awards recorded for this year.</p>';
+      rows.innerHTML = list.length ? `<p role="status">${list.length} ${list.length === 1 ? 'award' : 'awards'} · ${amount(total)} total</p><ul class="pr-list">${list.map(x => `<li class="card pr-card"><h3>${financePersonLink('student', x.pupilId, x.pupil)}</h3><p>${financePersonLink('family', x.familyId, x.family)}</p><dl><div><dt>Award</dt><dd>${amount(x.award)}</dd></div><div><dt>Note</dt><dd>${esc(x.note)}</dd></div></dl></li>`).join('')}</ul>` : '<p role="status">No awards recorded for this year.</p>';
     };
     target.querySelector<HTMLSelectElement>('#pr-bur-year')!.addEventListener('change', e => { if (allowed()) { this.year = (e.currentTarget as HTMLSelectElement).value; paint(); } });
     paint();
