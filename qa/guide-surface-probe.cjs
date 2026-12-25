@@ -15,7 +15,7 @@ const sharedRoutes={teacher:['register','timetable','notes','messages'],office:[
   parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
 const contactPath='/explore/staff/teacher-contacts/';
-const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/people-search','teacher/search-profile','parent/teacher-profile','finance/search','teachers/directory','teachers/contact','teachers/contact-message'];
+const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/people-search','teacher/search-profile','parent/teacher-profile','finance/search','finance/family-profile','teachers/directory','teachers/contact','teachers/contact-message'];
 function routeFile(root,request){
   const parsed=new URL(request); let p=parsed.pathname;
   let full=path.resolve(root,'.'+p+(p.endsWith('/')?'index.html':''));
@@ -186,6 +186,24 @@ async function probe(root,hosted=false){
           (rendered['parent/teacher-profile']??=[]).push([width,height,theme,facts]);
           const shots=process.env.PORTAL_SEARCH_GUIDE_SHOTS;
           if(shots){fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:path.join(shots,`parent-teacher-profile--${width<700?'mobile':'desktop'}-${theme}.png`)});}
+        }
+        if(area==='finance'){
+          await page.goto(origin+entry.finance);
+          const row=page.locator('.pr-compact-row').filter({hasText:'EX-104'}).first();
+          const disclosure=row.locator('summary'); await row.waitFor();
+          if(await disclosure.isVisible() && await row.locator('details').getAttribute('open')===null) await disclosure.click();
+          await row.getByRole('link',{name:'Glenmere family',exact:true}).first().click();
+          const dialog=page.getByRole('dialog',{name:'Glenmere family account'});
+          await dialog.getByRole('heading',{name:'Pupils',exact:true}).waitFor();
+          const facts=await dialog.locator('h2,h3,dt,dd,.finance-profile-pupils a').evaluateAll(elements=>elements.map(e=>{
+            const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+            return [e.textContent.trim(),Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),c.textAlign,c.color,c.backgroundColor,getComputedStyle(e,'::after').clipPath];
+          }));
+          (rendered['finance/family-profile']??=[]).push([width,height,theme,facts]);
+          const shots=process.env.PORTAL_FINANCE_FAMILY_GUIDE_SHOTS;
+          if(shots){fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:path.join(shots,`finance-family-profile--${width<700?'mobile':'desktop'}-${theme}.png`)});}
+          await dialog.getByRole('button',{name:'Back',exact:true}).click();
+          await dialog.waitFor({state:'hidden'});
         }
         if (area==='office') {
           await page.goto(origin+`${contactPath}?from=office`);

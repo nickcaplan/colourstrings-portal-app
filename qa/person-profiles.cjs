@@ -466,10 +466,34 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await arrowLink(family); await family.click();
         const financeDialog=p.locator('#role-profile-panel[open]');
         await focused(financeDialog.getByRole('heading',{name:'Glenmere family account'}));
-        const lyra=financeDialog.getByRole('link',{name:'Lyra',exact:true});
-        await lyra.click(); await focused(financeDialog.getByRole('heading',{name:'Lyra',exact:true}));
-        await fit(); await shot('finance-pupil');
-        await financeDialog.getByRole('button',{name:'Back',exact:true}).click(); await focused(lyra);
+        const pupilList=financeDialog.getByRole('region',{name:'Pupils',exact:true}).getByRole('list');
+        assert.deepEqual(await pupilList.getByRole('listitem').allTextContents(),['Lyra','Otis']);
+        const pup=await pupilList.getByRole('link').evaluateAll(links=>links.map(link=>{
+          const r=link.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,icon:getComputedStyle(link,'::after').clipPath,justify:getComputedStyle(link).justifyContent,listWidth:link.closest('ul').getBoundingClientRect().width};
+        }));
+        assert.equal(pup.length,2);
+        assert.ok(pup.every(({width,height,icon,justify})=>width>=44&&height>=44&&icon.startsWith('polygon(')&&justify==='space-between'),'Clearly separated pupil targets with a trailing arrow');
+        if(width<600&&scale===100){
+          assert.equal(new Set(pup.map(({top})=>Math.round(top))).size,2,'One pupil link per row on phones');
+          assert.ok(pup.every(({width,listWidth})=>width>=listWidth-1),'Pupil links run the full width on phones');
+        }
+        const facts=await financeDialog.locator('.role-profile-facts > div').evaluateAll(rows=>rows.map(row=>{
+          const [term,def]=row.children, a=term.getBoundingClientRect(), b=def.getBoundingClientRect();
+          const amount=document.createRange(); amount.selectNodeContents(def);
+          return [term.textContent.trim(),def.textContent.trim(),Math.abs(a.top-b.top)<4,a.right<=b.left||a.bottom<=b.top,getComputedStyle(def).textAlign,amount.getClientRects().length];
+        }));
+        assert.deepEqual(facts.map(f=>f.slice(0,2)),[['Invoices','EX-104'],['Total invoiced','£648.00'],['Paid to date','£432.00'],['Outstanding','£216.00'],['Credit balance','£0.00'],['Due now','£108.00']]);
+        assert.ok(facts.every(([, ,sameLine,noOverlap,align,lines])=>(scale===200||sameLine)&&noOverlap&&align==='end'&&lines===1),'Amounts stay whole and right-aligned, even if an enlarged row needs to stack');
+        assert.ok(await financeDialog.evaluate(el=>el.scrollWidth<=el.clientWidth),'No sideways Profile scrolling');
+        await fit(); await shot('finance-glenmere-family');
+        if(scale===200){await financeDialog.locator('.role-profile-facts > div').last().scrollIntoViewIfNeeded();await shot('finance-glenmere-enlarged-totals');}
+        for(const name of ['Lyra','Otis']){
+          const pupil=pupilList.getByRole('link',{name,exact:true});
+          if(width<600) await pupil.tap(); else await pupil.press('Enter');
+          await focused(financeDialog.getByRole('heading',{name,exact:true}));
+          await fit(); if(name==='Lyra')await shot('finance-pupil');
+          await financeDialog.getByRole('button',{name:'Back',exact:true}).click(); await focused(pupil);
+        }
         await financeDialog.getByRole('button',{name:'Back',exact:true}).click(); await focused(family);
         assert.notEqual(await row.locator('details').getAttribute('open'),null);
         const globalSearch=p.getByRole('button',{name:'Search',exact:true});

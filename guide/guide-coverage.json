@@ -170,6 +170,11 @@
       "page": "parent-messages.html",
       "anchor": "from-a-teacher-profile",
       "text": "From a teacher profile"
+    },
+    "finance/family-profile": {
+      "page": "office-finance.html",
+      "anchor": "finance-family-profile",
+      "text": "Open a pupil from the family account"
     }
   },
   "exceptions": {
@@ -314,7 +319,11 @@
     "register-cancel-review": {
       "feature": "teacher/register",
       "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
+    },
+    "finance-family-profile": {
+      "feature": "finance/family-profile",
+      "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "0e2161608104263fce76bae04bfef34347a994b33c241598573889da67382b9d"
+  "appSource": "234faf314ac751aa6a4c33c9916ce9d39447269345046ff21acc97f43148bacf"
 }

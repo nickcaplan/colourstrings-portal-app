@@ -20,3 +20,19 @@ a.role-profile-link:focus-visible, .ad-person-profile-link:focus-visible, .ad-re
 @media(max-width:34rem) { .role-profile-content { padding:1rem; } .role-profile-facts > div { grid-template-columns:minmax(0,1fr); gap:.12rem; } }
 .role-profile-facts > div:has(a) a { display:inline-flex; min-height:44px; align-items:center; }
 .role-profile-heading { flex-wrap:wrap; }
+
+/* Finance profiles: one click target per pupil; account totals share each row. */
+.role-profile-panel:has([data-finance-family]){width:min(38rem,calc(100% - 24px));max-height:calc(100dvh - 24px)}
+.finance-profile[data-finance-family]{padding:clamp(12px,3vw,22px)}
+.finance-profile .role-profile-heading{gap:8px 16px}
+.finance-profile .finance-profile-back .bi{transform:rotate(180deg)}
+.finance-profile-pupils{margin-top:.65rem}
+.finance-profile-pupils h3{margin:0;color:var(--muted);font-size:1rem;line-height:1.2}
+.finance-profile-pupils ul{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:4px 12px;margin:3px 0 0;padding:0}
+@media(min-width:641px){.finance-profile-pupils ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.finance-profile-pupils li{min-width:0}
+.finance-profile-pupils a.role-profile-link{box-sizing:border-box;display:flex;justify-content:space-between;min-height:44px;min-width:44px;width:100%;padding:4px 8px;border:1px solid var(--line2);border-radius:8px}
+.finance-profile-pupils a.role-profile-link:focus-visible{border-radius:8px}
+.finance-profile[data-finance-family] .role-profile-facts{gap:0;margin:.65rem 0 0;border-top:1px solid var(--line2)}
+.finance-profile[data-finance-family] .role-profile-facts>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;padding:.43rem 0}
+.finance-profile[data-finance-family] .role-profile-facts dd{margin-inline-start:auto;max-inline-size:100%;text-align:end;font-variant-numeric:tabular-nums}

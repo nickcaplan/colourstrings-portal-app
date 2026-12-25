@@ -680,7 +680,10 @@ PAGES["office-finance.html"] = dict(
 <p>Open <strong>Payment exceptions</strong> (under the <strong>menu button</strong> on a phone). Choose <strong>Unmatched</strong>, <strong>Possible duplicate</strong> or <strong>Returned</strong> to narrow the list. Choose <strong>All exceptions</strong> to see it all again. On a phone, open a row to see its bank reference and date.</p>
 {shot("finance-exceptions.png", "Payment exceptions with the Returned filter selected and one matching result")}
 <h2 id="family-balances">Check instalments and prepare a reminder</h2>
-<p>Choose a family or pupil name to see their Finance profile. Choose <strong>Back</strong> to return to the same results or invoice. The profile shows Finance information only.</p>
+<h3 id="finance-family-profile">Open a pupil from the family account</h3>
+<p>Choose a family or pupil name to see their Finance profile. The family account shows each pupil as a separate link, with invoice references and amounts aligned on the right. Choose <strong>Back</strong> to return to the family account, then back to the same results or invoice. The profile shows Finance information only.</p>
+{shot("finance-family-profile.png", "The Glenmere family Finance account with separate Lyra and Otis links and amounts aligned on the right")}
+
 <p>Search by family name or invoice reference. Choose a status to narrow the list. On a phone, <strong>Totals</strong> sits beside the status control and opens below it.</p>
 {shot("finance-controls.png", "Family balances search and status controls", mobile_alt="Phone: search above the status menu and collapsed Totals button", desktop_alt="Desktop: search and status controls above the totals summary and invoice cards")}
 <p><strong>Due now</strong> is the amount due at the moment. <strong>Outstanding in total</strong> can include later instalments. <strong>Credit balance</strong> is a separate status. On a phone, open <strong>Totals</strong> for the combined amounts for the invoices in the filtered list.</p>
