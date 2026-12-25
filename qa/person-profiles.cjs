@@ -14,7 +14,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
     ? {ignoreDefaultArgs:['--disable-back-forward-cache']}
     : {args:['--disable-back-forward-cache']});
   try {
-    for (const [width, height, theme, scale] of [[390,844,'dark',100],[320,568,'light',100],[320,568,'dark',200],[390,844,'light',200],[1440,900,'light',100]]) {
+    for (const [width, height, theme, scale] of [[390,844,'dark',100],[320,568,'light',100],[320,568,'dark',200],[390,844,'light',200],[1440,900,'light',100]].filter(([width])=>!process.env.PERSON_PROFILE_WIDTH || width===Number(process.env.PERSON_PROFILE_WIDTH))) {
       const ctx = await browser.newContext({viewport:{width,height},hasTouch:width<600,colorScheme:theme,serviceWorkers:'block'});
       try {
         await ctx.route('**/*', route => {
@@ -302,11 +302,18 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const {dialog:teacherSearch,input:teacherQuery}=await openSearch();
         await teacherQuery.fill('Maren');
         await teacherSearch.getByRole('option',{name:'Maren Whitlock Teacher',exact:true}).click();
-        await p.getByRole('link',{name:'Contact details',exact:true}).click();
+        const contactCta=p.getByRole('link',{name:'Contact details',exact:true});
+        assert.ok(await contactCta.locator('.contact-details-icon svg').isVisible());
+        await contactCta.click();
         await heading('Maren Whitlock').waitFor();
         assert.equal(new URL(p.url()).searchParams.get('from'),'teacher');
+        const contactChrome=async()=>{
+          for (const name of ['Menu','Search','Switch view']) assert.ok(await p.getByRole('button',{name,exact:true}).isVisible(), `${name} remains available in Contact details`);
+        };
+        await contactChrome();
         await p.getByRole('button',{name:'Message teacher',exact:true}).click();
         assert.match(await p.locator('#teacher-contact-message').innerText(),/To: Maren Whitlock/);
+        await contactChrome();
         assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
         await fit(); await shot('teacher-search-contact-message');
         // A cached history return does not dispatch another load event.

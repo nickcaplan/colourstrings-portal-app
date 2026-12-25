@@ -129,6 +129,7 @@ async function probe(root,hosted=false){
           await page.getByRole('heading',{name:'Maren Whitlock',level:1,exact:true}).waitFor();
           const profile = page.getByRole('region',{name:'Teaching and contact',exact:true});
           await profile.getByText('Cello',{exact:true}).waitFor();
+          assert.ok(await profile.getByRole('link',{name:'Contact details',exact:true}).locator('svg').isVisible());
           await page.evaluate(async()=>{
             const logos=[...document.querySelectorAll('.portal-shared-head > .hd-logo img')].filter(img=>img.checkVisibility());
             await Promise.all([document.fonts.ready,...logos.map(img=>img.decode())]);
@@ -146,9 +147,19 @@ async function probe(root,hosted=false){
           const list=page.locator('.teacher-contact-list');
           await list.waitFor();
           const record=async id=>{
-            await page.evaluate(()=>document.fonts.ready);
-            const state=await page.locator('.teacher-contact :is(h1,h2,dt,dd,a,button,label,select,[role=status],li)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [(e instanceof HTMLSelectElement ? e.value : e.textContent.trim()),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
+            await page.evaluate(async()=>{
+              const logo=[...document.querySelectorAll('.portal-shared-head .hd-logo img')].find(img=>img.checkVisibility());
+              await Promise.all([document.fonts.ready,logo?.decode()]);
+              await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+            });
+            const state=await page.locator('.portal-shared-head :is(button,a),.teacher-contact :is(h1,h2,dt,dd,a,button,label,select,[role=status],li)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [(e instanceof HTMLSelectElement ? e.value : (e.getAttribute('aria-label') || e.textContent.trim())),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
             (rendered[id]??=[]).push([width,height,theme,state]);
+            const shots=process.env.PORTAL_CONTACT_GUIDE_SHOTS;
+            if(shots){
+              const name={'teachers/directory':'teachers-directory','teachers/contact':'teacher-contact','teachers/contact-message':'teacher-contact-message'}[id];
+              fs.mkdirSync(shots,{recursive:true});
+              await page.screenshot({path:path.join(shots,`${name}--${width<700?'mobile':'desktop'}-${theme}.png`),fullPage:true});
+            }
           };
           await page.getByRole('combobox',{name:'Instrument or class'}).selectOption('Piano');
           await record('teachers/directory');
