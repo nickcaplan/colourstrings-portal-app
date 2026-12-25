@@ -313,7 +313,8 @@ PAGES["getting-started.html"] = dict(
 <h2 id="search-the-portal">Search the Portal</h2>
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
 <p>In the Teacher, Office or Parent view, type a teacher or pupil’s name to open their profile. In Teacher, you can search for colleagues and pupils on your register. In Parent, you can search for your children and their teachers. Choose <strong>Back</strong> on the profile to return to your search.</p>
-{shot("teacher-people-search.png", "Portal search in Teacher view, showing a teacher who matches a surname")}
+{shot("teacher-people-search.png", "Portal search in Teacher view, showing a teacher found despite a typing mistake")}
+<p>Exact matches appear first. Portal search can also find a name or page when there is a small typing mistake, such as Belmere for Bellmere.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
 <h2>Switch view and get help</h2>
 <p>Choose <strong>Switch view</strong> to change roles. All choices are on one page; on a short screen, scroll the page to see the rest.</p>

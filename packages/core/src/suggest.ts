@@ -2,6 +2,17 @@ import { esc } from "./format";
 
 export interface SuggestItem { id: string; label: string; hint?: string }
 
+export function matchingSuggestions(items: SuggestItem[], query: string, fallbackMatch?: (query: string, label: string) => boolean): SuggestItem[] {
+  const exact = items.filter(x => `${x.label} ${x.hint ?? ""}`.toLowerCase().includes(query)).slice(0, 6);
+  if (!fallbackMatch || exact.length >= 6) return exact;
+  const seen = new Set(exact);
+  for (const item of items) {
+    if (!seen.has(item) && fallbackMatch(query, item.label)) exact.push(item);
+    if (exact.length === 6) break;
+  }
+  return exact;
+}
+
 /**
  * As-you-type suggestions for a search input. The box lives next to the input and is
  * managed in place (no app re-render), so typing never loses focus. Keyboard: Up/Down
@@ -12,7 +23,7 @@ export function installSuggest(
   box: HTMLElement,
   items: () => SuggestItem[],
   onPick: (item: SuggestItem, option: HTMLElement) => void,
-  options?: { onEscape?: () => void; onMatch?: (count: number) => void; boundedOverlay?: boolean; emptyItems?: () => SuggestItem[]; scrollActive?: boolean; keepVisibleOnBlur?: boolean; keepOpenOnPick?: (item: SuggestItem) => boolean },
+  options?: { onEscape?: () => void; onMatch?: (count: number) => void; boundedOverlay?: boolean; emptyItems?: () => SuggestItem[]; scrollActive?: boolean; keepVisibleOnBlur?: boolean; keepOpenOnPick?: (item: SuggestItem) => boolean; fallbackMatch?: (query: string, label: string) => boolean },
 ): () => void {
   let matches: SuggestItem[] = [];
   let active = -1;
@@ -47,7 +58,7 @@ export function installSuggest(
   };
   const paint = (): void => {
     const q = input.value.trim().toLowerCase();
-    matches = (q ? items().filter(x => `${x.label} ${x.hint ?? ""}`.toLowerCase().includes(q)) : options?.emptyItems?.() ?? []).slice(0, 6);
+    matches = q ? matchingSuggestions(items(), q, options?.fallbackMatch) : (options?.emptyItems?.() ?? []).slice(0, 6);
     options?.onMatch?.(matches.length);
     if (!matches.length) { close(); return; }
     active = -1;

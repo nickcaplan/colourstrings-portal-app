@@ -236,6 +236,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go('/explore/staff/?role=teacher');
         await p.locator('.hd-avatar').waitFor();
         await findProfile('Idris Bellmere','Teacher','bELLmere',true);
+        await findProfile('Idris Bellmere','Teacher','  BeLmerE  ',true);
         await expectHiddenName(directoryPupilName);
 
         await go('/explore/staff/teachers/t-oak');
@@ -272,6 +273,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await findProfile(childName,'Pupil',childName,true);
         await expectHiddenName(directoryPupilName);
         await expectHiddenName('Idris Bellmere');
+        await expectHiddenName('Idris Belmere');
         await go(otherPupilPath.replace('/staff/','/parents/'));
         await heading('Profile unavailable').waitFor(); await back(); await parentLink.waitFor();
         assert.equal(new URL(p.url()).pathname,'/explore/parents/');

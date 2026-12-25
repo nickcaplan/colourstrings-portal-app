@@ -1,4 +1,5 @@
 import { icon } from "./icons";
+import { portalTypoMatch } from "./portalSearchMatching";
 import { closeNavigationPanel, openNavigationPanel } from "./shared-navigation.js";
 import { installSuggest, type SuggestItem } from "./suggest";
 
@@ -73,6 +74,7 @@ export function toggleHeaderSearch(trigger: HTMLElement, load: () => HeaderSearc
     void closeNavigationPanel(panel,{restoreFocus:false}).then(sameRoute => { if (sameRoute) choice.open?.(); });
   }, {
     onEscape: close,
+    fallbackMatch: portalTypoMatch,
     // On open, suggest only pages already allowed by the current role's search.
     emptyItems: () => items.filter(item => item.suggest).slice(0, 4),
     scrollActive: true,
