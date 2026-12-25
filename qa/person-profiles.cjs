@@ -299,6 +299,9 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         assert.equal(await checkbox.isChecked(),true);
         await focused(checkbox);
         await p.keyboard.press('Space');
+        // Space toggles the native checkbox on key-up. Wait for its state
+        // and for the reminder handler to update the dependent action.
+        await p.waitForFunction(el=>!el.checked && el===document.activeElement && document.querySelector('[data-reminder=simulate]').disabled,await checkbox.elementHandle());
         assert.equal(await checkbox.isChecked(),false);
         if(width < 600) await toggle.tap(edge); else await toggle.click(edge);
         assert.equal(await checkbox.isChecked(),true);
