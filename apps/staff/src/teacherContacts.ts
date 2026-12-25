@@ -12,6 +12,7 @@ const exits: Record<TeacherContactRole, string> = {
 const rawRole = new URLSearchParams(location.search).get('from');
 const role = TEACHER_CONTACT_ROLES.find(r => r === rawRole);
 const store = new MockStore(role === 'parent' ? 'parents' : 'staff', false, 'cms-portal-guest-v1', true, true);
+const wantsTeacherMessage = location.hash === '#message' && role === 'teacher' && store.session()?.role === 'teacher';
 // Private staff-record fields require the active Office view, entered via People and roles.
 if ((role === 'teacher' || role === 'parent') && !store.session()) {
   const example = DEMO_ACCOUNTS.find(a => a.session.role === role);
@@ -129,9 +130,19 @@ function render() {
        ${role ? directory() : '<p>Choose a Portal view to open the teacher directory.</p><a class="chg" href="/explore/">Choose a view</a>'}`;
   root.innerHTML = `<div id="teacher-contact-header">${currentHeader()}</div><main class="wrap"><div class="content"><section class="card teacher-contact" aria-labelledby="teacher-contact-title">${body}</section></div></main>`;
 }
+function openComposer() {
+  const recipient = selectedId();
+  const sender = role && recipient && store.teacherContactSenderId(role, recipient);
+  composing = role && sender ? { role, sender, recipient } : null;
+}
 applyTheme();
 installHeaderNavigation(); installMenuFocus(); installScrollLock();
+if (location.hash === '#message') {
+  history.replaceState(history.state, '', location.pathname + location.search);
+  if (wantsTeacherMessage) openComposer();
+}
 render();
+if (composing) focusQuiet(root.querySelector<HTMLElement>('#teacher-contact-subject'), root.querySelector<HTMLElement>('#teacher-contact-title'));
 if (role === 'parent' && account()) void store.parentReports().then(reports=>{
   if (reports.length) { parentReportsAvailable = true; updateHeader(); }
 }).catch(()=>{});
@@ -169,9 +180,8 @@ root.addEventListener('click', event => {
     }
     activateHeading();
   } else if (el.dataset.contactAct === 'compose' || el.dataset.contactAct === 'cancel') {
-    const recipient = selectedId();
-    const sender = role && recipient && store.teacherContactSenderId(role, recipient);
-    composing = el.dataset.contactAct === 'compose' && role && sender ? { role, sender, recipient } : null;
+    if (el.dataset.contactAct === 'compose') openComposer();
+    else composing = null;
     render();
     focusQuiet(root.querySelector<HTMLElement>(composing ? '#teacher-contact-subject' : '[data-contact-act="compose"]'));
   }

@@ -165,6 +165,11 @@
       "page": "getting-started.html",
       "anchor": "search-the-portal",
       "text": "a colleague’s profile shows what they teach"
+    },
+    "parent/teacher-profile": {
+      "page": "parent-messages.html",
+      "anchor": "from-a-teacher-profile",
+      "text": "From a teacher profile"
     }
   },
   "exceptions": {
@@ -300,8 +305,12 @@
     },
     "teacher-search-profile": {
       "feature": "teacher/search-profile",
-      "surface": "877c038b6a7a333f2ebebf24d98cf91ddedd80d943aa0f9bf21f630d80bd4007"
+      "surface": "bff82a524394da129ac9d4165946de5e0aa1e55724f4789610e4c89fe4e1c2be"
+    },
+    "parent-teacher-profile": {
+      "feature": "parent/teacher-profile",
+      "surface": "b1a63bd5b2b17e45b75a6f9b9de09b214a812787ef9222f3bca2acfbc7c8e15f"
     }
   },
-  "appSource": "c3c765f6cf4fdf31212a5b0fb8166ed5053d5fc0caf1d0aa7ae44aae68c4a891"
+  "appSource": "b185c1c31602dcd7af46808cb4ac561c2b8d68f38f4461ad43f78e4a54e2acbc"
 }

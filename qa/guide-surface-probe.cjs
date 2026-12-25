@@ -15,7 +15,7 @@ const sharedRoutes={teacher:['register','timetable','notes','messages'],office:[
   parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
 const contactPath='/explore/staff/teacher-contacts/';
-const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/people-search','teacher/search-profile','finance/search','teachers/directory','teachers/contact','teachers/contact-message'];
+const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/people-search','teacher/search-profile','parent/teacher-profile','finance/search','teachers/directory','teachers/contact','teachers/contact-message'];
 function routeFile(root,request){
   const parsed=new URL(request); let p=parsed.pathname;
   let full=path.resolve(root,'.'+p+(p.endsWith('/')?'index.html':''));
@@ -130,17 +130,38 @@ async function probe(root,hosted=false){
           const profile = page.getByRole('region',{name:'Teaching and contact',exact:true});
           await profile.getByText('Cello',{exact:true}).waitFor();
           assert.ok(await profile.getByRole('link',{name:'Contact details',exact:true}).locator('svg').isVisible());
+          await page.getByRole('link',{name:'Message teacher',exact:true}).waitFor();
           await page.evaluate(async()=>{
             const logos=[...document.querySelectorAll('.portal-shared-head > .hd-logo img')].filter(img=>img.checkVisibility());
             await Promise.all([document.fonts.ready,...logos.map(img=>img.decode())]);
             await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
           });
-          const facts=await page.locator('.card :is(h1,h2,dt,dd,a,button)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{
+          const facts=await page.locator('.card :is(h1,h2,dt,dd,a,button,svg.bi)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
-            return [e.textContent.trim(),Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),c.color,c.backgroundColor,c.textDecorationLine];
+            return [e.textContent.trim(),Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),c.color,c.backgroundColor,c.textDecorationLine,e.querySelector('path')?.getAttribute('d')??''];
           }));
           (rendered['teacher/search-profile']??=[]).push([width,height,theme,facts]);
           if (shots) await page.screenshot({path:path.join(shots,`teacher-search-profile--${width<700?'mobile':'desktop'}-${theme}.png`)});
+        }
+        if (area==='parent') {
+          await page.goto(origin+'/explore/parents/teachers/t-maple');
+          await page.getByRole('heading',{name:'Nell Wrenford',exact:true,level:1}).waitFor();
+          await page.getByText('Your children with Nell Wrenford',{exact:true}).waitFor();
+          const actions=page.locator('.person-actions .profile-action-icon');
+          assert.equal(await actions.count(),2);
+          await page.evaluate(async()=>{
+            await Promise.all([document.fonts.ready,...Array.from(document.querySelectorAll('.portal-shared-head > .hd-logo img')).filter(img=>img.checkVisibility()).map(img=>img.decode())]);
+            await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+          });
+          const facts=await actions.evaluateAll(elements=>elements.map(e=>{
+            const svg=e.querySelector('svg'), label=e.querySelector('span');
+            const r=e.getBoundingClientRect(),t=label.getBoundingClientRect(),i=svg.getBoundingClientRect();
+            return [label.textContent.trim(),Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),Math.round(i.x),Math.round(i.width),svg.getAttribute('aria-hidden'),svg.querySelector('path,rect').outerHTML,t.right<=i.left];
+          }));
+          assert.ok(facts.every(fact=>fact[7]==='true'&&fact[9]));
+          (rendered['parent/teacher-profile']??=[]).push([width,height,theme,facts]);
+          const shots=process.env.PORTAL_SEARCH_GUIDE_SHOTS;
+          if(shots){fs.mkdirSync(shots,{recursive:true});await page.screenshot({path:path.join(shots,`parent-teacher-profile--${width<700?'mobile':'desktop'}-${theme}.png`)});}
         }
         if (area==='office') {
           await page.goto(origin+`${contactPath}?from=office`);
