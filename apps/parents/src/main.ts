@@ -1,4 +1,4 @@
-import {PersonTrail, personLink, type PersonRef} from "@cms/core";
+import {PersonTrail, personLink, icon, type PersonRef} from "@cms/core";
 import { toggleHeaderTheme } from "@cms/core";
 import { stagingDirectEntry, teacherContactsAvailable, teacherContactsHref } from "@cms/core";
 import "@cms/core/styles.css";
@@ -76,7 +76,7 @@ function teacherCardView(): string {
   const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row">${esc(c)}</div>`).join("")}</div>` : "";
   return `<div class="wrap"><div class="content"><div class="phone">${tabsHtml()}<div class="card">
     <div class="profile-title">${personBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(t.name)}</h1>${t.former ? `<div class="pagesub">Former teacher</div>` : ""}</div>
-    <div class="btns person-actions"><button type="button" class="chg" data-act="ptcmsg" data-id="${esc(t.id)}">Message teacher</button>${teacherContactsAvailable() ? `<a class="chg" href="${esc(teacherContactsHref('parent', t.id))}">Contact details</a>` : ""}</div>
+    <div class="btns person-actions"><button type="button" class="chg profile-action-icon" data-act="ptcmsg" data-id="${esc(t.id)}"><span>Message teacher</span>${icon('message')}</button>${teacherContactsAvailable() ? `<a class="chg profile-action-icon" href="${esc(teacherContactsHref('parent', t.id))}"><span>Contact details</span>${icon('contact')}</a>` : ""}</div>
     <div class="profile-columns">${kids}${classes}</div>
   </div></div></div></div>`;
 }

@@ -7,3 +7,7 @@
 - In the fictional Staging Office view, the same card shows the start date, roles, usual room, DBS recording status and assigned pupils. The contact link’s role parameter does not grant access to this section. Keep it out of Teacher, Parent, Finance and Admissions. This browser-only prototype is not a production permission model. Real staff or pupil records need server-side access checks; never publish them as client fixtures.
 
 - Keep a trailing link arrow beside the final word, even on narrow screens or at enlarged text sizes. The Rooms editor keeps the arrow inside the profile link and leaves the expected-room hint visible until the field contains a value.
+
+## Important action icons
+
+Important calls to action use a recognisable icon as well as a clear label. Put the icon on the right, using the shared SVG set and the button's own text colour. Let narrow groups wrap as whole buttons rather than leaving an icon on a line of its own. Preserve the label for assistive technology, mark decorative SVGs as hidden from it, and keep the existing focus and touch target. Use the established left arrow for Back. Check the primary flows in light and dark on phone and desktop, including an enlarged-text layout. This applies to Parent, Teacher, Office, Finance, Admissions and the Guide.

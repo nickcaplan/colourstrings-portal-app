@@ -16,6 +16,8 @@ const PATHS = {
   invoice: '<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zm4 6h6m-6 4h6"/>',
   invite: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m3-13v6m-3-3h6"/>',
   note: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 8.5l3 3"/>',
+  message: '<path d="M20 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4l4 3v-3h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>',
+  contact: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8" cy="10" r="1.5"/><path d="M5.5 15c.4-2.3 4.6-2.3 5 0M13 10h4m-4 4h4"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   cancel: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',

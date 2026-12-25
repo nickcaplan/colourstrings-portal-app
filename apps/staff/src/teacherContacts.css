@@ -17,6 +17,7 @@
 .teacher-contact-facts{font-size:clamp(.85rem,calc(.55rem + 1.35vw),1rem)}
 .teacher-contact-facts dt,.teacher-contact-meta{color:var(--muted)}
 .teacher-contact-facts dd,.teacher-contact-meta{margin:4px 0 0}
+.teacher-contact:has(#teacher-contact-message) #teacher-contact-title[tabindex="-1"]:focus{outline:none}
 .teacher-contact-form .field{width:100%;min-width:0;font-size:1rem}
 .teacher-contact-form textarea{max-height:220px;resize:vertical;scroll-margin-block:16px}
 .teacher-contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -37,4 +38,4 @@
 
 .contact-details-action{gap:.6rem}
 .contact-details-icon{display:inline-grid;place-items:center;flex:none;width:1.6rem;height:1.6rem;border-radius:99px;background:var(--blue-soft)}
-.contact-details-icon svg{width:1rem;height:1rem}
+.contact-details-icon svg{width:18px;height:18px}
