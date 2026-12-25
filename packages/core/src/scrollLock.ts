@@ -3,7 +3,7 @@
 // on the body, which is the only thing that stops background scroll on iOS Safari, and puts the
 // page back at the same spot on close.
 let locked = false, y = 0;
-const anyOpen = () => !!document.querySelector(".sheet.on, .dd-panel");
+const anyOpen = () => !!document.querySelector(".sheet.on, .dd-panel:not(.menu-document)");
 function sync(): void {
   const want = anyOpen();
   if (want === locked) return;

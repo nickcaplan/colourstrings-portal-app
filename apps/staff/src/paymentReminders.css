@@ -114,7 +114,8 @@ html:has(.dd-panel[data-finance-section-picker]) .finance-section-trigger{visibi
   .dd-finance[data-finance-section-picker] .dd-title { margin:0; flex:1 1 min-content; min-inline-size:min-content; max-inline-size:100%; overflow-wrap:normal; word-break:normal; color:#FFF; font-family:var(--serif); font-size:1.5rem; font-weight:700; line-height:1.15; }
   .dd-finance[data-finance-section-picker] .dd-close { flex:none; margin-inline-start:auto; width:44px; min-height:44px; padding:0!important; border:1px solid rgba(222,231,244,.72)!important; border-radius:12px!important; background:transparent!important; color:#FFF!important; font-size:.9375rem; font-weight:650; }
   .dd-finance[data-finance-section-picker] .dd-close:hover { background:rgba(255,255,255,.08)!important; }
-  .dd-finance[data-finance-section-picker] .dd-list { flex:1; min-height:0; margin-top:12px; padding:0; overflow-y:auto; }
+  .dd-finance[data-finance-section-picker] .dd-list { flex:1 0 auto; margin-top:12px; padding:0; overflow:visible; }
+  .dd-finance[data-finance-section-picker].menu-document { position:relative; inset:auto; margin:0 auto; width:min(100%,430px); height:auto; min-height:100dvh; max-height:none; box-shadow:none; overflow:visible; }
   .dd-finance[data-finance-section-picker] .dd-opt { min-height:52px; line-height:1.2; border:0; border-bottom:1px solid rgba(222,231,244,.16); border-radius:0; background:transparent; color:#F4F4F6; padding:0 10px; font-size:1rem; font-weight:400; }
   .dd-finance[data-finance-section-picker] .dd-opt:hover { background:rgba(255,255,255,.05); }
   .dd-finance[data-finance-section-picker] .dd-opt.on { background:#263F69; color:#FFF; box-shadow:inset 3px 0 #81A9FF; font-weight:700; }

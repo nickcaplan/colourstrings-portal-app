@@ -419,7 +419,6 @@ textarea{resize:none}
 @media(max-width:420px){.pupil .name{flex-basis:100%}}
 .hd-segbtns a:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
 .hd-switch-label{padding:8px 12px 4px;font-size:.875rem;font-weight:700;color:var(--muted)}
-.hd-menu[data-view="switch"]{max-height:calc(100dvh - 96px);overflow:auto}
 .hd-menu .hd-back{border-bottom:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-weight:700}
 .hd-menu .hd-row.cur{background:var(--blue-soft);border-color:var(--blue-ink);color:var(--blue-ink)}
 .hd-menu .hd-row.cur .hd-ic,.hd-tick{color:var(--blue-ink)}
@@ -1148,7 +1147,7 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .portal-search-modal{position:fixed;inset:clamp(12px,14dvh,120px) 0 auto;margin:0 auto;width:min(560px,calc(100% - 32px));max-height:calc(100dvh - clamp(12px,14dvh,120px) - 12px);padding:clamp(12px,3dvh,24px);border-radius:14px;color:var(--ink);box-shadow:0 18px 56px rgba(0,0,0,.26);overflow:auto;overscroll-behavior:contain}
 .portal-search-modal[open]{display:flex;flex-direction:column;gap:12px}
 .portal-search-modal::backdrop{background:rgba(10,17,30,.56)}
-html:has(.portal-search-modal[open]){overflow:hidden}
+html:has(.portal-search-modal[open]:not(.menu-document)){overflow:hidden}
 .portal-search-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
 .portal-search-top h2{margin:0;font:700 1.5rem/1.16 var(--serif);overflow-wrap:anywhere}
 .portal-search-top .notebtn{flex:none;min-height:44px;min-width:44px;padding-inline:12px;border-radius:10px;font-size:.875rem;color:var(--ink)}
@@ -1293,7 +1292,7 @@ html:has(.portal-search-modal[open]){overflow:hidden}
 .section-panel-head h2{margin:0;font-family:var(--serif);font-size:1.5rem;line-height:1.15;flex:1 1 min-content;min-inline-size:min-content;max-inline-size:100%;overflow-wrap:normal;word-break:normal;color:#FFF}
 .section-panel-head button.notebtn{margin-inline-start:auto;min-width:44px;min-height:44px;padding-inline:.75em;font-size:.9375rem;font-weight:650;flex:none;border:1px solid rgba(222,231,244,.72);border-radius:12px;background:transparent;color:#FFF}
 .section-panel-head button.notebtn:hover{background:rgba(255,255,255,.08)}
-.section-panel-list{margin-top:12px;display:grid;align-content:start;gap:0;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;padding:0}
+.section-panel-list{margin-top:12px;display:grid;align-content:start;gap:0;flex:1 0 auto;overflow:visible;padding:0}
 .section-panel-list button{position:relative;display:flex;align-items:center;-webkit-tap-highlight-color:transparent;border:0;border-bottom:1px solid rgba(222,231,244,.16);border-radius:0;background:transparent;color:#F4F4F6;text-align:left;min-height:52px;padding:0 10px;font:inherit;font-size:1rem;line-height:1.2;overflow-wrap:anywhere;cursor:pointer}
 .section-panel-list button:hover{background:rgba(255,255,255,.05)}
 .section-panel-list button .tl{min-width:0}
@@ -1302,7 +1301,7 @@ html:has(.portal-search-modal[open]){overflow:hidden}
 .section-panel-foot{padding-top:12px}
 .section-panel-foot img{display:block;width:min(132px,100%);height:auto}
 .section-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-html:has(.section-panel[open]){overflow:hidden}
+html:has(.section-panel[open]:not(.menu-document)){overflow:hidden}
 html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 @media(max-width:340px){.section-panel-head h2{font-size:1.375rem}}
 @media(max-width:699px){
@@ -1405,7 +1404,7 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 .portal-menu{box-sizing:border-box;background:var(--card);border:1px solid var(--line)}
 .portal-menu[open]{display:flex;flex-direction:column}
 .portal-menu .portal-search-top{flex:none}
-.portal-menu nav{min-height:0;overflow:auto;overscroll-behavior:contain}
+.portal-menu nav{flex:none;overflow:visible}
 .portal-menu-controls{display:flex;flex:none;gap:6px}
 .portal-menu-control{display:grid;place-items:center;inline-size:44px;min-block-size:44px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
 .portal-menu-control svg,.portal-menu-symbol svg,.portal-menu-arrow svg{width:20px;height:20px;margin:0}
@@ -1430,7 +1429,7 @@ html.shared-panel-open{overflow:hidden}
   .cms-head.portal-shared-head .hd-avatar{width:44px;height:44px;padding:0}
   .cms-head.portal-shared-head .hd-first,.cms-head.portal-shared-head .hd-caret{display:none}
   .cms-head.portal-shared-head .hd-logo img{max-width:clamp(44px,calc(100vw - 263px),120px);min-width:44px;object-fit:contain}
-  .portal-menu[open]{inset:0 auto auto 0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:auto}
+  .portal-menu[open]{inset:0 auto auto 0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
 }
 @media(max-width:359px){
   .portal-shared-head:has(.hd-msg):has(.hd-bell) .hd-right>[data-act="theme"]{display:none}
@@ -1438,8 +1437,7 @@ html.shared-panel-open{overflow:hidden}
 }
 
 .portal-crumb:not([hidden]){margin:2px auto 4px;padding-inline:16px;max-width:920px;color:var(--muted);font-size:.8125rem;line-height:1.25}
-/* The separate account menu keeps Profile and Sign out reachable at large text. */
-.portal-shared-head ~ .hd-menu{max-height:calc(100dvh - 82px);overflow-y:auto;overscroll-behavior:contain}
+.portal-menu[open],.hd-menu:not(.hd-notes){overflow:visible}
 @media(max-width:359px){
   .portal-menu nav a{grid-template-columns:36px minmax(0,1fr);gap:9px}
   .portal-menu-arrow{display:none}
@@ -1449,14 +1447,8 @@ html.shared-panel-open{overflow:hidden}
 button.overlay-close{display:grid;place-items:center;flex:none;inline-size:44px;min-block-size:44px!important;padding:0!important}
 button.overlay-close .bi{width:20px;height:20px;margin:0}
 
-/* Phone navigation must fit without scrolling. Reset spacing only if the
-   complete menu would overflow; paging is measured after that reset. */
+/* Compact spacing is optional; every menu item stays present. */
 .menu-fit-measure{position:absolute;inline-size:1rem;block-size:1px;pointer-events:none}
-.menu-fit-pager[hidden],.menu-fit-controlled [data-menu-other-page]{display:none!important}
-.menu-fit-pager{display:grid;flex:none;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;text-align:center;font-size:.875rem;line-height:1.1}
-.menu-fit-pager .menu-fit-step{display:grid;place-items:center;inline-size:44px;block-size:44px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;font-size:24px;line-height:1}
-.menu-fit-step[aria-disabled="true"]{opacity:.55;cursor:default}
-.menu-fit-step:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
 .portal-menu.menu-fit-controlled[open]{inset:0 auto auto 0;margin:0;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:none;width:100%;height:100dvh;overflow:visible}
 .portal-menu.menu-fit-controlled nav,.hd-menu.menu-fit-controlled{overflow:visible}
 .portal-menu.menu-fit-compact[open]{padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:4px}
@@ -1470,14 +1462,11 @@ button.overlay-close .bi{width:20px;height:20px;margin:0}
 .hd-menu.menu-fit-controlled .hd-segbtns :is(a,button){min-block-size:44px}
 @media(max-width:359px){.portal-menu.menu-fit-compact nav a{grid-template-columns:24px minmax(0,1fr)}}
 .portal-menu.menu-fit-compact nav a{overflow-wrap:anywhere}
-html:has(.hd-menu.menu-fit-controlled){overflow:hidden}
-.portal-menu.menu-fit-controlled:has(.menu-fit-pager:not([hidden])) nav{flex:1}
-.hd-menu.menu-fit-controlled:has(.menu-fit-pager:not([hidden])){height:calc(100dvh - 82px)}
-.hd-menu.menu-fit-controlled .menu-fit-pager{margin-top:auto}
+html:has(.hd-menu.menu-fit-controlled:not(.menu-document)){overflow:hidden}
 .hd-menu.menu-fit-controlled .hd-item{font-size:.9375rem;line-height:1.2}
 .hd-menu.menu-fit-controlled :is(.hd-who,.hd-item) small{font-size:.75rem;line-height:1.2}
 /* A wrapped name and its secondary role belong inside the full touch row. */
-.hd-menu.menu-fit-controlled > :not(.menu-fit-measure){flex-shrink:0}
+.hd-menu > :not(.menu-fit-measure){flex-shrink:0}
 .hd-menu.menu-fit-compact :is(.hd-item,.hd-row,.hd-back){padding-block:3px}
 .hd-menu.menu-fit-controlled .hd-lbl{overflow-wrap:anywhere}
 
@@ -1488,8 +1477,19 @@ html:has(.hd-menu.menu-fit-controlled){overflow:hidden}
 .hd-switch-close:hover{background:var(--surface3);border-color:var(--line2)}
 .hd-switch-close:focus-visible{outline:2px solid var(--blue-ink);outline-offset:-2px}
 .hd-menu.menu-fit-controlled .hd-item:focus-visible{outline-offset:-2px}
-.menu-fit-controlled [data-menu-heading-folded]{display:none!important}
 @media (orientation:landscape) and (max-height:520px) and (pointer:coarse){
   .hd-menu.menu-fit-controlled{top:max(8px,env(safe-area-inset-top));max-height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
-  .hd-menu.menu-fit-controlled:has(.menu-fit-pager:not([hidden])){height:calc(100dvh - max(8px,env(safe-area-inset-top)) - max(8px,env(safe-area-inset-bottom)))}
 }
+
+/* On short or zoomed screens, the menu is the page, not a scroll box. */
+html.menu-document-open{overflow:visible;scroll-behavior:auto}
+.menu-document-open :is(body,.menu-document-path)>:not(.menu-document,.menu-document-path){display:none!important}
+.menu-document-open :is(body,.menu-document-path){display:block!important;position:static!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;transform:none!important}
+.portal-menu.menu-document[open],.hd-menu.menu-document{position:relative;inset:auto;margin:0 auto;width:min(100%,560px);max-width:none;height:auto;min-height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.hd-menu.menu-document{padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:4px}
+.hd-menu.menu-document :is(.hd-item,.hd-row,.hd-back,.hd-segbtns button){min-block-size:44px}
+.hd-menu.menu-document .hd-lbl,.portal-menu.menu-document nav a{overflow-wrap:anywhere}
+.hd-menu-document-close{align-self:flex-end;border:1px solid var(--line);border-radius:10px;background:var(--surface2);color:var(--ink);font-size:1.5rem;cursor:pointer}
+
+.section-panel[open]{overflow:visible}
+.section-panel.menu-document[open]{position:relative;inset:auto;margin:0 auto;width:min(100%,430px);height:auto;min-height:100dvh;max-height:none;border-radius:0;box-shadow:none;overflow:visible}

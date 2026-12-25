@@ -25,7 +25,7 @@ const draftOwner = (role: TeacherContactRole, sender: string) => role === 'teach
 let composing: { role: TeacherContactRole; sender: string; recipient: string } | null = null;
 const changed = 'Your Portal view or recipient changed. Close this message and reopen it.';
 const selectedId = () => new URLSearchParams(location.search).get('teacher') || '';
-const selected = () => store.teacherContacts().find(t => t.id === selectedId());
+const selected = () => store.teacherContacts(role === 'office').find(t => t.id === selectedId());
 const heading = (text: string) => `<h1 class="pagetitle" id="teacher-contact-title" tabindex="-1">${esc(text)}</h1>`;
 type Contact = ReturnType<MockStore['teacherContacts']>[number];
 const filterParam = 'teaches';
@@ -60,15 +60,30 @@ function officeDetails(t: Contact) {
   const record = role === 'office' ? store.teacherOfficeRecord(t.id) : null;
   if (!record) return '';
   const date = (iso: string) => `<time datetime="${esc(iso)}">${esc(fmtDate(iso, { year: true }))}</time>`;
+  const fact = (label: string, value?: string) => `<div><dt>${esc(label)}</dt><dd>${value || 'Not recorded'}</dd></div>`;
+  const text = (value?: string) => value ? esc(value) : '';
+  const address = record.address ? [...record.address.lines, record.address.town, record.address.county, record.address.postcode].filter(Boolean).map(esc).join('<br>') : '';
   return `<section class="teacher-contact-section" aria-labelledby="teacher-office-record"><h2 id="teacher-office-record">Staff record</h2>
     <dl class="teacher-contact-facts teacher-contact-grid">
-      ${record.started ? `<div><dt>Started</dt><dd>${date(record.started)}</dd></div>` : ''}
-      ${record.room ? `<div><dt>Usual room</dt><dd>${esc(record.room)}</dd></div>` : ''}
-      <div><dt>Roles</dt><dd>${esc(record.roles.join(', '))}</dd></div>
-      ${record.dbs ? `<div><dt>DBS check</dt><dd>${record.dbs.checked ? `Recorded ${date(record.dbs.checked)}` : 'Not recorded'}</dd></div>` : ''}
+      ${fact('Staff status', record.active ? 'Active' : 'Inactive')}
+      ${fact('Started', record.started ? date(record.started) : undefined)}
+      ${fact('Usual room', text(record.room))}
+      ${fact('Roles', text(record.roles.join(', ')))}
+      ${fact('DBS status', text(record.dbs.status))}
+      ${fact('DBS check date', record.dbs.checked ? date(record.dbs.checked) : undefined)}
     </dl></section>
-    <section class="teacher-contact-section" aria-labelledby="teacher-office-pupils"><h2 id="teacher-office-pupils">Pupils</h2>
-      ${record.pupils.length ? `<ul>${record.pupils.map(name => `<li>${esc(name)}</li>`).join('')}</ul>` : '<p>No pupils assigned.</p>'}
+    <section class="teacher-contact-section" aria-labelledby="teacher-office-contact"><h2 id="teacher-office-contact">Personal details</h2>
+      <dl class="teacher-contact-facts teacher-contact-grid">
+        ${fact('Date of birth', record.dob ? date(record.dob) : undefined)}
+        ${fact('Mobile', text(record.mobile))}
+        ${fact('Address', address)}
+        ${fact('Emergency contact', record.emergency ? [record.emergency.name, record.emergency.relationship, record.emergency.phone].map(esc).join('<br>') : undefined)}
+      </dl></section>
+    <section class="teacher-contact-section" aria-labelledby="teacher-office-parking"><h2 id="teacher-office-parking">Parking</h2>
+      <dl class="teacher-contact-facts teacher-contact-grid">${fact('Registration', text(record.car?.registration))}${fact('Make', text(record.car?.make))}${fact('Model', text(record.car?.model))}${fact('Colour', text(record.car?.colour))}</dl>
+    </section>
+    <section class="teacher-contact-section" aria-labelledby="teacher-office-pupils"><h2 id="teacher-office-pupils">Current pupils</h2>
+      ${record.pupils.length ? `<ul>${record.pupils.map(name => `<li>${esc(name)}</li>`).join('')}</ul>` : '<p>No current pupils.</p>'}
     </section>`;
 }
 const back = (href: string, label: string, act = '') => `<a class="chg teacher-contact-back" href="${esc(href)}"${act ? ` data-contact-act="${act}"` : ''}><span aria-hidden="true">‹</span> ${esc(label)}</a>`;
@@ -90,7 +105,7 @@ function render() {
   const display = composing ?? (role && t && sender ? { role, sender, recipient: t.id } : null);
   const draft = display ? drafts.read(draftOwner(display.role, display.sender), key(display.recipient)) : emptyDraft();
   const threads = t && role ? store.teacherContactMessages(role, t.id) : [];
-  const body = t ? `${back(contactHref(), 'Teachers', 'list')}${heading(t.name)}
+  const body = t ? `${t.active ? back(contactHref(), 'Teachers', 'list') : back(exits.office,'People and roles')}${heading(t.name)}
     ${!composing && t.subjects.length ? `<p class="pagesub">${esc(t.subjects.join(', '))}</p>` : ''}
     ${!composing && t.email ? `<dl class="teacher-contact-facts teacher-contact-email"><div><dt>Email</dt><dd>${t.email.split(/(?=@)/u).map(part => `<span>${esc(part)}</span>`).join('')}</dd></div></dl>` : ''}
     ${role && store.session()?.role !== role && role !== 'finance' && role !== 'admissions' ? `<a class="chg" href="${esc(role === 'office' ? guestRoleLinks.office : exits[role])}">Open ${role === 'office' ? 'Office' : role === 'parent' ? 'Parent' : 'Teacher'} view</a>` : ''}

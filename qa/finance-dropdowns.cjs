@@ -58,6 +58,8 @@ const types = {html:'text/html', js:'application/javascript', css:'text/css', js
           assert.ok(await p.getByRole('dialog',{name:'Family balances',exact:true}).getByRole('heading',{name:'Family balances',exact:true}).isVisible());
           assert.ok(await pick.locator('.dd-brand img').isVisible());
           assert.equal(await pick.locator('.dd-check').count(),0);
+          assert.ok(await pick.locator('.dd-list').evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollTop===0),'section menu has no internal scroll');
+          await pick.getByRole('option').last().scrollIntoViewIfNeeded();
           assert.equal(await pick.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(20, 40, 73)');
           await p.setViewportSize({width:toWide,height});
           await pick.waitFor({state:'hidden'});

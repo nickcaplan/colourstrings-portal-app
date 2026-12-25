@@ -1,10 +1,11 @@
 import { icon } from "./icons";
+import { presentMenu } from "./shared-navigation.js";
 // Styled replacement for the browser's own <select> picker.
 // The <select> stays in the page (so forms and change handlers keep working); we stop the
 // native picker opening and show our own list instead, then set the value and fire "change".
 import logoDark from "./logo-dark.svg";
 
-let open: { sel: HTMLSelectElement; scrim: HTMLElement; panel: HTMLElement; detachBreakpoint?: () => void } | null = null;
+let open: { sel: HTMLSelectElement; scrim: HTMLElement; panel: HTMLElement; detachBreakpoint?: () => void; releaseMenu?: () => void } | null = null;
 
 const labelOf = (sel: HTMLSelectElement): string => {
   const aria = sel.getAttribute("aria-label");
@@ -99,10 +100,10 @@ function placeFinanceTrigger(sel: HTMLSelectElement): void {
 
 function close(refocus = true): void {
   if (!open) return;
-  const { sel, scrim, panel, detachBreakpoint } = open;
+  const { sel, scrim, panel, detachBreakpoint, releaseMenu } = open;
   open = null;
   detachBreakpoint?.();
-  scrim.remove(); panel.remove();
+  scrim.remove(); panel.remove(); releaseMenu?.();
   sel.setAttribute("aria-expanded", "false");
   const trigger = triggerOf.get(sel);
   trigger?.setAttribute("aria-expanded", "false");
@@ -151,6 +152,7 @@ function show(sel: HTMLSelectElement): void {
   document.body.append(scrim, panel);
   open = { sel, scrim, panel };
   if (sectionPicker) {
+    open.releaseMenu = presentMenu(panel);
     const mobile = matchMedia("(max-width: 680px)");
     const onBreakpoint = () => { if (!mobile.matches && open?.sel === sel) close(); };
     mobile.addEventListener("change", onBreakpoint);
