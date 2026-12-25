@@ -821,7 +821,7 @@ function roomsCard(): string {
       const who = kids.length ? r.name.match(/^(.*) (\([^()]*\))$/) : null;
       const whoName = who?.[1] ?? r.name;
       const primary = visibleTeacherNames.find(t => t.id === r.teacherId && t.name === whoName);
-      const label = `<span class="room-name">${link('teacher',primary?.id,whoName)}${who ? `<br><span class="kgteam-who">${esc(who[2])}</span>` : ''}</span>`;
+      const label = `<span class="room-name">${primary ? personLink(BASE,{kind:'teacher',id:primary.id},whoName,{wrappedArrow:true}) : esc(whoName)}${who ? `<br><span class="kgteam-who">${esc(who[2])}</span>` : ''}</span>`;
       const input = (x: RoomWeek["rows"][number]) => {
         const expected = x === r ? (x.usual ? `${x.usual} (expected)` : "Room TBC") : (x.usual ? `Same as the other groups: ${x.usual}` : "Same as the other groups");
         return `<div class="roomrow">${x === r ? label : `<span class="room-name">${esc(x.name)}</span>`}<div class="room-edit-field"><input class="field" aria-label="Room for ${esc(x.name)}" data-room="${esc(x.teacherId)}" value="${esc(roomDraftDate === w.date && x.teacherId in roomDraft ? roomDraft[x.teacherId] : x.room)}" placeholder="${esc(expected)}" maxlength="60" autocomplete="off"><span class="room-placeholder" aria-hidden="true">${esc(expected)}</span></div></div>`;

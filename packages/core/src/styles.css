@@ -67,7 +67,7 @@
   .roomrow .field::placeholder{color:transparent}
   @media(forced-colors:active){.roomrow .field::placeholder{forced-color-adjust:none}}
   .room-placeholder{align-self:center;padding:5px 10px;color:var(--muted);overflow-wrap:anywhere;pointer-events:none}
-  .room-edit-field .field:not(:placeholder-shown) + .room-placeholder,.room-edit-field .field:focus + .room-placeholder{visibility:hidden}
+  .room-edit-field .field:not(:placeholder-shown) + .room-placeholder{visibility:hidden}
   @container (min-width:18rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(11rem,1.55fr)}}
   .kgteam-who{font-weight:500;font-size:.8125rem;color:var(--muted)}
   .kgsub{border-left:3px solid var(--line2);padding-left:10px;margin:2px 0 8px}
@@ -1104,7 +1104,14 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .plink{border:0;background:none;padding:0;margin:0;color:var(--blue-ink);font:inherit;font-weight:inherit;cursor:pointer;text-align:left}
 .person-link{display:inline-flex;align-items:center;gap:.32em;min-height:44px;max-width:100%;overflow-wrap:anywhere;text-decoration:none;border-radius:4px}
 :is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application)::after,
-a.ad-card-application-link::before{content:"";display:inline-block;inline-size:.8em;block-size:.8em;min-inline-size:.55rem;flex:none;background:currentColor;clip-path:polygon(0 43%,71% 43%,46% 17%,56% 7%,100% 50%,56% 93%,46% 83%,71% 57%,0 57%);pointer-events:none}
+a.ad-card-application-link::before,.person-link-arrow{content:"";display:inline-block;inline-size:.8em;block-size:.8em;min-inline-size:.55rem;flex:none;background:currentColor;clip-path:polygon(0 43%,71% 43%,46% 17%,56% 7%,100% 50%,56% 93%,46% 83%,71% 57%,0 57%);pointer-events:none}
+/* Keep the arrow with the final word at narrow widths and enlarged text.
+   A very long final word may break, but the arrow cannot leave its last character. */
+.person-link-flow{justify-content:flex-start}
+a.person-link-flow::after{display:none}
+.person-link-label{min-width:0}
+.person-link-tail{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.person-link-end{display:inline-flex;align-items:center;gap:.32em;white-space:nowrap}
 /* Editable link labels can include long URLs and nonbreaking spaces.
    A single outlined action makes the whole label clickable, with no loose icon. */
 :is(.rte a,.msg-body a,.msg-t a){
@@ -1115,7 +1122,7 @@ a.ad-card-application-link::before{content:"";display:inline-block;inline-size:.
 :is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application,.rte a,.msg-body a,.msg-t a):hover{background-color:var(--blue-soft);text-decoration:none}
 @media(forced-colors:active){
   :is(a.person-link,a.role-profile-link,a.ad-person-profile-link,a.ad-related-application)::after,
-  a.ad-card-application-link::before{forced-color-adjust:none;color:LinkText}
+  a.ad-card-application-link::before,.person-link-arrow{forced-color-adjust:none;color:LinkText}
 }
 .person-selector-link{display:block;margin-block:2px 0;min-width:0}
 [data-person-heading]:focus{outline:none}

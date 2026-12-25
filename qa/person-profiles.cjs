@@ -128,7 +128,21 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go(roomsTarget);
         const roomLink=p.locator('.roomrow').getByRole('link',{name:'Nell Wrenford',exact:true});
         const roomField=p.getByRole('textbox',{name:'Room for Nell Wrenford',exact:true});
-        await arrowLink(roomLink); await fit(); await shot('office-rooms-links');
+        await roomLink.hover(); await fit(); await shot('office-rooms-links');
+        assert.equal(await roomLink.evaluate(a=>getComputedStyle(a).textDecorationLine),'none');
+        assert.ok(await p.locator('.rooms-editor .person-link-flow').evaluateAll(anchors => {
+          const aligned=a=>{
+            const arrow=a.querySelector('.person-link-arrow'), last=a.querySelector('.person-link-end').firstChild;
+            const range=new Range();range.selectNode(last);
+            const {top,bottom,right}=range.getBoundingClientRect(), cue=arrow.getBoundingClientRect(), hit=a.getBoundingClientRect();
+            return /^polygon\(/.test(getComputedStyle(arrow).clipPath) && getComputedStyle(a,'::after').display==='none' &&
+              cue.width>=8 && cue.height>0 && cue.top<bottom && cue.bottom>top && cue.left>=right-.5 && cue.right<=hit.right+.5;
+          };
+          if(!anchors.length||!anchors.every(aligned))return false;
+          const first=anchors[0], text=first.querySelector('.person-link-tail').firstChild, before=text.textContent;
+          try {text.textContent='W'.repeat(64);return aligned(first)&&document.documentElement.scrollWidth<=innerWidth;}
+          finally {text.textContent=before;}
+        }),'The arrow must stay beside the final word, including an unusually long name');
         assert.ok((await roomLink.boundingBox()).height>=44);
         // Test the layout by the actual editor width and root text size, not device names.
         const roomLayout=await roomField.evaluate(input=>{
@@ -152,6 +166,8 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         assert.equal(await roomField.inputValue(),beforeRoom);
         await roomField.click(); await focused(roomField);
         const cue=roomField.locator('..').locator('.room-placeholder');
+        if(!beforeRoom)await cue.waitFor({state:'visible'});
+        await shot('office-room-focused');
         await roomField.fill('Draft studio'); assert.equal(await roomField.inputValue(),'Draft studio');
         await cue.waitFor({state:'hidden'});
         await roomField.fill(beforeRoom); await roomField.press('Tab');

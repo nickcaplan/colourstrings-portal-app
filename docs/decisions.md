@@ -5,3 +5,5 @@
 
 - The Staging Teachers directory shows each teacher’s instrument or class; the filter matches each subject separately for teachers who teach more than one. The shared contact card shows Email, teaching areas and scoped messages. It never offers a send action.
 - In the fictional Staging Office view, the same card shows the start date, roles, usual room, DBS recording status and assigned pupils. The contact link’s role parameter does not grant access to this section. Keep it out of Teacher, Parent, Finance and Admissions. This browser-only prototype is not a production permission model. Real staff or pupil records need server-side access checks; never publish them as client fixtures.
+
+- Keep a trailing link arrow beside the final word, even on narrow screens or at enlarged text sizes. The Rooms editor keeps the arrow inside the profile link and leaves the expected-room hint visible until the field contains a value.

@@ -92,9 +92,10 @@ async function probe(root,hosted=false){
           const links=await page.locator('a[href]:visible').evaluateAll(elements=>elements.filter(a=>a.textContent.trim()).map(a=>{
             const style=getComputedStyle(a);
             if(!a.matches('.person-link,.role-profile-link,.ad-person-profile-link,.ad-related-application,.ad-card-application-link')) return [a.textContent.trim(),style.textDecorationLine];
-            const icon=getComputedStyle(a,a.matches('.ad-card-application-link')?'::before':'::after');
-            const r=a.getBoundingClientRect();
-            return [a.textContent.trim(),style.textDecorationLine,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),icon.clipPath];
+            const inlineArrow=a.querySelector('.person-link-arrow');
+            const icon=inlineArrow?getComputedStyle(inlineArrow):getComputedStyle(a,a.matches('.ad-card-application-link')?'::before':'::after');
+            const r=a.getBoundingClientRect(), arrow=inlineArrow?.getBoundingClientRect();
+            return [a.textContent.trim(),style.textDecorationLine,Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),icon.clipPath,...(arrow?[Math.round(arrow.x-r.x),Math.round(arrow.y-r.y)]:[])];
           }));
           assert.ok(links.every(([,decoration])=>!decoration.includes('underline')),`${id} has an underlined link at ${width}px ${theme}`);
           const state=await page.evaluate(()=>[...document.querySelectorAll('h1,h2,.portal-shared-head button,.portal-shortcuts a,main nav a,.teacher-contact-link,.explore-guide-link,main [role=tab],main section button')].filter(e=>e.checkVisibility()).slice(0,80).map(e=>{
