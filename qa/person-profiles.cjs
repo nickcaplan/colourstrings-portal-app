@@ -38,6 +38,14 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const back = () => p.getByRole('button',{name:'Back',exact:true}).click();
         const focused = async locator => p.waitForFunction(el=>el===document.activeElement,await locator.elementHandle());
         const fit = async () => assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'No sideways scrolling');
+        const arrowLink = async (locator,pseudo='::after') => {
+          await locator.waitFor();
+          await locator.hover();
+          const [rest,icon,width]=await locator.evaluate((el,pseudo)=>[getComputedStyle(el).textDecorationLine,getComputedStyle(el,pseudo).clipPath,parseFloat(getComputedStyle(el,pseudo).width)],pseudo);
+          assert.equal(rest,'none');
+          assert.match(icon,/^polygon\(/);
+          assert.ok(width>=8,`Arrow cue is missing or too small: ${width}`);
+        };
         const shot = async name => { if (shots) { fs.mkdirSync(shots,{recursive:true}); await p.screenshot({path:path.join(shots,`${name}-${width}-${theme}-${scale}.png`)}); } };
         const openSearch = async () => {
           await p.getByRole('button',{name:'Search',exact:true}).click();
@@ -76,6 +84,37 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const nellHome = unfinished.getByRole('link',{name:'Nell Wrenford',exact:true});
         const idrisHome = unfinished.getByRole('link',{name:'Idris Bellmere',exact:true});
         await nellHome.scrollIntoViewIfNeeded(); await fit(); await shot('office-home-teacher-links');
+        if(width===390 && scale===100){
+          // The rich-link target must contain its entire label, even for
+          // pasted URLs ending in a nonbreaking space in a narrow message.
+          const wrapped=await p.evaluate(()=>{
+            const container=document.createElement('div');
+            container.style.cssText='position:absolute;left:0;top:0;overflow:hidden;z-index:10;';
+            document.body.append(container);
+            try {
+              for (const className of ['msg-body','msg-t','rte']) for (const href of ['https://example.test/','mailto:policy@example.test']) {
+                container.className=className;
+                container.style.font='16px/22px Arial';
+                const link=document.createElement('a');
+                link.href=href;container.replaceChildren(link);
+                for (const label of ['Read the school policy','https://example.test/reallylongschoolinformationlink']) for (const suffix of ['', ' ', '\u00a0']) {
+                  link.textContent=label+suffix;
+                  for(let width=150;width<=190;width++){
+                    container.style.width=`${width}px`;
+                    const target=link.getBoundingClientRect(), style=getComputedStyle(link);
+                    const range=new Range();range.selectNodeContents(link);
+                    const text=range.getBoundingClientRect();
+                    if (target.height<44 || target.right>container.getBoundingClientRect().right+.5 || text.right>target.right+.5 || text.bottom>target.bottom+.5 || style.textDecorationLine!=='none' || style.borderRightStyle!=='solid' || getComputedStyle(link,'::after').content!=='none') {
+                      return {className,width,href,label,suffix};
+                    }
+                  }
+                }
+              }
+              return null;
+            } finally { container.remove(); }
+          });
+          assert.equal(wrapped,null,`Outlined link must contain its text and fit: ${JSON.stringify(wrapped)}`);
+        }
         for (const [trigger,teacher] of [[nellHome,'Nell Wrenford'],[idrisHome,'Idris Bellmere']]) {
           await trigger.scrollIntoViewIfNeeded();
           const restoreY = await p.evaluate(()=>scrollY);
@@ -85,10 +124,59 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           assert.equal(await p.evaluate(()=>scrollY),restoreY);
           await unfinished.getByRole('button',{name:'Open registers'}).waitFor();
         }
+        const roomsTarget = await p.locator('#portal-menu nav').getByRole('link',{name:'Rooms',exact:true,includeHidden:true}).getAttribute('href');
+        await go(roomsTarget);
+        const roomLink=p.locator('.roomrow').getByRole('link',{name:'Nell Wrenford',exact:true});
+        const roomField=p.getByRole('textbox',{name:'Room for Nell Wrenford',exact:true});
+        await roomLink.hover(); await fit(); await shot('office-rooms-links');
+        assert.equal(await roomLink.evaluate(a=>getComputedStyle(a).textDecorationLine),'none');
+        assert.ok(await p.locator('.rooms-editor .person-link-flow').evaluateAll(anchors => {
+          const aligned=a=>{
+            const arrow=a.querySelector('.person-link-arrow'), last=a.querySelector('.person-link-end').firstChild;
+            const range=new Range();range.selectNode(last);
+            const {top,bottom,right}=range.getBoundingClientRect(), cue=arrow.getBoundingClientRect(), hit=a.getBoundingClientRect();
+            return /^polygon\(/.test(getComputedStyle(arrow).clipPath) && getComputedStyle(a,'::after').display==='none' &&
+              cue.width>=8 && cue.height>0 && cue.top<bottom && cue.bottom>top && cue.left>=right-.5 && cue.right<=hit.right+.5;
+          };
+          if(!anchors.length||!anchors.every(aligned))return false;
+          const first=anchors[0], text=first.querySelector('.person-link-tail').firstChild, before=text.textContent;
+          try {text.textContent='W'.repeat(64);return aligned(first)&&document.documentElement.scrollWidth<=innerWidth;}
+          finally {text.textContent=before;}
+        }),'The arrow must stay beside the final word, including an unusually long name');
+        assert.ok((await roomLink.boundingBox()).height>=44);
+        // Test the layout by the actual editor width and root text size, not device names.
+        const roomLayout=await roomField.evaluate(input=>{
+          const row=input.closest('.roomrow'), editor=input.closest('.rooms-editor');
+          const field=input.getBoundingClientRect(), link=row.querySelector('a').getBoundingClientRect();
+          const cue=row.querySelector('.room-placeholder'), cueBox=cue.getBoundingClientRect();
+          const roomWidth=editor.clientWidth-parseFloat(getComputedStyle(editor).paddingLeft)-parseFloat(getComputedStyle(editor).paddingRight);
+          const threshold=18*parseFloat(getComputedStyle(document.documentElement).fontSize);
+          return {sideBySide:field.top<link.bottom&&link.top<field.bottom,wide:roomWidth>=threshold,fieldHeight:field.height,
+            pitch:row.nextElementSibling?.getBoundingClientRect().top-row.getBoundingClientRect().top,
+            roomHint:cue.textContent,placeholder:input.placeholder,cueFits:cueBox.left>=field.left&&cueBox.right<=field.right&&cueBox.top>=field.top&&cueBox.bottom<=field.bottom};
+        });
+        assert.ok(roomLayout.fieldHeight>=44);
+        assert.equal(roomLayout.sideBySide,roomLayout.wide,'Rooms only use two columns when both controls fit');
+        assert.ok(roomLayout.pitch<=(roomLayout.wide?58:scale===100?96:140),'Room rows must remain compact');
+        assert.equal(roomLayout.roomHint,roomLayout.placeholder);
+        assert.ok(roomLayout.cueFits,'The expected room must fit without clipping');
+        const beforeRoom=await roomField.inputValue();
+        await roomLink.press('Enter'); await focused(heading('Nell Wrenford'));
+        await back(); await focused(roomLink);
+        assert.equal(await roomField.inputValue(),beforeRoom);
+        await roomField.click(); await focused(roomField);
+        const cue=roomField.locator('..').locator('.room-placeholder');
+        if(!beforeRoom)await cue.waitFor({state:'visible'});
+        await shot('office-room-focused');
+        await roomField.fill('Draft studio'); assert.equal(await roomField.inputValue(),'Draft studio');
+        await cue.waitFor({state:'hidden'});
+        await roomField.fill(beforeRoom); await roomField.press('Tab');
+        if(!beforeRoom)await cue.waitFor({state:'visible'});
+        await p.getByRole('button',{name:'Save rooms',exact:true}).waitFor();
         await go('/explore/staff/registers');
         await p.locator('#fTeacher').selectOption('t-oak');
         const result = p.locator('.dash').getByRole('link',{name:'Idris Bellmere',exact:true});
-        await result.waitFor();
+        await arrowLink(result);
         await p.locator('#eTeacher').selectOption('t-maple');
         const selected = p.getByRole('link',{name:'Profile: Nell Wrenford',exact:true});
         await selected.waitFor(); await fit(); await shot('registers-with-links');
@@ -208,7 +296,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await row.waitFor();
         if(await disclosure.isVisible() && await row.locator('details').getAttribute('open')===null) await disclosure.click();
         const family=row.getByRole('link',{name:'Glenmere family',exact:true}).first();
-        await family.click();
+        await arrowLink(family); await family.click();
         const financeDialog=p.locator('#role-profile-panel[open]');
         await focused(financeDialog.getByRole('heading',{name:'Glenmere family account'}));
         const lyra=financeDialog.getByRole('link',{name:'Lyra',exact:true});
@@ -248,6 +336,9 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         assert.equal(await checkbox.isChecked(),true);
         await focused(checkbox);
         await p.keyboard.press('Space');
+        // Space toggles the native checkbox on key-up. Wait for its state
+        // and for the reminder handler to update the dependent action.
+        await p.waitForFunction(el=>!el.checked && el===document.activeElement && document.querySelector('[data-reminder=simulate]').disabled,await checkbox.elementHandle());
         assert.equal(await checkbox.isChecked(),false);
         if(width < 600) await toggle.tap(edge); else await toggle.click(edge);
         assert.equal(await checkbox.isChecked(),true);
@@ -260,6 +351,9 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await go('/explore/admissions/');
         const card=p.locator('[data-card=ADM-101]');
         const applicant=card.getByRole('link',{name:'Merrin Marshlark',exact:true});
+        await arrowLink(applicant);
+        await arrowLink(card.locator('[data-open]'),'::before');
+        await shot('admissions-board-links');
         await applicant.click();
         const admissionDialog=p.locator('#ad-person-profile[open]');
         await focused(admissionDialog.getByRole('heading',{name:'Merrin Marshlark',exact:true}));
@@ -274,5 +368,21 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         console.log(`PASS person profiles ${width}px ${theme} ${scale}%: exact names, history, focus, role boundaries and responsive columns`);
       } finally { await ctx.close(); }
     }
+    const fallback=await browser.newContext({javaScriptEnabled:false,viewport:{width:320,height:568},colorScheme:'dark'});
+    try {
+      if(!hosted) await fallback.route('**/*',async route=>{
+        if(route.request().url()===origin+'/portal-link-fallback-check')return route.fulfill({status:404,path:path.join(root,'404.html'),contentType:'text/html'});
+        return route.abort();
+      });
+      const page=await fallback.newPage();
+      assert.equal((await page.goto(origin+'/portal-link-fallback-check')).status(),404);
+      const home=page.getByRole('link',{name:'Go to Home',exact:true});
+      await home.waitFor();await page.keyboard.press('Tab');
+      const style=await home.evaluate(el=>[getComputedStyle(el).textDecorationLine,el===document.activeElement,getComputedStyle(el).outlineStyle]);
+      assert.deepEqual(style,['none',true,'solid']);
+      assert.equal(await home.getAttribute('href'),'/');
+      assert.ok((await home.boundingBox()).height>=44);
+      console.log('PASS no-script 404 Home CTA is visible and keyboard focusable');
+    } finally { await fallback.close(); }
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});

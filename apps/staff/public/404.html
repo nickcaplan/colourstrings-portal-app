@@ -10,8 +10,10 @@ body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-
 .c{text-align:center;padding:24px}
 h1{font-size:20px;margin:0 0 8px}
 p{margin:0 0 16px;color:#64748b}
-a{color:#1D4FD7;font-weight:600}
-@media(prefers-color-scheme:dark){a{color:#7aa2ff}p{color:#94a3b8}}
+a{display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:0 16px;border:1px solid currentColor;border-radius:10px;color:#1D4FD7;font-weight:600;text-decoration:none}
+a:hover{background:#1d4fd716}
+a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media(prefers-color-scheme:dark){a{color:#7aa2ff}a:hover{background:#7aa2ff24}p{color:#94a3b8}}
 </style>
 <script>
 (function(){var p=location.pathname;var b=p.indexOf("/parents")===0?"/parents/":p.indexOf("/staff")===0?"/staff/":"/";try{location.replace(b)}catch(e){}})();

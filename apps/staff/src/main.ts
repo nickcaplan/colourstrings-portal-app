@@ -707,7 +707,7 @@ function signInView(): string {
       <button class="bigbtn" style="width:100%;margin:2px 0 0" type="submit">Sign in${office ? " to the office" : ""}</button>
     </form>
     ${signInError ? `<div class="alertrow" style="margin:12px 0 0">${esc(signInError)}</div>` : ""}
-    <div class="stay"><span class="reset" data-act="forgot">Forgot password?</span></div>
+    <div class="stay"><button type="button" class="reset" data-act="forgot">Forgot password?</button></div>
   </div></div></div></div>`;
 }
 
@@ -809,22 +809,25 @@ function filterBar(o: Overview): string {
   return `<div class="filters"><div class="seg">${(["all", "incomplete", "complete"] as const).map((k) => `<button class="${fStatus === k ? "on" : ""}" data-act="fstatus" data-v="${k}">${k === "all" ? "All" : k === "incomplete" ? "Incomplete" : "Complete"}</button>`).join("")}</div>
     <div class="frow"><div><label>Teacher <select id="fTeacher">${opt("", "All teachers", fTeacher)}${o.teachers.map((t) => opt(t.id, t.name, fTeacher)).join("")}</select></label>${teacherSelectorProfile(o.teachers.find(t => t.id === fTeacher),"Profile")}</div>
     <label>Department <select id="fDept">${opt("", "All departments", fDept)}${o.departments.map((d) => opt(d.name, `${d.name} (head: ${d.head})${d.lessons ? "" : ""}`, fDept)).join("")}</select></label></div>
-    <div class="fnote">Showing ${o.rows.length} of ${o.totalTeachers} teachers${active ? ` &middot; <span class="reset" data-act="fclear">clear filters</span>` : ""}${fDept ? ` &middot; counts are for ${esc(fDept)} lessons only` : ""}</div></div>`;
+    <div class="fnote">Showing ${o.rows.length} of ${o.totalTeachers} teachers${active ? ` &middot; <button type="button" class="reset" data-act="fclear">clear filters</button>` : ""}${fDept ? ` &middot; counts are for ${esc(fDept)} lessons only` : ""}</div></div>`;
 }
 
 function roomsCard(): string {
   const w = roomWeek; if (!w) return "";
   return `<div class="card" style="margin-top:16px"><div class="sect-title">Rooms for the week</div>
-    <div class="filters" style="border:0"><div class="frow"><label>Lesson date <select id="rDate">${w.dates.map((d) => `<option value="${d.iso}"${d.iso === w.date ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select></label></div>
+    <div class="filters rooms-editor" style="border:0"><div class="frow"><label>Lesson date <select id="rDate">${w.dates.map((d) => `<option value="${d.iso}"${d.iso === w.date ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select></label></div>
     ${w.rows.filter((r) => !r.kgChildOf).map((r) => {
       const kids = w.rows.filter((x) => x.kgChildOf === r.teacherId);
       const who = kids.length ? r.name.match(/^(.*) (\([^()]*\))$/) : null;
       const whoName = who?.[1] ?? r.name;
       const primary = visibleTeacherNames.find(t => t.id === r.teacherId && t.name === whoName);
-      const label = `<span>${link('teacher',primary?.id,whoName)}${who ? `<br><span class="kgteam-who">${esc(who[2])}</span>` : ''}</span>`;
-      const input = (x: RoomWeek["rows"][number]) => `<div class="roomrow">${x === r ? label : `<span>${esc(x.name)}</span>`}<input class="field" aria-label="Room for ${esc(x.name)}" data-room="${esc(x.teacherId)}" value="${esc(roomDraftDate === w.date && x.teacherId in roomDraft ? roomDraft[x.teacherId] : x.room)}" placeholder="${x === r ? (x.usual ? `${esc(x.usual)} (expected)` : "Room TBC") : (x.usual ? `Same as the other groups: ${esc(x.usual)}` : "Same as the other groups")}" maxlength="60" autocomplete="off"></div>`;
+      const label = `<span class="room-name">${primary ? personLink(BASE,{kind:'teacher',id:primary.id},whoName,{wrappedArrow:true}) : esc(whoName)}${who ? `<br><span class="kgteam-who">${esc(who[2])}</span>` : ''}</span>`;
+      const input = (x: RoomWeek["rows"][number]) => {
+        const expected = x === r ? (x.usual ? `${x.usual} (expected)` : "Room TBC") : (x.usual ? `Same as the other groups: ${x.usual}` : "Same as the other groups");
+        return `<div class="roomrow">${x === r ? label : `<span class="room-name">${esc(x.name)}</span>`}<div class="room-edit-field"><input class="field" aria-label="Room for ${esc(x.name)}" data-room="${esc(x.teacherId)}" value="${esc(roomDraftDate === w.date && x.teacherId in roomDraft ? roomDraft[x.teacherId] : x.room)}" placeholder="${esc(expected)}" maxlength="60" autocomplete="off"><span class="room-placeholder" aria-hidden="true">${esc(expected)}</span></div></div>`;
+      };
       const open = kgOpen === r.teacherId;
-      return input(r) + (kids.length ? `<button type="button" class="notebtn sec kgtoggle" data-act="kgtoggle" data-k="${esc(r.teacherId)}" aria-expanded="${open}" style="margin:-4px 0 8px">${open ? "Hide group rooms" : "One group in a different room?"} <span class="rp-chev" aria-hidden="true">${open ? "&#9650;" : "&#9660;"}</span></button><div class="kgsub" data-kg="${esc(r.teacherId)}" style="display:${open ? "" : "none"}">${kids.map((x) => input(x)).join("")}</div>` : "");
+      return input(r) + (kids.length ? `<button type="button" class="notebtn sec kgtoggle" data-act="kgtoggle" data-k="${esc(r.teacherId)}" aria-expanded="${open}">${open ? "Hide group rooms" : "One group in a different room?"} <span class="rp-chev" aria-hidden="true">${open ? "&#9650;" : "&#9660;"}</span></button><div class="kgsub" data-kg="${esc(r.teacherId)}" style="display:${open ? "" : "none"}">${kids.map((x) => input(x)).join("")}</div>` : "");
     }).join("")}
     ${roomMsg ? `<div class="alertrow ok" role="status" style="margin:8px 0 0">${esc(roomMsg)}</div>` : ""}
     <button class="bigbtn" style="width:100%;margin:10px 0 0" data-act="saverooms">Save rooms</button>

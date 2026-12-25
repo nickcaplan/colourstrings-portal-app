@@ -14,7 +14,7 @@
 .teacher-contact-list{padding:0;margin:0;list-style:none}
 .teacher-contact-list li{border-top:1px solid var(--line)}
 .teacher-contact-link{min-height:44px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;font:inherit;color:var(--blue-ink);text-decoration:none;overflow-wrap:anywhere}
-.teacher-contact-link:hover strong,.teacher-contact-link:focus-visible strong{text-decoration:underline}
+.teacher-contact-link:hover,.teacher-contact-link:focus-visible{background:var(--blue-soft);border-radius:10px}
 .teacher-contact-link:focus-visible,.teacher-contact-top a:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px;border-radius:10px}
 .teacher-contact-link small{display:block;color:var(--muted);margin-top:4px}
 .teacher-contact-back{min-height:44px;gap:6px}

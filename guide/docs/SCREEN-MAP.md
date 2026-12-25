@@ -39,7 +39,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Activity log (`/staff/activity`) | office-activity.html | 11 Dec 2026 |
 | People and roles, including opening a pupil page (`/staff/pupils/<id>`) or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
-| Rooms (`/staff/rooms`) | office-rooms.html | 11 Dec 2026 |
+| Rooms (`/staff/rooms`): teacher names open profiles; room fields stay separate | office-rooms.html | 25 Dec 2026, Staging candidate |
 | Report progress in Office Notes (`/staff/reports` legacy route) | office-reports.html | 11 Dec 2026 |
 | Finance: family balances, payment exceptions, payment reminders, deposits, extras invoices, staff invoices and bursary report (`/explore/finance/`) | office-finance.html | 18 Dec 2026; Family balances search, status and Totals rechecked 19 Dec 2026; overlay dismissal rechecked 23 Dec 2026; Finance profile and return checked 25 Dec 2026 |
 
@@ -64,6 +64,10 @@ Real email sending; real accounts and data; real billing and payments; teacher-t
 | Portal screen / route | Guide page | Status |
 | --- | --- | --- |
 | Desktop layout refresh, picker without Done, Reports landing expanded, name-as-heading Home | teacher-register.html, teacher-reports.html, teacher-messages.html (when live) | preview only; re-walk these screens when the preview deploys and update the pages then |
+
+## Link styling recheck, 25 December 2026
+
+Profile links use arrows in the Portal. Recaptured the affected phone and desktop examples in both themes for Office home, activity, registers, rooms, people and the teacher records; Teacher register, status and message examples; Parent home, absence, timetable, attendance and family profile; and the Finance balances, sections and staff invoices examples. The Guide also uses arrows in article text and button-style links to open full-size screenshots or return to Explore.
 
 ## Copy review
 
