@@ -1,4 +1,5 @@
 import { DemoMessageDrafts, draftStatusHtml, emptyDraft, esc, focusQuiet, showDraftStatus, type MockStore, type Notice } from '@cms/core';
+import { closeFinanceProfile, financePersonLink, financeProfilePanel, openFinanceProfile, type FinancePersonKind } from './financeProfiles';
 
 const owner = 'finance:guest-fixture';
 export class FinanceMessages {
@@ -19,9 +20,9 @@ export class FinanceMessages {
       const saved = current && this.drafts.read(owner, `reply:${current.id}`).body;
       target.innerHTML = `<section aria-labelledby="finance-messages-title"><h2 id="finance-messages-title" tabindex="-1">Messages</h2>
         ${this.receipt ? `<p class="invoice-local-note" role="status">${esc(this.receipt)}</p>` : ''}
-        ${current ? `<div class="msg-card"><button class="notebtn sec" type="button" data-fin-msg="back">Back to messages</button><h3 id="finance-thread-title" tabindex="-1">${esc(current.subject)}</h3><p class="msg-to">${esc(current.family)}${current.invoice ? ` · Invoice ${esc(current.invoice)}` : ''}</p>
-          ${current.messages.map(m => `<div class="msg-b ${m.from}"><div class="msg-w">${m.from === 'teacher' ? 'Finance' : esc(current.family)} · ${esc(m.at)}</div><div class="msg-t finance-msg-text">${esc(m.text)}</div></div>`).join('')}
-          ${this.composing ? `<label class="addlbl" for="finance-reply">Reply to ${esc(current.family)}</label><textarea class="field" id="finance-reply" rows="4" maxlength="2000">${esc(saved ?? '')}</textarea>${draftStatusHtml('finance-draft-status', saved ? true : null)}<p id="finance-reply-error" role="alert" hidden></p><p class="note-meta">Saving does not send the reply.</p><div class="pbtns"><button class="bigbtn" type="button" data-fin-msg="save">Save reply</button><button class="notebtn sec" type="button" data-fin-msg="cancel">Close</button></div>` : `<button class="notebtn sec" type="button" data-fin-msg="reply">${saved ? 'Resume reply' : 'Reply'}</button>`}</div>` : topics.length ? `<ul class="pr-list finance-thread-list">${topics.map(t => `<li><button class="notebtn sec" type="button" data-fin-msg="open" data-id="${esc(t.id)}"><strong>${esc(t.subject)}</strong><span>${esc(t.family)}${t.invoice ? ` · Invoice ${esc(t.invoice)}` : ''}${t.unread ? ' · New' : ''}</span></button></li>`).join('')}</ul>` : '<p>No messages yet.</p>'}</section>`;
+        ${current ? `<div class="msg-card"><button class="notebtn sec" type="button" data-fin-msg="back">Back to messages</button><h3 id="finance-thread-title" tabindex="-1">${esc(current.subject)}</h3><p class="msg-to">${financePersonLink('family', current.family)}${current.invoice ? ` · Invoice ${esc(current.invoice)}` : ''}</p>
+          ${current.messages.map(m => `<div class="msg-b ${m.from}"><div class="msg-w">${m.from === 'teacher' ? 'Finance' : financePersonLink('family', current.family)} · ${esc(m.at)}</div><div class="msg-t finance-msg-text">${esc(m.text)}</div></div>`).join('')}
+          ${this.composing ? `<label class="addlbl" for="finance-reply">Reply to ${financePersonLink('family', current.family)}</label><textarea class="field" id="finance-reply" rows="4" maxlength="2000">${esc(saved ?? '')}</textarea>${draftStatusHtml('finance-draft-status', saved ? true : null)}<p id="finance-reply-error" role="alert" hidden></p><p class="note-meta">Saving does not send the reply.</p><div class="pbtns"><button class="bigbtn" type="button" data-fin-msg="save">Save reply</button><button class="notebtn sec" type="button" data-fin-msg="cancel">Close</button></div>` : `<button class="notebtn sec" type="button" data-fin-msg="reply">${saved ? 'Resume reply' : 'Reply'}</button>`}</div>` : topics.length ? `<ul class="pr-list finance-thread-list">${topics.map(t => `<li class="finance-thread-row"><button class="notebtn sec" type="button" data-fin-msg="open" data-id="${esc(t.id)}"><strong>${esc(t.subject)}</strong><span>${t.invoice ? `Invoice ${esc(t.invoice)}` : ''}${t.unread ? ' · New' : ''}</span></button>${financePersonLink('family', t.family)}</li>`).join('')}</ul>` : '<p>No messages yet.</p>'}</section>${financeProfilePanel}`;
     };
     target.oninput = e => {
       if (!(e.target instanceof HTMLTextAreaElement) || e.target.id !== 'finance-reply') return;
@@ -30,6 +31,15 @@ export class FinanceMessages {
       showDraftStatus('finance-draft-status', body.trim() ? saved : null);
     };
     target.onclick = e => {
+      if (!(e.target instanceof Element)) return;
+      const back = e.target.closest<HTMLElement>('[data-role-profile-back]');
+      if (back) { e.preventDefault(); closeFinanceProfile(target); return; }
+      const profileLink = e.target.closest<HTMLAnchorElement>('a[data-finance-person]');
+      if (profileLink) {
+        const kind = profileLink.dataset.financePerson as FinancePersonKind, name = profileLink.dataset.personName;
+        if (name && ['family','student','parent','teacher'].includes(kind)) { e.preventDefault(); e.stopPropagation(); openFinanceProfile(target, profileLink, kind, name); }
+        return;
+      }
       const action = (e.target as Element).closest<HTMLButtonElement>('[data-fin-msg]');
       if (!action) return;
       const kind = action.dataset.finMsg;

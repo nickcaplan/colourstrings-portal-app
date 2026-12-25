@@ -1,4 +1,5 @@
 import { financeListRow } from './financeListDisclosure';
+import { financePersonLink, financePupilNames, installFinanceSuggestionProfiles } from './financeProfiles';
 import { esc, installSuggest } from '@cms/core';
 import { amount, bankExceptions, invoices, owed, paid, type Invoice } from './financeFixtures';
 
@@ -11,7 +12,7 @@ const summary = (entries: [string, string][]) => `<dl>${entries.map(([key, val])
 const choices = [['all', 'All families'], ['unpaid', 'Outstanding'], ['due', 'Due now'], ['paid', 'Paid'], ['credit', 'Credit balance']];
 const exceptionChoices = [['all', 'All exceptions'], ['Unmatched', 'Unmatched'], ['Possible duplicate', 'Possible duplicate'], ['Returned', 'Returned']];
 const options = (choices: string[][], selected: string) => choices.map(([key, label]) => `<option value="${esc(key)}"${key === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
-const balanceContent = (invoice: Invoice, action = false): string => `<h3>${esc(invoice.family)}</h3><p>${esc(invoice.pupils)} · ${esc(invoice.id)}</p>${summary([['Total', amount(invoice.total)], ['Tuition', amount(invoice.tuition)], ['Paid to date', amount(paid(invoice))], [owed(invoice) < 0 ? 'Credit balance' : 'Outstanding in total', amount(Math.abs(owed(invoice)))], ['Due now', amount(invoice.dueNow)], ['Unpaid\u00a0%', `${pct(invoice)}%`]])}${action && invoice.dueNow > 0 && invoice.dueNow <= owed(invoice) ? `<button class="notebtn sec" type="button" data-ar-open="${invoice.id}">Open reminder</button>` : ''}`;
+const balanceContent = (invoice: Invoice, action = false): string => `<h3>${financePersonLink('family', invoice.family)}</h3><p>${financePupilNames(invoice.pupils)} · ${esc(invoice.id)}</p>${summary([['Total', amount(invoice.total)], ['Tuition', amount(invoice.tuition)], ['Paid to date', amount(paid(invoice))], [owed(invoice) < 0 ? 'Credit balance' : 'Outstanding in total', amount(Math.abs(owed(invoice)))], ['Due now', amount(invoice.dueNow)], ['Unpaid\u00a0%', `${pct(invoice)}%`]])}${action && invoice.dueNow > 0 && invoice.dueNow <= owed(invoice) ? `<button class="notebtn sec" type="button" data-ar-open="${invoice.id}">Open reminder</button>` : ''}`;
 const row = (invoice: Invoice) => `<li class="card pr-card">${balanceContent(invoice)}</li>`;
 
 function balanceRow(invoice: Invoice): string {
@@ -23,7 +24,7 @@ function balanceRow(invoice: Invoice): string {
     if (outstanding !== invoice.dueNow) money.push(['Outstanding in total', amount(outstanding)]);
   } else if (outstanding > 0) money.push(['Outstanding in total', amount(outstanding)]);
   const note = invoice.dueNow > 0 || outstanding < 0 ? '' : outstanding === 0 ? 'Paid' : 'Nothing due now';
-  return financeListRow(invoice.family, invoice.id, money, balanceContent(invoice, true), note);
+  return financeListRow(invoice.family, invoice.id, money, balanceContent(invoice, true), note, { title: 'family' });
 }
 
 export class Receivables {
@@ -80,9 +81,11 @@ export class Receivables {
     };
     const queryInput = target.querySelector<HTMLInputElement>('#pr-ar-query')!;
     queryInput.addEventListener('input', e => { if (allowed()) { this.query = (e.currentTarget as HTMLInputElement).value; this.preview = false; paint(); } });
-    installSuggest(queryInput, target.querySelector<HTMLElement>('#pr-ar-query-box')!,
+    const suggestions = target.querySelector<HTMLElement>('#pr-ar-query-box')!;
+    installSuggest(queryInput, suggestions,
       () => invoices.map(x => ({ id: x.id, label: x.family, hint: `${x.pupils} · ${x.id}` })),
       item => { if (allowed()) { this.query = item.id; queryInput.value = item.id; this.preview = false; paint(); } }, {boundedOverlay: true});
+    installFinanceSuggestionProfiles(suggestions);
     target.querySelector<HTMLSelectElement>('#pr-ar-filter')!.addEventListener('change', e => { if (allowed()) { this.filter = (e.currentTarget as HTMLSelectElement).value; this.preview = false; paint(); } });
     results.addEventListener('click', e => {
       if (!allowed() || !(e.target instanceof HTMLElement)) return;

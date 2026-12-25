@@ -1,8 +1,9 @@
 import { financeListRow } from './financeListDisclosure';
 import { esc } from '@cms/core';
+import { financePersonLink } from './financeProfiles';
 import { amount, depositOutstanding, depositTransactions, deposits } from './financeFixtures';
 
-const summary = (entries: [string, string][]) => `<dl>${entries.map(([key, val]) => `<div><dt>${esc(key)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>`;
+const summary = (entries: [string, string, boolean?][]) => `<dl>${entries.map(([key, val, markup]) => `<div><dt>${esc(key)}</dt><dd>${markup ? val : esc(val)}</dd></div>`).join('')}</dl>`;
 
 /** Read-only deposit overview and transactions. No refund or adjustment actions. */
 export class Deposits {
@@ -24,11 +25,11 @@ export class Deposits {
       const money: [string, string][] = [];
       if (outstanding || !d.held) money.push(['Outstanding', amount(outstanding)]);
       if (d.held) money.push(['Held', amount(d.held)]);
-      return financeListRow(d.pupil, d.family, money, `<h3>${esc(d.pupil)}</h3><p>${esc(d.family)}</p>${summary([['Deposit total', amount(d.total)], ['Invoiced', amount(d.invoiced)], ['Bursary', amount(d.bursary)], ['Held', amount(d.held)], ['Outstanding', amount(depositOutstanding(d))]])}`);
+      return financeListRow(d.pupil, d.family, money, `<h3>${financePersonLink('student', d.pupil)}</h3><p>${financePersonLink('family', d.family)}</p>${summary([['Deposit total', amount(d.total)], ['Invoiced', amount(d.invoiced)], ['Bursary', amount(d.bursary)], ['Held', amount(d.held)], ['Outstanding', amount(depositOutstanding(d))]])}`, '', { title: 'student', reference: 'family' });
     }).join('')}</ul>`;
     const paintTx = () => {
       const list = depositTransactions.filter(t => !this.refundsOnly || t.refund);
-      tx.innerHTML = `<p role="status">${list.length} ${list.length === 1 ? 'transaction' : 'transactions'}</p><ul class="pr-list">${list.map(t => `<li class="card pr-card"><h3>${t.id}</h3>${t.refund ? '<span class="chip NA">Refund</span>' : ''}${summary([['Date', t.date], ['Pupil', t.pupil], ['Detail', t.detail], ['Amount', amount(t.amount)]])}</li>`).join('')}</ul>`;
+      tx.innerHTML = `<p role="status">${list.length} ${list.length === 1 ? 'transaction' : 'transactions'}</p><ul class="pr-list">${list.map(t => `<li class="card pr-card"><h3>${t.id}</h3>${t.refund ? '<span class="chip NA">Refund</span>' : ''}${summary([['Date', t.date], ['Pupil', financePersonLink('student', t.pupil), true], ['Detail', t.detail], ['Amount', amount(t.amount)]])}</li>`).join('')}</ul>`;
     };
     for (const button of Array.from(target.querySelectorAll<HTMLButtonElement>('[data-dep-filter]'))) button.onclick = () => {
       if (!allowed()) return;

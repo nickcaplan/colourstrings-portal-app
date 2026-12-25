@@ -1,8 +1,9 @@
 import { stagingDirectEntry } from '@cms/core';
 import { tourReadOnly, esc, focusQuiet, sampleInvoicePdf } from '@cms/core';
+import { financePersonLink } from './financeProfiles';
 import { amount, payPeriods, staffInvoiceSeed, staffNames, useFictionalInvoiceTools } from './financeFixtures';
 
-const summary = (entries: [string, string][]) => `<dl>${entries.map(([key, val]) => `<div><dt>${esc(key)}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>`;
+const summary = (entries: [string, string, boolean?][]) => `<dl>${entries.map(([key, val, markup]) => `<div><dt>${esc(key)}</dt><dd>${markup ? val : esc(val)}</dd></div>`).join('')}</dl>`;
 const stageQueue = useFictionalInvoiceTools;
 const storageKey = 'cms-portal-guest-v1:fictional-staff-invoices';
 type StaffInvoice = { id: string; staff: string; period: string; file: string; state: string; at: string; sample?: boolean; pence?: number };
@@ -50,12 +51,12 @@ export class StaffInvoices {
       const saved = localInvoiceRows();
       this.items = [...saved, ...this.items.filter(x=>!saved.some(row=>row.id===x.id) && (!x.sample || staffInvoiceSeed.some(seed=>seed.id===x.id)))];
     }
-    target.innerHTML = `<section aria-labelledby="pr-si-heading"><h2 id="pr-si-heading">Staff invoices</h2><p>Review queue only. Marking an invoice reviewed does not approve it for payment.</p><div class="card pr-card"><h3>Submit for a teacher</h3><div class="pr-filters"><label>Teacher<select class="field" id="pr-si-staff">${staffNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label><label>Pay period<select class="field" id="pr-si-period" aria-describedby="pr-si-period-full">${payPeriods.map(p => `<option value="${esc(p.label)}">${esc(p.short)}</option>`).join('')}</select><span class="pr-date" id="pr-si-period-full"></span></label>${stageQueue ? '' : '<label>Invoice file (Word or PDF)<input class="field" id="pr-si-file" type="file" accept=".pdf,.doc,.docx"></label>'}</div><div class="pr-actions"><button class="bigbtn" type="button" id="pr-si-submit">${stageQueue?'Add invoice to review queue':'Add to review queue'}</button></div><p class="pr-date" id="pr-si-note" role="status"></p></div>${stageQueue ? `<label class="pr-si-filter">Show pay period<select class="field" id="pr-si-filter"><option value="">All periods</option>${payPeriods.map(p=>`<option value="${esc(p.label)}"${p.label===this.filter?' selected':''}>${esc(p.short)}</option>`).join('')}</select></label>` : ''}<div id="pr-si-queue"></div></section>`;
+    target.innerHTML = `<section aria-labelledby="pr-si-heading"><h2 id="pr-si-heading">Staff invoices</h2><p>Review queue only. Marking an invoice reviewed does not approve it for payment.</p><div class="card pr-card"><h3>Submit for a teacher</h3><div class="pr-filters"><label>Teacher<select class="field" id="pr-si-staff">${staffNames.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select><span class="pr-date" id="pr-si-teacher-profile"></span></label><label>Pay period<select class="field" id="pr-si-period" aria-describedby="pr-si-period-full">${payPeriods.map(p => `<option value="${esc(p.label)}">${esc(p.short)}</option>`).join('')}</select><span class="pr-date" id="pr-si-period-full"></span></label>${stageQueue ? '' : '<label>Invoice file (Word or PDF)<input class="field" id="pr-si-file" type="file" accept=".pdf,.doc,.docx"></label>'}</div><div class="pr-actions"><button class="bigbtn" type="button" id="pr-si-submit">${stageQueue?'Add invoice to review queue':'Add to review queue'}</button></div><p class="pr-date" id="pr-si-note" role="status"></p></div>${stageQueue ? `<label class="pr-si-filter">Show pay period<select class="field" id="pr-si-filter"><option value="">All periods</option>${payPeriods.map(p=>`<option value="${esc(p.label)}"${p.label===this.filter?' selected':''}>${esc(p.short)}</option>`).join('')}</select></label>` : ''}<div id="pr-si-queue"></div></section>`;
     const queue = target.querySelector<HTMLElement>('#pr-si-queue')!;
     const note = target.querySelector<HTMLElement>('#pr-si-note')!;
     const paint = () => {
       const shown = this.items.filter(x=>!this.filter || x.period===this.filter);
-      queue.innerHTML = `<h3 class="pr-sub" tabindex="-1">Review queue</h3><p role="status">${shown.length} in the queue</p><ul class="pr-list">${shown.map(x => `<li class="card pr-card"><h3>${esc(x.id)}</h3><span class="chip NA">${esc(x.state)}</span>${summary([['Teacher',x.staff],['Pay period',x.period],['File',x.file],['Submitted',x.at],...(x.pence!==undefined ? [['Amount',amount(x.pence)] as [string,string]] : [])])}<div class="pr-actions">${x.sample?`<a class="notebtn sec"${stagingDirectEntry() ? ' data-finance-pdf' : ''} download="${esc(x.id)}.pdf" href="${pdf(x)}">${stagingDirectEntry() ? 'Preview invoice PDF' : 'Open invoice PDF'} ${esc(x.id)}</a>`:''}${x.state==='Submitted'||x.state==='Under review'?`<button class="notebtn sec" type="button" data-si-review="${esc(x.id)}">${x.state==='Submitted'?'Start review':'Mark reviewed'}</button><button class="notebtn sec warn" type="button" data-si-return="${esc(x.id)}">${stageQueue?'Mark for changes':'Return to teacher'}</button>`:''}</div></li>`).join('')}</ul>`;
+      queue.innerHTML = `<h3 class="pr-sub" tabindex="-1">Review queue</h3><p role="status">${shown.length} in the queue</p><ul class="pr-list">${shown.map(x => `<li class="card pr-card"><h3>${esc(x.id)}</h3><span class="chip NA">${esc(x.state)}</span>${summary([['Teacher', financePersonLink('teacher', x.staff), true],['Pay period',x.period],['File',x.file],['Submitted',x.at],...(x.pence!==undefined ? [['Amount',amount(x.pence)] as [string,string]] : [])])}<div class="pr-actions">${x.sample?`<a class="notebtn sec"${stagingDirectEntry() ? ' data-finance-pdf' : ''} download="${esc(x.id)}.pdf" href="${pdf(x)}">${stagingDirectEntry() ? 'Preview invoice PDF' : 'Open invoice PDF'} ${esc(x.id)}</a>`:''}${x.state==='Submitted'||x.state==='Under review'?`<button class="notebtn sec" type="button" data-si-review="${esc(x.id)}">${x.state==='Submitted'?'Start review':'Mark reviewed'}</button><button class="notebtn sec warn" type="button" data-si-return="${esc(x.id)}">${stageQueue?'Mark for changes':'Return to teacher'}</button>`:''}</div></li>`).join('')}</ul>`;
       for (const button of Array.from(queue.querySelectorAll<HTMLButtonElement>('[data-si-review], [data-si-return]'))) button.onclick = () => {
         if (tourReadOnly() || !allowed()) return;
         const item = this.items.find(x=>x.id===(button.dataset.siReview??button.dataset.siReturn));
@@ -66,6 +67,11 @@ export class StaffInvoices {
         item.state = state; paint(); focusQuiet(queue.querySelector<HTMLElement>('h3'));
       };
     };
+    const teacherSelect = target.querySelector<HTMLSelectElement>('#pr-si-staff')!;
+    const teacherProfile = target.querySelector<HTMLElement>('#pr-si-teacher-profile')!;
+    const paintTeacherProfile = () => { teacherProfile.innerHTML = financePersonLink('teacher', teacherSelect.value); };
+    teacherSelect.addEventListener('change', paintTeacherProfile);
+    paintTeacherProfile();
     const periodSel = target.querySelector<HTMLSelectElement>('#pr-si-period')!;
     const periodFull = target.querySelector<HTMLElement>('#pr-si-period-full')!;
     const paintPeriod = () => { const period = payPeriods.find(p=>p.label===periodSel.value); periodFull.textContent=period?`${period.label}: ${period.start} to ${period.end}`:''; };

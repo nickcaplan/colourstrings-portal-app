@@ -4,6 +4,7 @@ import { applyTheme, choseGuestRole, focusQuiet, headerHtml, installDropdowns, i
 import { installFinancePdfPreview } from './financePdfPreview';
 import { FinanceMessages } from './financeMessages';
 import { OfficeFinance } from './officeFinance';
+import { openFinanceProfile } from './financeProfiles';
 
 // A fictional view only. Do not turn this marker into permission for school data.
 const root = document.getElementById('app')!;
@@ -76,6 +77,10 @@ root.addEventListener('click', e => {
       ...finance.searchItems((view, invoice) => {
         if (messagesOpen) { messagesOpen = false; render(); }
         openView?.(view, invoice);
+      }, (kind, name) => {
+        const workspace = root.querySelector<HTMLElement>('#finance-workspace');
+        const profileTrigger = root.querySelector<HTMLElement>('#finance-top [data-act=search]');
+        if (workspace && profileTrigger) openFinanceProfile(workspace, profileTrigger, kind, name);
       }),
       {id:'finance-messages',label:'Messages',open:()=>showMessages()},
     ]);
