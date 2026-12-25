@@ -35,7 +35,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
 | Office home (`/staff/`) | office-dashboard.html | 11 Dec 2026 |
-| Registers overview (`/staff/registers`) | office-registers.html | 11 Dec 2026 |
+| Registers overview, filter-preserving Back, and teacher profile (`/staff/registers`, `/staff/teachers/<id>`) | office-registers.html | 25 Dec 2026, Staging candidate |
 | Activity log (`/staff/activity`) | office-activity.html | 11 Dec 2026 |
 | People and roles, including opening a pupil page (`/staff/pupils/<id>`) or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
@@ -47,7 +47,7 @@ When a portal release changes one of these screens, update its guide page and re
 
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
-| Parent home (`/parents/`) | parent-home.html | 11 Dec 2026 |
+| Parent home and family profiles (`/parents/`, `/parents/carers/<id>`, `/parents/pupils/<id>`) | parent-home.html | 25 Dec 2026, Staging candidate |
 | Report an absence dialog | parent-home.html | 11 Dec 2026 |
 | Timetable (`/parents/timetable`) | parent-timetable.html | 11 Dec 2026 |
 | Register / attendance (`/parents/register`) | parent-register.html | 11 Dec 2026 |

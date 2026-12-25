@@ -164,7 +164,7 @@ export interface PupilPage {
 export interface TeacherPage {
   id: string; name: string; department: string;
   classes: { name: string; teachers: { id: string; name: string }[] }[];
-  lessons: { time: string; title: string; group?: string }[];   // this lesson day
+  lessons: { time: string; title: string; group?: string; pupilId?: string }[];   // this lesson day
   marked: number; total: number;
 }
 /** Parents: the teacher card behind a teacher's name. Only what this family shares with them. */

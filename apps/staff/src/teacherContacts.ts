@@ -1,8 +1,9 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
 import logoDark from '../../../packages/core/src/logo-dark.svg';
-import { applyTheme, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, fmtDate, focusQuiet, guestRoleLinks, hasDraftContent, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, type TeacherContactRole } from '@cms/core';
+import { applyTheme, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, focusQuiet, guestRoleLinks, hasDraftContent, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, fromTeacherDirectory, restoreTeacherDirectory, type TeacherContactRole } from '@cms/core';
 import './teacherContacts.css';
+import {officeTeacherDetails} from './officeTeacherDetails';
 
 const root = document.getElementById('app')!;
 const exits: Record<TeacherContactRole, string> = {
@@ -56,36 +57,6 @@ function directory() {
     <p id="teacher-contact-results" class="teacher-contact-results" role="status">${resultSummary(rows.count)}</p>
     <ul class="teacher-contact-list"${rows.count ? '' : ' hidden'}>${rows.html}</ul>`;
 }
-function officeDetails(t: Contact) {
-  const record = role === 'office' ? store.teacherOfficeRecord(t.id) : null;
-  if (!record) return '';
-  const date = (iso: string) => `<time datetime="${esc(iso)}">${esc(fmtDate(iso, { year: true }))}</time>`;
-  const fact = (label: string, value?: string) => `<div><dt>${esc(label)}</dt><dd>${value || 'Not recorded'}</dd></div>`;
-  const text = (value?: string) => value ? esc(value) : '';
-  const address = record.address ? [...record.address.lines, record.address.town, record.address.county, record.address.postcode].filter(Boolean).map(esc).join('<br>') : '';
-  return `<section class="teacher-contact-section" aria-labelledby="teacher-office-record"><h2 id="teacher-office-record">Staff record</h2>
-    <dl class="teacher-contact-facts teacher-contact-grid">
-      ${fact('Staff status', record.active ? 'Active' : 'Inactive')}
-      ${fact('Started', record.started ? date(record.started) : undefined)}
-      ${fact('Usual room', text(record.room))}
-      ${fact('Roles', text(record.roles.join(', ')))}
-      ${fact('DBS status', text(record.dbs.status))}
-      ${fact('DBS check date', record.dbs.checked ? date(record.dbs.checked) : undefined)}
-    </dl></section>
-    <section class="teacher-contact-section" aria-labelledby="teacher-office-contact"><h2 id="teacher-office-contact">Personal details</h2>
-      <dl class="teacher-contact-facts teacher-contact-grid">
-        ${fact('Date of birth', record.dob ? date(record.dob) : undefined)}
-        ${fact('Mobile', text(record.mobile))}
-        ${fact('Address', address)}
-        ${fact('Emergency contact', record.emergency ? [record.emergency.name, record.emergency.relationship, record.emergency.phone].map(esc).join('<br>') : undefined)}
-      </dl></section>
-    <section class="teacher-contact-section" aria-labelledby="teacher-office-parking"><h2 id="teacher-office-parking">Parking</h2>
-      <dl class="teacher-contact-facts teacher-contact-grid">${fact('Registration', text(record.car?.registration))}${fact('Make', text(record.car?.make))}${fact('Model', text(record.car?.model))}${fact('Colour', text(record.car?.colour))}</dl>
-    </section>
-    <section class="teacher-contact-section" aria-labelledby="teacher-office-pupils"><h2 id="teacher-office-pupils">Current pupils</h2>
-      ${record.pupils.length ? `<ul>${record.pupils.map(name => `<li>${esc(name)}</li>`).join('')}</ul>` : '<p>No current pupils.</p>'}
-    </section>`;
-}
 const back = (href: string, label: string, act = '') => `<a class="chg teacher-contact-back" href="${esc(href)}"${act ? ` data-contact-act="${act}"` : ''}><span aria-hidden="true">‹</span> ${esc(label)}</a>`;
 function activateHeading() { focusQuiet(root.querySelector<HTMLElement>('#teacher-contact-title')); }
 function showError(text: string, focus = true) {
@@ -119,7 +90,7 @@ function render() {
       <div class="teacher-contact-actions"><button type="submit" class="bigbtn">Save message</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
     </form>` : ''}
     <p id="teacher-contact-saved" class="alertrow ok" role="status" tabindex="-1" hidden>Message saved.</p>
-    ${!composing ? officeDetails(t) : ''}
+    ${!composing ? officeTeacherDetails(role === 'office' ? store.teacherOfficeRecord(t.id) : null, p => `<a class="plink person-link" data-record-pupil href="/explore/staff/pupils/${encodeURIComponent(p.id)}">${esc(p.name)}</a>`) : ''}
     ${threads.length ? `<section aria-labelledby="teacher-contact-history"><h2 id="teacher-contact-history">Messages</h2>${threads.slice().reverse().map(th => `<article class="teacher-contact-thread"><h3>${esc(th.subject)}</h3>${th.messages.map(m => `<div><p class="teacher-contact-meta">${m.mine ? 'You' : esc(t.name)} · ${esc(m.at)}</p><p class="msg-body">${esc(m.text)}</p></div>`).join('')}</article>`).join('')}</section>` : ''}`
     : `${back(role ? exits[role] : '/explore/', role === 'office' ? 'People and roles' : 'Back')}${heading('Teachers')}
        ${selectedId() ? '<p role="status">Teacher not found.</p>' : ''}
@@ -198,3 +169,10 @@ root.addEventListener('submit', event => {
   }
 });
 window.addEventListener('popstate', () => { composing = null; render(); activateHeading(); });
+
+root.addEventListener('click', event => {
+  const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-record-pupil]');
+  if (link && !event.defaultPrevented && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) fromTeacherDirectory(link);
+});
+window.addEventListener('pageshow', () => restoreTeacherDirectory(root));
+restoreTeacherDirectory(root);

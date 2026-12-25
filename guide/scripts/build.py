@@ -465,6 +465,9 @@ PAGES["office-registers.html"] = dict(
   "Narrow down by teacher or by department with the filter lists.",
 ])}
 {shot("office-registers.png", "The office registers overview with status, teacher and department filters")}
+<h2>Open a teacher profile</h2>
+<p>Choose a teacher's name in the results, or choose the profile link below a teacher list. The profile shows their classes and, for the Office, their staff record and current pupils. Choose a pupil's name to open their profile. Choose <strong>Back</strong> to return to where you were without losing your register filters.</p>
+{shot("office-teacher-profile.png", "Idris Bellmere's profile opened from the Registers overview")}
 <h2>Fix a past register</h2>
 {steps([
   "Open <strong>Edit a past register</strong> on the right.",
@@ -555,6 +558,9 @@ PAGES["parent-home.html"] = dict(
   "If you have more than one child, use the child chips at the top (<strong>All children</strong> or one child's name) to filter everything you see. Your choice follows you across sections.",
 ])}
 {shot("parent-home.png", "The parent home page with next lessons and child chips")}
+<h2>Open a family profile</h2>
+<p>Choose your name on Home to see your family's pupils. Choose a pupil to see their teachers and lessons. A teacher's name opens their profile. Choose <strong>Back</strong> to return to the page and link you started from.</p>
+{shot("parent-profile.png", "A parent profile showing the pupils in that family")}
 <h2>Report an absence</h2>
 {steps([
   "Choose <strong>Report an absence</strong>.",

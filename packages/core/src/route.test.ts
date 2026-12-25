@@ -31,6 +31,20 @@ describe("per-tab URLs", () => {
     expect(parseParentRoute(["invoices", "%FF"]).invoiceId).toBe("invalid");
     expect(parseParentRoute(["wat"]).tab).toBe("home");
   });
+  it('round trips all three profiles on each permitted app surface', () => {
+    for (const kind of ['pupils','carers','teachers']) {
+      const path = [kind,'record-01'];
+      for (const role of ['office','teacher'] as const) expect(staffSegs(role,parseStaffRoute(role,path))).toEqual(path);
+      expect(parentSegs(parseParentRoute(path))).toEqual(path);
+    }
+  });
+  it('rejects malformed and extra person segments without throwing', () => {
+    for (const path of [['pupils','%E0%A4%A'],['carers','a%2Fb'],['teachers','a','b'],['pupils','a'.repeat(181)]]) {
+      expect(parseStaffRoute('office',path).person).toBeNull();
+      expect(parentSegs(parseParentRoute(path))).toEqual([]);
+    }
+  });
+
 });
 
 describe("legacy long dates", () => {

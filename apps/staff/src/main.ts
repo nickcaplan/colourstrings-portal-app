@@ -1,3 +1,5 @@
+import {PersonTrail, personLink, isFromTeacherDirectory, backToTeacherDirectory, type PersonRef, type TeacherView} from "@cms/core";
+import {officeTeacherDetails} from "./officeTeacherDetails";
 import { toggleHeaderTheme } from "@cms/core";
 import "@cms/core/styles.css";
 import { stagingDirectEntry, roleForStagingStaff, teacherContactsAvailable, teacherContactsHref } from "@cms/core";
@@ -130,11 +132,11 @@ function peopleCard(): string {
     const hod = HOD_DEPARTMENTS.find((d) => d.key === r.hod);
     const chips = r.held.map((x) => `<span class="chip NA rolechip">${HELD_ROLE_LABEL[x]}</span>`).join("") + (hod ? `<span class="chip Present rolechip">${esc(hod.title)}</span>` : "");
     const cur = peopleEdit === r.id && peopleDraft ? peopleDraft : { held: r.held, hod: r.hod, children: r.children };
-    const kidNames = r.children.map((c) => pupils.find((p) => p.id === c)?.name ?? "").filter(Boolean).join(", ");
+    const kidNames = r.children.flatMap(id => { const pupil = pupils.find(p => p.id === id); return pupil ? [link("pupil",id,pupil.name)] : []; }).join(", ");
     const name = teacherContactsAvailable() && r.held.includes('teacher') && teacherContactIds.has(r.id)
-      ? `<a class="teacher-contact-link" href="${esc(teacherContactsHref('office', r.id))}"><strong>${esc(r.name)}</strong><span aria-hidden="true">›</span></a>` : `<strong>${esc(r.name)}</strong>`;
-    if (peopleEdit !== r.id) return `<div class="prow"><div class="pname">${name}<div class="pchips">${chips}${teacherContactIds.get(r.id) === false ? '<span class="chip NA rolechip">Inactive</span>' : ''}</div>${r.localDepartment ? `<p class="pnote">${esc(r.localDepartment)}</p>` : ""}${kidNames && r.held.includes("parent") ? `<div class="pnote" style="margin:4px 0 0">Parent of ${esc(kidNames)}</div>` : ""}</div>${GUEST ? "" : `<button type="button" class="notebtn sec" data-act="peopleedit" data-id="${esc(r.id)}">Edit roles</button>`}</div>`;
-    return `<div class="prow editing" data-person="${esc(r.id)}"><div class="pname"><strong>${esc(r.name)}</strong></div>
+      ? `<a class="teacher-contact-link" href="${esc(teacherContactsHref('office', r.id))}"><strong>${esc(r.name)}</strong><span aria-hidden="true">›</span></a>` : `<strong>${r.held.includes("parent") ? link("parent",r.id,r.name) : esc(r.name)}</strong>`;
+    if (peopleEdit !== r.id) return `<div class="prow"><div class="pname">${name}<div class="pchips">${chips}${teacherContactIds.get(r.id) === false ? '<span class="chip NA rolechip">Inactive</span>' : ''}</div>${r.localDepartment ? `<p class="pnote">${esc(r.localDepartment)}</p>` : ""}${kidNames && r.held.includes("parent") ? `<div class="pnote" style="margin:4px 0 0">Parent of ${kidNames}</div>` : ""}</div>${GUEST ? "" : `<button type="button" class="notebtn sec" data-act="peopleedit" data-id="${esc(r.id)}">Edit roles</button>`}</div>`;
+    return `<div class="prow editing" data-person="${esc(r.id)}"><div class="pname">${name}</div>
       <fieldset class="pfield"><legend>Roles</legend>${HELD_ROLES.map((x) => `<label class="pcheck"><input type="checkbox" name="held" value="${x}"${cur.held.includes(x) ? " checked" : ""}> ${HELD_ROLE_LABEL[x]}</label>`).join("")}</fieldset>
       <fieldset class="pfield pkids"${cur.held.includes("parent") ? "" : " hidden"}><legend>Parent of</legend><input class="field" id="kidQ" type="search" placeholder="Search pupils" autocomplete="off" aria-label="Search pupils"><div class="pkidlist">${pupils.map((p) => `<label class="pcheck" data-n="${esc(p.name.toLowerCase())}"><input type="checkbox" name="kid" value="${esc(p.id)}"${cur.children.includes(p.id) ? " checked" : ""}> ${esc(p.name)}</label>`).join("")}</div></fieldset>
       <label class="addlbl">Head of Department <select class="subj" id="hodSel"><option value="">None</option>${HOD_DEPARTMENTS.map((d) => `<option value="${d.key}"${cur.hod === d.key ? " selected" : ""}>${esc(d.title)} (${esc(d.subjects)})</option>`).join("")}</select></label>
@@ -143,7 +145,7 @@ function peopleCard(): string {
   };
   return `<div class="card" style="margin-top:16px"><div style="padding:12px 16px 4px"><h2 class="pagetitle" style="font-size:20px">People and roles</h2></div>
     ${peopleSaved ? `<div class="banner done" style="margin:8px 0;padding:8px 16px">${esc(peopleSaved)}</div>` : ""}
-    ${addPersonCard()}<div class="plist">${people.map(row).join("")}</div></div>${GUEST_PEOPLE && localPeopleRows?.pupils.length ? `<section class="card local-pupil-list" aria-labelledby="localPupilsHeading"><div class="sect-title" id="localPupilsHeading">Pupils</div>${localPeopleRows.pupils.map(p => `<div class="prow"><div class="pname"><button class="notebtn sec" type="button" data-act="pupilopen" data-id="${esc(p.id)}">${esc(p.name)}</button>${p.detail ? `<p class="pnote">${esc(p.detail)}</p>` : ""}</div></div>`).join("")}</section>` : ""}`;
+    ${addPersonCard()}<div class="plist">${people.map(row).join("")}</div></div>${GUEST_PEOPLE && localPeopleRows?.pupils.length ? `<section class="card local-pupil-list" aria-labelledby="localPupilsHeading"><div class="sect-title" id="localPupilsHeading">Pupils</div>${localPeopleRows.pupils.map(p => `<div class="prow"><div class="pname">${link("pupil",p.id,p.name)}${p.detail ? `<p class="pnote">${esc(p.detail)}</p>` : ""}</div></div>`).join("")}</section>` : ""}`;
 }
 
 function tcOptsList(): [string, string][] {
@@ -233,9 +235,9 @@ function pupilPickerHtml(audiences: string[], pupils: string[]): string {
   const available = tAud.pupils.filter(p => !coveredIds.has(p.id));
   const q = tcQuery.trim().toLowerCase();
   const groupSummary = groups.length === 1 ? `${groups[0].label} selected` : `${groups.length} groups selected`;
-  const disclosure = included.length ? `<div class="tc-included"><p>${esc(groupSummary)}</p><details><summary>View included pupils (${included.length})</summary><ul>${included.map(p => `<li>${esc(p.name)}</li>`).join("")}</ul></details></div>` : "";
+  const disclosure = included.length ? `<div class="tc-included"><p>${esc(groupSummary)}</p><details><summary>View included pupils (${included.length})</summary><ul>${included.map(p => `<li>${link("pupil",p.id,p.name)}</li>`).join("")}</ul></details></div>` : "";
   if (!available.length) return disclosure;
-  return `${disclosure}<fieldset class="pfield"><legend>${included.length ? "Other pupils" : "Individual pupils"} (${available.length})</legend><label for="tcQ" class="addlbl">Find a pupil</label><input class="field" id="tcQ" type="search" autocomplete="off" value="${esc(tcQuery)}"><div class="pkidlist tcl">${available.map(p => `<span class="pcheck" data-n="${esc(p.name.toLowerCase())}"${q && !p.name.toLowerCase().includes(q) ? " hidden" : ""}><input type="checkbox" data-tcpick="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${pupils.includes(p.id) ? " checked" : ""}> <button type="button" class="plink" data-act="pupilopen" data-id="${esc(p.id)}">${esc(p.name)}</button></span>`).join("")}</div><p id="tcNoPupils" role="status"${available.some(p => p.name.toLowerCase().includes(q)) ? " hidden" : ""}>No pupils match.</p></fieldset>`;
+  return `${disclosure}<fieldset class="pfield"><legend>${included.length ? "Other pupils" : "Individual pupils"} (${available.length})</legend><label for="tcQ" class="addlbl">Find a pupil</label><input class="field" id="tcQ" type="search" autocomplete="off" value="${esc(tcQuery)}"><div class="pkidlist tcl">${available.map(p => `<span class="pcheck" data-n="${esc(p.name.toLowerCase())}"${q && !p.name.toLowerCase().includes(q) ? " hidden" : ""}><input type="checkbox" data-tcpick="${esc(p.id)}" aria-label="Select ${esc(p.name)}"${pupils.includes(p.id) ? " checked" : ""}> ${link("pupil",p.id,p.name)}</span>`).join("")}</div><p id="tcNoPupils" role="status"${available.some(p => p.name.toLowerCase().includes(q)) ? " hidden" : ""}>No pupils match.</p></fieldset>`;
 }
 function composeCard(): string {
   const saved = drafts.read(draftOwner(), tcKey), resumable = hasDraftContent(saved.subject, saved.body, true);
@@ -246,7 +248,7 @@ function composeCard(): string {
     ${tColleagues.length ? `<div class="seg tc-lanes" role="group" aria-label="Recipient type"><button type="button" data-act="tclane" data-lane="families" aria-pressed="${tcLane === "families"}"${tcLane === "families" ? ' class="on"' : ""}>Families</button><button type="button" data-act="tclane" data-lane="teachers" aria-pressed="${tcLane === "teachers"}"${tcLane === "teachers" ? ' class="on"' : ""}>Teachers</button></div>` : ""}
     ${tcLane === "families" && opts.length ? `<fieldset class="pfield"><legend>Classes and groups (${opts.length})</legend><div class="tc-groups">${opts.map(([id, label]) => `<label class="pcheck"><input type="checkbox" data-tcaud="${esc(id)}"${audiences.includes(id) ? " checked" : ""}> <span>${esc(label)}</span></label>`).join("")}</div></fieldset>` : ""}
     ${tcLane === "families" && tAud.pupils.length ? `<div id="tcPupilPicker">${pupilPickerHtml(audiences, pupils)}</div>` : ""}
-    ${tcLane === "teachers" && tColleagues.length ? `<fieldset class="pfield"><legend>Teachers (${tColleagues.length})</legend><label class="pcheck"><input type="checkbox" data-tcall="all"${tcColleaguesPicked().length === tColleagues.length ? " checked" : ""}> <span>All teachers</span></label><div class="tc-groups">${tColleagues.map(t => `<label class="pcheck"><input type="checkbox" data-tcteacher="${esc(t.id)}"${tcColleaguesPicked().some(c => c.id === t.id) ? " checked" : ""}> <span>${esc(t.name)}</span></label>`).join("")}</div></fieldset>` : ""}
+    ${tcLane === "teachers" && tColleagues.length ? `<fieldset class="pfield"><legend>Teachers (${tColleagues.length})</legend><label class="pcheck"><input type="checkbox" data-tcall="all"${tcColleaguesPicked().length === tColleagues.length ? " checked" : ""}> <span>All teachers</span></label><div class="tc-groups">${tColleagues.map(t => `<span class="pcheck"><input type="checkbox" aria-label="Select ${esc(t.name)}" data-tcteacher="${esc(t.id)}"${tcColleaguesPicked().some(c => c.id === t.id) ? " checked" : ""}> ${link("teacher",t.id,t.name)}</span>`).join("")}</div></fieldset>` : ""}
     ${tcLane === "families" && !opts.length && !tAud.pupils.length ? "<p>No recipients available.</p>" : ""}
   </section>`;
   const reason = tcValidation(), ready = tcReady();
@@ -258,13 +260,13 @@ function composeCard(): string {
 function messagesView(): string {
   const conv = (t: TeacherThread, f: TeacherThread["families"][number]): string => {
     const key = `${t.id}|${f.familyId}`;
-    return `<div class="msg-fam"><div class="msg-fn">${esc(f.name)}${tmNew.has(key) ? ' <span class="chip Present">New</span>' : ""}</div>${f.msgs.map((m) => `<div class="msg-b ${m.from}"><div class="msg-w">${esc(m.from === "parent" ? m.name : "You")} &middot; ${esc(m.at)}${"localOnly" in m && m.localOnly ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}
+    return `<div class="msg-fam"><div class="msg-fn">${visibleParentName(f.msgs.slice().reverse().find(m => m.from === "parent")?.by,f.name)}${tmNew.has(key) ? ' <span class="chip Present">New</span>' : ""}</div>${f.msgs.map((m) => `<div class="msg-b ${m.from}"><div class="msg-w">${m.from === "parent" ? visibleParentName(m.by,m.name) : "You"} &middot; ${esc(m.at)}${"localOnly" in m && m.localOnly ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}
       ${tmReply === key ? `<div class="addlbl">Your reply to ${esc(f.name)}</div>${editorHtml("tmText", `Your reply to ${f.name}`, tmDraft, "Write your reply...")}${draftStatusHtml("tmSaved", hasDraftContent("", tmDraft, true) ? tmSaved : null)}${tmErr ? `<div class="alertrow" style="margin:8px 0 0">${esc(tmErr)}</div>` : ""}${GUEST ? '<div class="recipient-hint">Saving does not send the message.</div>' : ""}<div class="pbtns"><button type="button" class="bigbtn" data-act="tmsend">${GUEST ? "Save message" : "Send reply"}</button><button type="button" class="notebtn sec" data-act="tmcancel">Close</button></div>` : `<button type="button" class="notebtn sec" data-act="tmopen" data-t="${esc(t.id)}" data-f="${esc(f.familyId)}">${drafts.read(draftOwner(), tmKey(key)).body ? "Resume reply" : "Reply"}</button>`}</div>`;
   };
   const families = tThreads.map((t) => ({ ts: t.ts, html: `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong><span class="ghost">${esc(t.at)}</span></div><div class="msg-to">${t.startedBy === "parent" ? "From a parent" : `To ${esc(t.to)}`}${t.localOnly ? " · Not delivered" : ""}</div>${t.body ? `<div class="msg-body">${messageHtml(t.body, t.bodyHtml)}</div>` : ""}${t.families.map((f) => conv(t, f)).join("")}</div>` }));
   const colleagues = colleagueThreads.map(t => {
     const key = `colleague|${t.id}`, label = `Your reply to ${t.colleague}`;
-    return { ts: t.ts, html: `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong>${tmNew.has(key) ? '<span class="chip Present">New</span>' : ""}</div><div class="msg-to">${t.incoming ? "From" : "To"} ${esc(t.colleague)} · Not delivered</div><div class="msg-fam">${t.messages.map(m => `<div class="msg-b ${m.mine ? "teacher" : "parent"}"><div class="msg-w">${esc(m.mine ? "You" : t.colleague)} &middot; ${esc(m.at)}${"localOnly" in m && m.localOnly ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}
+    return { ts: t.ts, html: `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong>${tmNew.has(key) ? '<span class="chip Present">New</span>' : ""}</div><div class="msg-to">${t.incoming ? "From" : "To"} ${teacherNamed(t.colleague)} · Not delivered</div><div class="msg-fam">${t.messages.map(m => `<div class="msg-b ${m.mine ? "teacher" : "parent"}"><div class="msg-w">${m.mine ? "You" : teacherNamed(t.colleague)} &middot; ${esc(m.at)}${"localOnly" in m && m.localOnly ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}
       ${tmReply === key ? `<div class="addlbl">${esc(label)}</div>${editorHtml("tmText", label, tmDraft)}${draftStatusHtml("tmSaved", hasDraftContent("", tmDraft, true) ? tmSaved : null)}${tmErr ? `<div class="alertrow" role="alert">${esc(tmErr)}</div>` : ""}<div class="recipient-hint">Saving does not send the message.</div><div class="pbtns"><button type="button" class="bigbtn" data-act="tmsend">Save message</button><button type="button" class="notebtn sec" data-act="tmcancel">Close</button></div>` : `<button type="button" class="notebtn sec" data-act="tmopen" data-t="colleague" data-f="${esc(t.id)}">${drafts.read(draftOwner(), tmKey(key)).body ? "Resume reply" : "Reply"}</button>`}</div></div>` };
   });
   const list = [...families, ...colleagues].sort((a, b) => b.ts - a.ts).map(t => t.html).join("") || '<div class="logrow"><span class="ghost">No messages yet.</span></div>';
@@ -333,30 +335,37 @@ function personView(): string {
   const tabs = store.session()?.role === "office" ? officeTabs() : staffTabs();
   if (person?.kind === "pupil" && pp) {
     const p = pp, teacher = store.session()?.role === "teacher";
-    const sub = [...p.classes, ...p.teachers.map((t) => t.name)].join(" · ");
+    const sub = [...p.classes.map(esc), ...p.teachers.map(t => link("teacher",t.id,t.name))].join(" · ");
     const att = p.attendance.marked ? `${p.attendance.attended} attended &middot; ${p.attendance.absent} absent &middot; ${p.attendance.marked} marked` : "No register marks yet";
-    const lessons = p.lessons.length ? `<div class="pp-sec"><div class="group-title">This lesson day</div>${p.lessons.map((l) => `<div class="pp-row"><span>${esc(l.time)}</span><span class="pp-what">${esc(l.title)}${l.group ? "" : ""} <span class="ghost">&middot; ${esc(l.teacher)}</span></span>${l.status ? `<span class="chip ${statusInfo(l.status).chip}">${esc(statusInfo(l.status).label)}</span>` : '<span class="chip Unmarked">Not marked</span>'}</div>`).join("")}</div>` : "";
+    const lessons = p.lessons.length ? `<div class="pp-sec"><div class="group-title">This lesson day</div>${p.lessons.map((l) => `<div class="pp-row"><span>${esc(l.time)}</span><span class="pp-what">${esc(l.title)}${l.group ? "" : ""} <span class="ghost">&middot; ${teacherNamed(l.teacher)}</span></span>${l.status ? `<span class="chip ${statusInfo(l.status).chip}">${esc(statusInfo(l.status).label)}</span>` : '<span class="chip Unmarked">Not marked</span>'}</div>`).join("")}</div>` : "";
     const abs = p.absences.length ? `<div class="pp-sec"><div class="group-title">Upcoming absences</div>${p.absences.map((a) => `<div class="pp-row"><span>${esc(a.date)}</span><span class="pp-what">${esc(a.reason || "No reason given")}</span></div>`).join("")}</div>` : "";
     const notes = `<div class="pp-sec"><div class="group-title">Notes</div>${p.notes.length ? p.notes.map((n) => `<div class="pp-row pp-note"><span class="pp-what">${esc(n.text)}</span><span class="ghost">${esc(n.date)} &middot; ${n.shared ? "Visible to parents" : "Staff only"}</span></div>`).join("") : '<div class="pp-row ghost">No notes yet.</div>'}</div>`;
     const reps = p.reports.length ? `<div class="pp-sec"><div class="group-title">Reports</div>${p.reports.map((r) => `<div class="pp-row"><span class="pp-what">${esc(r.label)}</span><span class="chip ${r.text ? "Present" : "NA"}">${r.text ? "Written" : "Not written"}</span></div>`).join("")}</div>` : "";
     const thread = p.thread ? `<div class="pp-sec"><div class="group-title">Messages</div><button type="button" class="hm-row" data-act="ttab" data-tab="messages"><span class="hm-t wrap"><strong>${esc(p.thread.subject)}</strong><br><span class="hm-sub">${esc(p.thread.at)}</span></span></button></div>` : "";
-    const facts = p.local ? "" : `<div class="pp-sec"><div class="group-title">About</div><div class="pp-row"><span class="ghost">Date of birth</span><span class="pp-what">${esc(p.dob)}</span></div><div class="pp-row"><span class="ghost">At Colourstrings since</span><span class="pp-what">${esc(p.since)}</span></div>${p.last ? `<div class="pp-row"><span class="ghost">Last lesson</span><span class="pp-what">${esc(p.last.date)} &middot; ${esc(statusInfo(p.last.status).label)}</span></div>` : ""}</div>`;
+    const facts = p.local ? "" : `<section class="pp-sec"><h2 class="group-title">About</h2><dl class="profile-facts"><div><dt>Date of birth</dt><dd>${esc(p.dob)}</dd></div><div><dt>At Colourstrings since</dt><dd>${esc(p.since)}</dd></div>${p.last ? `<div><dt>Last lesson</dt><dd>${esc(p.last.date)} &middot; ${esc(statusInfo(p.last.status).label)}</dd></div>` : ""}</dl></section>`;
     return `<div class="wrap"><div class="content"><div class="phone">${tabs}<div class="card">
-      <div style="padding:12px 16px 4px">${ppBack}<h2 class="pagetitle">${esc(p.name)}</h2>${sub ? `<div class="pagesub">${esc(sub)}</div>` : ""}</div>
+      <div class="profile-title">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(p.name)}</h1>${sub ? `<div class="pagesub">${sub}</div>` : ""}</div>
       <div class="btns person-actions">${p.local ? "" : `<button type="button" class="chg" data-act="pupilemail" data-id="${esc(p.id)}">Email parent or carer</button>`}${teacher && (!p.local || p.lessons.length) ? `<button type="button" class="chg" data-act="pupilnote" data-id="${esc(p.id)}">Add note</button>${p.reports.length ? `<button type="button" class="chg" data-act="pupilreport" data-id="${esc(p.id)}">Write report</button>` : ""}` : ""}</div>
-      ${facts}${lessons}<div class="pp-sec"><div class="group-title">Attendance</div><div class="pp-row ghost">${att}</div></div>${abs}${notes}${reps}${thread}
+      <div class="profile-columns">${facts}<div class="pp-sec"><div class="group-title">Attendance</div><div class="pp-row ghost">${att}</div></div></div>${lessons}${store.visibleParents().filter(parent => parent.pupils.some(kid => kid.id === p.id)).map(parent => `<div class="pp-sec"><div class="group-title">Parent or carer</div><div class="pp-row">${link("parent",parent.id,parent.name)}</div></div>`).join('')}${abs}${notes}${reps}${thread}
+    </div></div></div></div>`;
+  }
+  if (person?.kind === "parent") {
+    const parent = store.parentPerson(person.id);
+    if (parent) return `<div class="wrap"><div class="content"><div class="phone"><div class="card teacher-contact">
+      ${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(parent.name)}</h1>
+      ${parent.pupils.length ? `<section class="teacher-contact-section"><h2>Pupils</h2><ul class="profile-columns">${parent.pupils.map(p => `<li>${link('pupil',p.id,p.name)}</li>`).join('')}</ul></section>` : ''}
     </div></div></div></div>`;
   }
   if (person?.kind === "teacher" && tp) {
     const t = tp;
-    const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row"><span class="pp-what">${esc(c.name)}</span><span class="pp-who">${c.teachers.map((x) => x.id === t.id ? esc(x.name) : `<button type="button" class="plink" data-act="teacheropen" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join(" · ")}</span></div>`).join("")}</div>` : "";
-    const lessons = t.lessons.length ? `<div class="pp-sec"><div class="group-title">This lesson day</div>${t.lessons.map((l) => `<div class="pp-row"><span>${esc(l.time)}</span><span class="pp-what">${esc(l.group ?? l.title)}</span></div>`).join("")}</div>` : "";
+    const classes = t.classes.length ? `<div class="pp-sec"><div class="group-title">Classes</div>${t.classes.map((c) => `<div class="pp-row"><span class="pp-what">${esc(c.name)}</span><span class="pp-who">${c.teachers.map((x) => x.id === t.id ? esc(x.name) : `${link("teacher",x.id,x.name)}`).join(" · ")}</span></div>`).join("")}</div>` : "";
+    const lessons = t.lessons.length ? `<div class="pp-sec"><div class="group-title">This lesson day</div>${t.lessons.map((l) => `<div class="pp-row"><span>${esc(l.time)}</span><span class="pp-what">${l.group ? esc(l.group) : link("pupil",l.pupilId,l.title)}</span></div>`).join("")}</div>` : "";
     return `<div class="wrap"><div class="content"><div class="phone">${tabs}<div class="card">
-      <div style="padding:12px 16px 4px">${ppBack}<h2 class="pagetitle">${esc(t.name)}</h2>${t.department ? `<div class="pagesub">${esc(t.department)}</div>` : ""}</div>
-      ${t.total ? `<div class="pp-sec"><div class="group-title">Register</div><div class="pp-row ghost">${t.marked} of ${t.total} marked</div></div>` : ""}${classes}${lessons}
+      <div class="profile-title">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">${esc(t.name)}</h1>${t.department ? `<div class="pagesub">${esc(t.department)}</div>` : ""}</div>
+      <div class="profile-columns">${t.total ? `<div class="pp-sec"><div class="group-title">Register</div><div class="pp-row ghost">${t.marked} of ${t.total} marked</div></div>` : ""}${classes}</div>${lessons}<div class="person-office-fields">${officeTeacherDetails(store.teacherOfficeRecord(t.id),p => link('pupil',p.id,p.name))}</div>
     </div></div></div></div>`;
   }
-  return "";
+  return `<div class="wrap"><div class="content"><div class="phone"><div class="card teacher-contact">${ppBack}<h1 class="pagetitle" data-person-heading tabindex="-1">Profile unavailable</h1></div></div></div></div>`;
 }
 function homeView(day: TeacherDay, tt: TeacherTimetable, abs: { pupilName: string; date: string; dateIso: string; reason: string }[]): string {
   const today = tt.dates.find((x) => x.when === "today");
@@ -381,7 +390,7 @@ function homeView(day: TeacherDay, tt: TeacherTimetable, abs: { pupilName: strin
     unread.length ? `<div class="hm-card"><div class="group-title" style="margin-top:0">Unread notifications (${unread.length})</div>${unread.slice(0, 3).map((n) => `<button type="button" class="hm-row" data-act="noticeopen" data-id="${esc(n.id)}" data-date="${esc(n.dateIso ?? "")}"><span class="hm-t"><strong>${esc(n.title)}</strong><br><span class="hm-sub">${esc(n.detail)}</span></span></button>`).join("")}</div>` : "",
   ].join("");
   return `<div class="wrap"><div class="content"><div class="phone">${staffTabs()}<div class="card hmcard">
-    <div style="padding:12px 16px 4px"><h2 class="pagetitle">${esc(day.teacherName)}</h2>${day.roleLine ? `<div class="pagesub">${esc(day.roleLine)}</div>` : ""}</div>
+    <div style="padding:12px 16px 4px"><h2 class="pagetitle">${teacherNamed(day.teacherName)}</h2>${day.roleLine ? `<div class="pagesub">${esc(day.roleLine)}</div>` : ""}</div>
     <div class="hm-cols"><div class="hm-l">${left}</div><div class="hm-r2">${right || '<div class="hm-card"><div class="group-title" style="margin-top:0">Needs your attention</div><div class="hm-sub">Nothing right now.</div></div>'}</div></div>
   </div>${teacherInvoiceCard()}</div></div></div>`;
 }
@@ -391,8 +400,8 @@ function notesList(items: NoteItem[], office: boolean): string {
   let last = "";
   const list = rows.map((n) => {
     const m = monthOf(n.iso), head = m !== last ? `<div class="nl-month">${esc(m)}</div>` : ""; last = m;
-    const inner = `<span class="nl-top"><strong>${esc(n.title)}</strong><span class="nl-date">${esc(n.date)}${n.edited ? " &middot; edited" : ""}</span></span><span class="nl-text">${esc(n.text)}</span><span class="nl-meta"><span class="chip NA">${n.kind === "class" ? "Class note" : "Child note"}</span><span class="chip ${n.shared ? "Present" : "Late"}">${n.shared ? "Visible to parents" : "Staff only"}</span>${office ? `<span class="ghost">${esc(n.teacher)}</span>` : ""}</span>`;
-    return head + (office ? `<div class="nl-row ro">${inner}</div>` : `<button type="button" class="nl-row" data-act="noteopen" data-id="${esc(n.id)}" aria-label="Edit the note for ${esc(n.title)}, ${esc(n.date)}">${inner}</button>`);
+    const inner = `<span class="nl-top"><strong>${office && n.kind === "pupil" ? pupilNamed(n.title) : esc(n.title)}</strong><span class="nl-date">${esc(n.date)}${n.edited ? " &middot; edited" : ""}</span></span><span class="nl-text">${esc(n.text)}</span><span class="nl-meta"><span class="chip NA">${n.kind === "class" ? "Class note" : "Child note"}</span><span class="chip ${n.shared ? "Present" : "Late"}">${n.shared ? "Visible to parents" : "Staff only"}</span>${office ? `<span class="ghost">${teacherNamed(n.teacher)}</span>` : ""}</span>`;
+    return head + (office ? `<div class="nl-row ro">${inner}</div>` : `<button type="button" class="nl-row" data-act="noteopen" data-id="${esc(n.id)}" aria-label="Edit the note for ${esc(n.title)}, ${esc(n.date)}">${inner}</button>${n.kind === "pupil" ? `<div class="note-profile-link">${pupilNamed(n.title)}</div>` : ""}`);
   }).join("");
   const subjects = [...new Set(items.filter((n) => !office || !nTeacher || n.teacher === nTeacher).map((n) => n.title))].sort();
   const teachers = [...new Set(items.map((n) => n.teacher))].sort();
@@ -434,14 +443,14 @@ function noteEditSheet(): string {
 function rpListHtml(): string {
   const q = rpQ.trim().toLowerCase();
   const rows = offList.filter((r) => (!rpTeacher || r.teacher === rpTeacher) && (!q || (r.pupil + " " + r.label + " " + r.teacher).toLowerCase().includes(q)));
-  const items = rows.slice(0, rpShown).map((r) => { const open = rpRead === r.key; return `<div class="rp-item"><div class="top"><div><strong>${esc(r.pupil)}</strong><div class="ghost" style="font-size:13px">${esc(r.label)} &middot; ${esc(r.teacher)}</div></div></div>${open ? `<div class="rp-body" style="margin-top:8px">${esc(rpReadText)}</div>` : ""}<div class="btns"><button type="button" class="chg rp-read" data-act="rpread" data-key="${esc(r.key)}" aria-expanded="${open}">${open ? "Hide report" : "Read report"}</button></div></div>`; }).join("");
+  const items = rows.slice(0, rpShown).map((r) => { const open = rpRead === r.key; return `<div class="rp-item"><div class="top"><div><strong>${pupilNamed(r.pupil)}</strong><div class="ghost" style="font-size:13px">${esc(r.label)} &middot; ${teacherNamed(r.teacher)}</div></div></div>${open ? `<div class="rp-body" style="margin-top:8px">${esc(rpReadText)}</div>` : ""}<div class="btns"><button type="button" class="chg rp-read" data-act="rpread" data-key="${esc(r.key)}" aria-expanded="${open}">${open ? "Hide report" : "Read report"}</button></div></div>`; }).join("");
   return `<div class="fnote" aria-live="polite" style="padding:6px 16px">${rows.length ? `Showing ${Math.min(rpShown, rows.length)} of ${rows.length}` : ""}</div>${items || '<div class="logrow"><span class="ghost">No reports match.</span></div>'}${rows.length > rpShown ? `<div style="padding:10px 16px 14px"><button type="button" class="notebtn sec" data-act="rpmore">Show ${Math.min(25, rows.length - rpShown)} more</button></div>` : ""}`;
 }
 function reportsOfficeCard(): string {
   const o = offRep, st = o.stage;
   const seg = ([["off", "Off"], ["writing", "Writing"], ["published", "Published"]] as [ReportStage, string][]).map(([k, l]) => `<button type="button" aria-pressed="${st === k}" class="${st === k ? "on" : ""}" data-act="rpstage" data-v="${k}">${l}</button>`).join("");
   const ask = rpPublishAsk ? `<div class="alertrow" style="margin:0 0 10px"><div>Publish reports? ${GUEST ? `Reports will be marked published (${o.written} of ${o.total} reports written). Families are not notified.` : `Families will see every report written so far (${o.written} of ${o.total}). Families are emailed once per report, never again if you republish. Reports written later appear as soon as they are saved.`}<div class="btns" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button type="button" class="chg" data-act="rppublish">Yes, publish</button><button type="button" class="chg" data-act="rpno">Not yet</button></div></div></div>` : "";
-  const prog = st === "off" ? "" : `<div class="rp-prog"><strong>${o.written} of ${o.total}</strong> reports written</div>${o.teachers.map((t) => `<div class="rp-row"><span>${esc(t.name)}</span><span class="ghost">${t.written} of ${t.total}</span></div>`).join("")}`;
+  const prog = st === "off" ? "" : `<div class="rp-prog"><strong>${o.written} of ${o.total}</strong> reports written</div>${o.teachers.map((t) => `<div class="rp-row"><span>${teacherNamed(t.name)}</span><span class="ghost">${t.written} of ${t.total}</span></div>`).join("")}`;
   const readers = st === "off" || !offList.length ? "" : `<button type="button" class="rp-fold" data-act="rpreadfold" aria-expanded="${rpListOpen}"><span class="sect-title" style="padding:12px 0">Read reports (${offList.length})</span><span class="rp-chev" aria-hidden="true">${rpListOpen ? "&#9650;" : "&#9660;"}</span></button>${rpListOpen ? `<div class="filters" style="padding:0;border-bottom:0"><div class="frow"><label>Teacher <select id="rpTeacher">${[["", "All teachers"], ...[...new Set(offList.map((r) => r.teacher))].sort().map((t) => [t, t])].map(([v, l]) => `<option value="${esc(v)}"${v === rpTeacher ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label></div><input class="field" id="rpQ" type="search" placeholder="Search" value="${esc(rpQ)}" autocomplete="off" aria-label="Search reports" style="margin-top:12px"></div>` : ""}`;
   return `<div class="card" style="margin-top:4px"><div class="sect-title">End of year reports ${o.year}</div><div style="padding:0 16px 14px"><div class="roletabs rptabs" aria-label="Reports stage">${seg}</div>${ask}${prog}${readers}</div>${readers && rpListOpen ? `<div id="rpList">${rpListHtml()}</div>` : ""}</div>`;
 }
@@ -451,7 +460,7 @@ function reportsTeacherCard(): string {
   const done = r.items.filter((i) => i.text).length;
   const rows = [...r.items].sort((a, b) => Number(!!a.text) - Number(!!b.text)).map((i) => {
     const open = rpOpen === i.key;
-    return `<div class="rp-item"><div class="top"><div><button type="button" class="plink" data-act="pupilopen" data-id="${esc(i.pupilId)}"><strong>${esc(i.pupil)}</strong></button><div class="ghost" style="font-size:13px">${esc(i.label)}</div></div><span class="chip ${i.text ? "Present" : "NA"}">${i.text ? "Written" : "Not written"}</span></div>
+    return `<div class="rp-item"><div class="top"><div><strong>${link("pupil",i.pupilId,i.pupil)}</strong><div class="ghost" style="font-size:13px">${esc(i.label)}</div></div><span class="chip ${i.text ? "Present" : "NA"}">${i.text ? "Written" : "Not written"}</span></div>
       ${open ? `<label class="pf-l" style="display:block;margin-top:12px" for="rpText">Report for ${esc(i.pupil)}</label><textarea id="rpText" class="rp-text" maxlength="4000" placeholder="How has ${esc(i.pupil.split(" ")[0])} got on this year?">${esc(i.text)}</textarea>${rpErr ? `<div class="alertrow" role="alert" style="margin:0 0 8px">${esc(rpErr)}</div>` : ""}
         ${rpDelAsk ? `<div class="note-meta">Remove this report? The office keeps a log that it was removed, not the words.</div><div class="btns" style="display:flex;gap:8px"><button type="button" class="chg warn" data-act="rpdelyes" data-key="${esc(i.key)}">Yes, remove it</button><button type="button" class="chg" data-act="rpdelno">Keep it</button></div>`
         : `<div class="btns" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="chg" data-act="rpsave" data-key="${esc(i.key)}">Save report</button><button type="button" class="chg" data-act="rpclose">Cancel</button>${i.text ? `<button type="button" class="chg warn" data-act="rpdelask">Remove</button>` : ""}</div>`}`
@@ -562,7 +571,7 @@ function timetableView(t: TeacherTimetable): string {
   }).join("");
   return `<div class="wrap"><div class="content"><div class="phone">${staffTabs()}<div class="card ttcard">
     <div style="padding:12px 16px 4px"><h2 class="pagetitle">Timetable</h2>
-    <div class="pagesub">${esc(t.teacherName)}</div></div>
+    <div class="pagesub">${teacherNamed(t.teacherName)}</div></div>
     ${termLessonCard()}<div class="ttt-cols"><div class="ttt-l"><div class="group-title">Every lesson day</div>${weekly || '<div class="tt-empty">No lessons yet.</div>'}</div>
     <div class="ttt-r2"><div class="group-title">Lesson dates</div><div class="ttt-head" aria-hidden="true"><span class="tt-hd">Date</span><div class="ttt-main"><span>Lessons</span><span>Times</span><span>Room</span></div><span class="tt-st">Status</span></div>${rows}</div></div>
   </div></div></div></div>`;
@@ -599,6 +608,20 @@ const leaveJoin = () => { joinToken = ""; joinStage = "set"; joinErr = ""; joinI
 let overview: Overview | null = null;
 
 const BASE = import.meta.env.BASE_URL;
+const link = (kind: PersonRef['kind'],id: string | undefined,name: string) => id && name ? personLink(BASE,{kind,id},name) : esc(name);
+const teacherNamed = (name: string) => {
+  const matches = visibleTeacherNames.filter(t => t.name === name);
+  return link('teacher',matches.length === 1 ? matches[0].id : undefined,name);
+};
+let visibleTeacherNames: {id:string;name:string}[] = [];
+let visiblePupilNames: {id:string;name:string}[] = [];
+const pupilNamed = (name: string) => {
+  const matches = visiblePupilNames.filter(p => p.name === name);
+  return link('pupil',matches.length === 1 ? matches[0].id : undefined,name);
+};
+const visibleParentName = (id: string | undefined,name: string) => link('parent',id && store.parentPerson(id) ? id : undefined,name);
+const ownerKey = () => { const s = store.session(); return s ? `${s.role}:${s.userId}` : ''; };
+const profileTrail = new PersonTrail<{person:PersonRef|null;tab:OfficeTab;view:TeacherView;date:string}>(root);
 /** /staff/?tour opens Take a tour once signed in. Read before the ?as=office handling cleans the URL. */
 const wantTour = new URLSearchParams(location.search).has("tour");
 let routedFor = "", urlApplied = false;
@@ -612,7 +635,7 @@ function syncUrl() {
   if (GUEST_CHOOSER) return;
   const s = store.session(); if (!s || joinToken || (s.role !== "teacher" && s.role !== "office")) return;
   const want = joinPath(BASE, staffSegs(s.role, { tView, oTab, date: viewDate, profile: profileOpen, person }));
-  if (want !== location.pathname) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(null, "", want); }
+  if (want !== location.pathname) { if (urlApplied) history.replaceState(null, "", want); else history.pushState(profileTrail.routeState(), "", want); }
   urlApplied = false;
   syncHeaderLocation();
 }
@@ -622,7 +645,7 @@ let lastDlgTitle = "";
 let pfTab: "details" | "password" | "notify" = "details", pfPrefsSaved = "", iEditId = "", iEditEmail = "", iEditErr = "", profileOpen = false, pfSaved = "", pfErr = "", pfPwOk = "", pfPwErr = "", pfName = "", pfPhone = "";
 let menuOpen = false, menuView: "main" | "switch" = "main", noticesOpen = false, notices: Notice[] = [];
 let hdDay: TeacherDay | null = null;
-let person: { kind: "pupil" | "teacher"; id: string } | null = null, pp: import("@cms/core").PupilPage | null = null, tp: import("@cms/core").TeacherPage | null = null, noteFor = "", rpFor = "";
+let person: PersonRef | null = null, pp: import("@cms/core").PupilPage | null = null, tp: import("@cms/core").TeacherPage | null = null, noteFor = "", rpFor = "";
 function staffDestinations() {
   const role = store.session()?.role;
   if (role === "teacher") return [...[["register", "Register"], ["timetable", "Timetable"], ["notes", "Notes"], ["messages", "Messages"]].map(([route,label]) => ({href:joinPath(BASE,[route]),label})),
@@ -692,9 +715,7 @@ function slotRow(sl: SlotView, withTime = true, future = false, view = false): s
   const info = sl.status ? statusInfo(sl.status) : null;
   const emailBtn = view ? "" : GUEST ? `<button class="notebtn guest-message${sl.messageSaved ? " local-saved" : ""}" data-act="email" data-id="${sl.slotId}">${icon(sl.messageSaved ? "check" : "mail")}<span>Message</span></button>` : sl.emailed ? `<button class="sentbtn" data-act="email" data-id="${sl.slotId}">${icon("mail")}Queued &#10003;</button>`
     : `<button class="notebtn" data-act="email" data-id="${sl.slotId}">${icon("mail")}Email</button>`;
-  const name = sl.kind === "group"
-    ? `<span class="name">${sl.pupilId ? `<button type="button" class="plink" data-act="pupilopen" data-id="${esc(sl.pupilId)}">${esc(sl.title)}</button>` : esc(sl.title)}${sl.hasNote ? '<span class="note-dot" title="Has a lesson note"></span>' : ""}</span>`
-    : `<span class="name">${sl.pupilId ? `<button type="button" class="plink" data-act="pupilopen" data-id="${esc(sl.pupilId)}">${esc(sl.title)}</button>` : esc(sl.title)}${sl.hasNote ? '<span class="note-dot" title="Has a lesson note"></span>' : ""}</span>`;
+  const name = `<span class="name">${link("pupil",sl.pupilId,sl.title)}${sl.hasNote ? '<span class="note-dot" title="Has a lesson note"></span>' : ""}</span>`;
   const chipHtml = sl.cancelled ? '<span class="chip NA">Cancelled</span>' : info ? `<span class="chip ${info.chip}">${esc(info.label)}</span>` : future ? '<span class="opens">Opens on the day</span>' : view ? '<span class="opens">Not marked</span>' : '<span class="chip Unmarked">Not marked</span>';
   return `<div class="rrow">
     <div class="pupil${view ? " vo" : ""}${info || future || view ? "" : " unmarked"}${withTime ? " timed" : ""}"${(future && !info) || view ? "" : ` data-act="status" data-id="${sl.slotId}" role="button" tabindex="0" aria-label="Set status for ${esc(sl.title)}${withTime ? ", " + esc(sl.time) : ""}"`}>
@@ -767,11 +788,11 @@ function teacherView(d: TeacherDay): string {
     : d.when === "past" && !d.canEdit
     ? `<div class="banner fut">This register is more than 4 weeks old, so you can look at it but not change it. If something needs correcting, ask the office.</div>`
     : d.slots.length === 0 ? `<div class="banner pending"><span>No lessons on this day yet.</span></div>` : flash ? `<div class="banner pending" aria-live="polite"><span class="saved show">${esc(flash)}</span></div>` : "";
-  const alerts = d.absenceAlerts.map((a) => `<div class="alertrow"><strong>${a.changedAt ? "Parent report (updated):" : "Parent report:"}</strong>&nbsp;${esc(a.pupilName)} will be absent ${esc(a.date)}${a.reason ? ` - "${esc(a.reason)}"` : ""} <span class="ghost" style="margin-left:auto;flex:none">${a.changedAt ? "updated " + esc(a.changedAt) : esc(a.at)}</span></div>`).join("");
+  const alerts = d.absenceAlerts.map((a) => `<div class="alertrow"><strong>${a.changedAt ? "Parent report (updated):" : "Parent report:"}</strong>&nbsp;${pupilNamed(a.pupilName)} will be absent ${esc(a.date)}${a.reason ? ` - "${esc(a.reason)}"` : ""} <span class="ghost" style="margin-left:auto;flex:none">${a.changedAt ? "updated " + esc(a.changedAt) : esc(a.at)}</span></div>`).join("");
   return `<div class="wrap"><div class="content"><div class="phone">${oe ? "" : staffTabs()}<div class="card${oe ? " officemode" : ""}">
     <div style="padding:12px 16px 4px"><h2 class="pagetitle">${esc(longDate(d.date))}</h2>
-    <div class="pagesub">${esc(d.teacherName)} &middot; ${esc(d.room)}</div></div>
-    ${oe ? `<div class="banner pastb"><span>Office editing <strong>${esc(d.teacherName)}</strong>'s register &middot; every change is logged with your name</span></div><div class="dayactions"><button class="notebtn sec" data-act="officeback">&larr; Back to the office</button></div>` : ""}${dateBar(d)}
+    <div class="pagesub">${teacherNamed(d.teacherName)} &middot; ${esc(d.room)}</div></div>
+    ${oe ? `<div class="banner pastb"><span>Office editing <strong>${teacherNamed(d.teacherName)}</strong>'s register &middot; every change is logged with your name</span></div><div class="dayactions"><button class="notebtn sec" data-act="officeback">&larr; Back to the office</button></div>` : ""}${dateBar(d)}
 <div class="dayactions${d.when === "past" && !d.canEdit && !oe ? " hide" : ""}">${!oe && !d.cancelled && (d.canEdit || d.when === "future") ? `<button class="notebtn sec pri" data-act="addlesson">${icon("plus")}Add a lesson</button>` : ""}${d.when === "past" && !d.canEdit && !oe ? "" : (d.cancelled ? `<button class="notebtn sec" data-act="restore">${icon("undo")}Undo cancellation</button>` : `<button class="notebtn sec warn" data-act="cancelask">${icon("cancel")}Cancel a lesson</button>`)}</div>
 ${d.partCancels.map((c) => `<div class="cxrow"><span>Cancelled: <strong>${esc(c.label)}</strong>${c.reason ? ` (${esc(c.reason)})` : ""}${c.email ? ' <span class="ghost">parents to be emailed (queued)</span>' : ""}</span><button class="notebtn sec" data-act="uncx" data-k="${esc(c.key)}">${icon("undo")}Undo</button></div>`).join("")}
     ${oe ? "" : banner}${d.left && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday">${icon("checkall")}All present for the day</button><div class="ghost" style="margin-top:6px;font-size:12px">Marks only the ${d.left} not marked yet</div></div>` : ""}${alerts}
@@ -779,11 +800,14 @@ ${d.partCancels.map((c) => `<div class="cxrow"><span>Cancelled: <strong>${esc(c.
   </div></div></div></div>`;
 }
 
+function teacherSelectorProfile(teacher: {id:string;name:string}|undefined,description:string): string {
+  return teacher ? `<span class="person-selector-link">${link('teacher',teacher.id,description + ': ' + teacher.name)}</span>` : '';
+}
 function filterBar(o: Overview): string {
   const opt = (v: string, l: string, cur: string) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(l)}</option>`;
   const active = fTeacher || fDept || fStatus !== "all";
   return `<div class="filters"><div class="seg">${(["all", "incomplete", "complete"] as const).map((k) => `<button class="${fStatus === k ? "on" : ""}" data-act="fstatus" data-v="${k}">${k === "all" ? "All" : k === "incomplete" ? "Incomplete" : "Complete"}</button>`).join("")}</div>
-    <div class="frow"><label>Teacher <select id="fTeacher">${opt("", "All teachers", fTeacher)}${o.teachers.map((t) => opt(t.id, t.name, fTeacher)).join("")}</select></label>
+    <div class="frow"><div><label>Teacher <select id="fTeacher">${opt("", "All teachers", fTeacher)}${o.teachers.map((t) => opt(t.id, t.name, fTeacher)).join("")}</select></label>${teacherSelectorProfile(o.teachers.find(t => t.id === fTeacher),"Profile")}</div>
     <label>Department <select id="fDept">${opt("", "All departments", fDept)}${o.departments.map((d) => opt(d.name, `${d.name} (head: ${d.head})${d.lessons ? "" : ""}`, fDept)).join("")}</select></label></div>
     <div class="fnote">Showing ${o.rows.length} of ${o.totalTeachers} teachers${active ? ` &middot; <span class="reset" data-act="fclear">clear filters</span>` : ""}${fDept ? ` &middot; counts are for ${esc(fDept)} lessons only` : ""}</div></div>`;
 }
@@ -795,8 +819,10 @@ function roomsCard(): string {
     ${w.rows.filter((r) => !r.kgChildOf).map((r) => {
       const kids = w.rows.filter((x) => x.kgChildOf === r.teacherId);
       const who = kids.length ? r.name.match(/^(.*) (\([^()]*\))$/) : null;
-      const label = who ? `${esc(who[1])}<br><span class="kgteam-who">${esc(who[2])}</span>` : esc(r.name);
-      const input = (x: RoomWeek["rows"][number]) => `<label class="roomrow"><span>${x === r ? label : esc(x.name)}</span><input class="field" data-room="${esc(x.teacherId)}" value="${esc(roomDraftDate === w.date && x.teacherId in roomDraft ? roomDraft[x.teacherId] : x.room)}" placeholder="${x === r ? (x.usual ? `${esc(x.usual)} (expected)` : "Room TBC") : (x.usual ? `Same as the other groups: ${esc(x.usual)}` : "Same as the other groups")}" maxlength="60" autocomplete="off"></label>`;
+      const whoName = who?.[1] ?? r.name;
+      const primary = visibleTeacherNames.find(t => t.id === r.teacherId && t.name === whoName);
+      const label = `<span>${link('teacher',primary?.id,whoName)}${who ? `<br><span class="kgteam-who">${esc(who[2])}</span>` : ''}</span>`;
+      const input = (x: RoomWeek["rows"][number]) => `<div class="roomrow">${x === r ? label : `<span>${esc(x.name)}</span>`}<input class="field" aria-label="Room for ${esc(x.name)}" data-room="${esc(x.teacherId)}" value="${esc(roomDraftDate === w.date && x.teacherId in roomDraft ? roomDraft[x.teacherId] : x.room)}" placeholder="${x === r ? (x.usual ? `${esc(x.usual)} (expected)` : "Room TBC") : (x.usual ? `Same as the other groups: ${esc(x.usual)}` : "Same as the other groups")}" maxlength="60" autocomplete="off"></div>`;
       const open = kgOpen === r.teacherId;
       return input(r) + (kids.length ? `<button type="button" class="notebtn sec kgtoggle" data-act="kgtoggle" data-k="${esc(r.teacherId)}" aria-expanded="${open}" style="margin:-4px 0 8px">${open ? "Hide group rooms" : "One group in a different room?"} <span class="rp-chev" aria-hidden="true">${open ? "&#9650;" : "&#9660;"}</span></button><div class="kgsub" data-kg="${esc(r.teacherId)}" style="display:${open ? "" : "none"}">${kids.map((x) => input(x)).join("")}</div>` : "");
     }).join("")}
@@ -805,7 +831,7 @@ function roomsCard(): string {
     </div></div>`;
 }
 function officeView(o: Overview): string {
-  const rows = o.rows.map((r) => `<tr><td class="who">${esc(r.teacher)}</td><td data-label="Lessons">${esc(r.lessons)}</td><td data-label="Marked">${r.marked}/${r.total}</td>
+  const rows = o.rows.map((r) => `<tr><td class="who">${link("teacher",r.teacherId,r.teacher)}</td><td data-label="Lessons">${esc(r.lessons)}</td><td data-label="Marked">${r.marked}/${r.total}</td>
     <td data-label="Status"><span class="pill ${r.state}">${esc(r.stateText)}</span></td><td data-label="Last saved">${esc(r.lastSaved)}</td></tr>`).join("");
   const tn = o.teachers.find((t) => t.id === fTeacher)?.name;
   const absL = o.absences.filter((a) => !tn || a.teacher === tn), cxL = o.cancellations.filter((c) => !tn || c.teacher === tn);
@@ -813,16 +839,16 @@ function officeView(o: Overview): string {
     const seen: string[] = []; for (const r of rows) if (!seen.includes(r.date)) seen.push(r.date);
     return seen.map((d) => `<div class="upg"><div class="upgd">${esc(d)}</div>${rows.filter((r) => r.date === d).map(one).join("")}</div>`).join("");
   };
-  const abs = absL.length ? dateGroups(absL, (a) => `<div class="upr k-absence"><div class="upd">${esc(a.pupilName)}</div><div class="ups">Absence reported</div><div class="upn">with ${esc(a.teacher)}${a.reason ? ` &middot; ${esc(a.reason)}` : ""}</div><div class="upn">${a.changedAt ? `Updated by a parent at ${esc(a.changedAt)}` : `Reported ${esc(a.at)}`}</div></div>`) : '<div class="upempty">No absences reported.</div>';
-  const cx = cxL.length ? dateGroups(cxL, (c) => `<div class="upr k-cancelled"><div class="upd">${esc(c.teacher)}</div><div class="ups">Cancelled</div><div class="upn">${esc(c.scope.charAt(0).toUpperCase() + c.scope.slice(1))}${c.reason ? ` &middot; ${esc(c.reason)}` : ""}</div>${c.emailRequested ? '<div class="upn">Parents to be emailed (queued)</div>' : ""}</div>`) : '<div class="upempty">No cancelled dates.</div>';
+  const abs = absL.length ? dateGroups(absL, (a) => `<div class="upr k-absence"><div class="upd">${link("pupil",a.pupilId,a.pupilName)}</div><div class="ups">Absence reported</div><div class="upn">with ${teacherNamed(a.teacher)}${a.reason ? ` &middot; ${esc(a.reason)}` : ""}</div><div class="upn">${a.changedAt ? `Updated by a parent at ${esc(a.changedAt)}` : `Reported ${esc(a.at)}`}</div></div>`) : '<div class="upempty">No absences reported.</div>';
+  const cx = cxL.length ? dateGroups(cxL, (c) => `<div class="upr k-cancelled"><div class="upd">${teacherNamed(c.teacher)}</div><div class="ups">Cancelled</div><div class="upn">${esc(c.scope.charAt(0).toUpperCase() + c.scope.slice(1))}${c.reason ? ` &middot; ${esc(c.reason)}` : ""}</div>${c.emailRequested ? '<div class="upn">Parents to be emailed (queued)</div>' : ""}</div>`) : '<div class="upempty">No cancelled dates.</div>';
   const au = o.audit.length ? o.audit.map((a) => `<div class="logrow"><span class="t">${esc(a.at)}</span><span><strong>${esc(a.who)}</strong> ${esc(a.what)}</span></div>`).join("") : '<div class="logrow"><span class="ghost">No changes yet</span></div>';
-  const em = offThreads.length ? offThreads.map((t) => `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong><span class="ghost">${esc(t.at)}</span></div><div class="msg-to">${t.startedBy === "parent" ? `A parent to ${esc(t.to)}` : `${esc(t.teacher ?? "")} to ${esc(t.to)}`}${t.localOnly ? " · Not delivered" : ""}</div>${t.body ? `<div class="msg-body">${messageHtml(t.body, t.bodyHtml)}</div>` : ""}${t.families.map((f) => `<div class="msg-fam"><div class="msg-fn">${esc(f.name)}</div>${f.msgs.map((m) => `<div class="msg-b ${m.from}"><div class="msg-w">${esc(m.name)} &middot; ${esc(m.at)}${"localOnly" in m && m.localOnly ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}</div>`).join("")}</div>`).join("") : '<div class="logrow"><span class="ghost">None yet.</span></div>';
+  const em = offThreads.length ? offThreads.map((t) => `<div class="msg-card"><div class="msg-h"><strong>${esc(t.subject)}</strong><span class="ghost">${esc(t.at)}</span></div><div class="msg-to">${t.startedBy === "parent" ? `A parent to ${teacherNamed(t.to)}` : `${teacherNamed(t.teacher ?? "")} to ${esc(t.to)}`}${t.localOnly ? " · Not delivered" : ""}</div>${t.body ? `<div class="msg-body">${messageHtml(t.body, t.bodyHtml)}</div>` : ""}${t.families.map((f) => `<div class="msg-fam"><div class="msg-fn">${visibleParentName(f.msgs.slice().reverse().find(m => m.from === "parent")?.by,f.name)}</div>${f.msgs.map((m) => `<div class="msg-b ${m.from}"><div class="msg-w">${m.from === "parent" ? visibleParentName(m.by,m.name) : teacherNamed(m.name)} &middot; ${esc(m.at)}${"localOnly" in m && m.localOnly ? " · Not delivered" : ""}</div><div class="msg-t">${messageHtml(m.text, m.textHtml)}</div></div>`).join("")}</div>`).join("")}</div>`).join("") : '<div class="logrow"><span class="ghost">None yet.</span></div>';
   const reg_card = `<div class="card">
     <div class="dash-head"><h2>Registers &middot; ${esc(longDate(o.date))}</h2><span class="live">Live</span></div>
     ${filterBar(o)}
     <table class="dash"><thead><tr><th>Teacher</th><th>Lessons</th><th>Marked</th><th>Status</th><th>Last saved</th></tr></thead><tbody>${rows || '<tr><td class="who ghost">No teachers match these filters</td></tr>'}</tbody></table></div>`;
   const edit_card = `<div class="card" style="margin-top:16px"><div class="sect-title">Edit a past register</div>
-      <div class="filters" style="border:0"><div class="frow"><label>Teacher <select id="eTeacher">${o.teachers.map((t) => `<option value="${esc(t.id)}"${t.id === (eTeacher || o.teachers[0]?.id) ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>
+      <div class="filters" style="border:0"><div class="frow"><div><label>Teacher <select id="eTeacher">${o.teachers.map((t) => `<option value="${esc(t.id)}"${t.id === (eTeacher || o.teachers[0]?.id) ? " selected" : ""}>${esc(t.name)}</option>`).join("")}</select></label>${teacherSelectorProfile(o.teachers.find(t => t.id === (eTeacher || o.teachers[0]?.id)),"Profile")}</div>
       <label>Date <select id="eDate">${o.pastDates.map((d) => `<option value="${d.iso}"${d.iso === (eDate || o.pastDates[0]?.iso) ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select></label></div>
       <button class="bigbtn" style="width:100%;margin:10px 0 0" data-act="openedit">Open register to edit</button>
 </div></div>`;
@@ -851,7 +877,7 @@ function officeView(o: Overview): string {
   const done = o.rows.filter((r) => r.state === "ok").length, open = o.rows.filter((r) => r.state !== "ok");
   const tile = (n: string | number, l: string, tab: string, sub = "") => `<button type="button" class="oh-tile" data-act="otab" data-tab="${tab}"><span class="n">${n}</span><span class="l">${l}</span>${sub ? `<span class="s">${sub}</span>` : ""}</button>`;
   const homeTab = `<div class="oh-tiles">${tile(`${done}/${o.rows.length}`, "Registers done", "registers", esc(longDate(o.date)))}${tile(o.absences.length, o.absences.length === 1 ? "Absence reported" : "Absences reported", "home", "by parents, upcoming")}${tile(o.cancellations.length, o.cancellations.length === 1 ? "Cancelled date" : "Cancelled dates", "home", "by teachers")}${tile(o.emails.length, GUEST ? (o.emails.length === 1 ? "Message logged" : "Messages logged") : (o.emails.length === 1 ? "Email logged" : "Emails logged"), "activity", GUEST ? "" : "from teachers")}</div>
-    <div class="ogrid"><div class="card" style="margin-top:16px"><div class="sect-title">Registers still to finish</div>${open.length ? open.map((r) => `<div class="logrow nowrapx"><span style="flex:1 1 auto;min-width:0"><strong>${esc(r.teacher)}</strong> <span class="ghost">${esc(r.lessons).split(" + ").map((x) => `<span style="white-space:nowrap">${x}</span>`).join(" + ")}</span></span><span class="pill ${r.state}" style="margin-left:auto;flex:none;white-space:nowrap">${esc(r.stateText)}</span></div>`).join("") + `<div style="padding:10px 16px 14px"><button class="bigbtn" style="width:100%;margin:0" data-act="otab" data-tab="registers">Open registers</button></div>` : '<div class="logrow"><span class="ghost">All registers are done.</span></div>'}</div>
+    <div class="ogrid"><div class="card" style="margin-top:16px"><div class="sect-title">Registers still to finish</div>${open.length ? open.map((r) => `<div class="logrow nowrapx"><span style="flex:1 1 auto;min-width:0"><strong>${link("teacher",r.teacherId,r.teacher)}</strong> <span class="ghost">${esc(r.lessons).split(" + ").map((x) => `<span style="white-space:nowrap">${x}</span>`).join(" + ")}</span></span><span class="pill ${r.state}" style="margin-left:auto;flex:none;white-space:nowrap">${esc(r.stateText)}</span></div>`).join("") + `<div style="padding:10px 16px 14px"><button class="bigbtn" style="width:100%;margin:0" data-act="otab" data-tab="registers">Open registers</button></div>` : '<div class="logrow"><span class="ghost">All registers are done.</span></div>'}</div>
     <div class="card" style="margin-top:16px"><div class="sect-title">Upcoming absences reported by parents</div>${abs}<div class="sect-title">Cancelled dates</div>${cx}</div></div>`;
   const regTab = `<div class="ogrid ogreg"><div style="margin-top:16px">${reg_card}</div><div class="ocol">${edit_card}</div></div>`;
   const actTab = `<div class="ogrid">${auditCard(o.audit)}<div class="card" style="margin-top:16px"><div class="sect-title">${GUEST ? "Message history" : "Emails"}</div>${composeCard()}${em}</div></div>`;
@@ -931,9 +957,14 @@ async function renderCore() {
     if (s.role === "teacher") { tThreads = await store.teacherThreads(); colleagueThreads = store.colleagueThreads(); hdDay = await store.teacherDay(); if (tView === "messages") { tAud = await store.messageAudience(); tColleagues = store.colleagueRecipients(); } }
     if (s.role === "office") { offThreads = await store.officeThreads(); tAud = await store.messageAudience(); }
     { const un = [...tThreads.flatMap((t) => t.families.filter((f) => f.unread).map((f) => `${t.id}|${f.familyId}`)), ...colleagueThreads.filter(t => t.unread).map(t => `colleague|${t.id}`)]; un.forEach((k) => tmNew.add(k)); if (tView !== "messages") for (const k of [...tmNew]) if (!un.includes(k)) tmNew.delete(k); }
+    if (s.role === 'teacher' || s.role === 'office') {
+      const directory = store.directorySearch();
+      visiblePupilNames = directory.pupils;
+      visibleTeacherNames = s.role === 'office' ? directory.teachers : [...store.teacherContacts(),{id:s.userId,name:s.name}];
+    }
     if (person && (s.role === "teacher" || s.role === "office")) {
-      pp = person.kind === "pupil" ? await store.pupilPage(person.id) : null;
-      tp = person.kind === "teacher" ? await store.teacherPage(person.id) : null;
+      pp = person.kind === "pupil" ? await store.pupilPage(person.id).catch(() => null) : null;
+      tp = person.kind === "teacher" ? await store.teacherPage(person.id).catch(() => null) : null;
       root.innerHTML = header() + personView();
     }
     else if (s.role === "teacher" && tView === "messages") { const snap = tThreads; root.innerHTML = `<div class="teacher-messages">${header()}${messagesView()}</div>`; for (const t of snap) if (t.families.some((f) => f.unread)) void store.markThreadRead(t.id); const unread = colleagueThreads.filter(t => t.unread).map(t => t.id); if (unread.length) store.markColleagueThreadsRead(unread); }
@@ -1241,6 +1272,10 @@ root.addEventListener("click", async (e) => {
   if (!el) return;
   const keep = keepSel(el);
   const act = el.dataset.act, id = el.dataset.id ?? "";
+  if (el.matches('a.person-link')) {
+    if (e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+  }
   if (GUEST && act && (/^(?:inv|obinvite|peopleedit|peoplesave)/.test(act) || ["profile", "pftab", "forgot", "signout"].includes(act) || (act === "otab" && el.dataset.tab === "onboarding"))) return;
   if (act === "termopen" || act === "termcancel") {
     if (!GUEST_PEOPLE || store.session()?.role !== "teacher" || tView !== "timetable") return;
@@ -1284,9 +1319,17 @@ root.addEventListener("click", async (e) => {
   else if (act === "menu") { menuOpen = !menuOpen; menuView = "main"; noticesOpen = false; }
   else if (act === "bell") { noticesOpen = !noticesOpen; menuOpen = false; }
   else if (act === "noticesread") await store.markNoticesRead();
-  else if (act === "pupilopen") { person = { kind: "pupil", id }; sheet = null; window.scrollTo(0, 0); }
-  else if (act === "teacheropen") { person = { kind: "teacher", id }; sheet = null; window.scrollTo(0, 0); }
-  else if (act === "personback") { if (history.length > 1) { history.back(); return; } person = null; }
+  else if (act === 'pupilopen' || act === 'teacheropen' || act === 'parentopen') {
+    const kind = act === 'pupilopen' ? 'pupil' : act === 'teacheropen' ? 'teacher' : 'parent';
+    if (person?.kind === kind && person.id === id) return;
+    profileTrail.open(el,ownerKey(),{person,tab:oTab,view:tView,date:viewDate});
+    person = {kind,id}; sheet = null; menuOpen = false;
+    await render(); profileTrail.heading(); return;
+  }
+  else if (act === 'personback') {
+    if (profileTrail.returnToSource(ownerKey()) || backToTeacherDirectory()) return;
+    person = null;
+  }
   else if (act === "pupilemail") { person = null; tView = "messages"; tcOpen = true; tcToOpen = false; tcLane = "families"; tcAuds = ["pupils"]; tcPick = [id]; tcQuery = ""; }
   else if (act === "pupilnote") { noteFor = id; person = null; tView = "notes"; sheet = { kind: "noteadd", slotId: "" }; nAdd = { key: "", date: "", text: "", shared: true }; }
   else if (act === "pupilreport") { rpFor = id; person = null; tView = "notes"; }
@@ -1458,11 +1501,20 @@ root.addEventListener("change", (e) => {
     if (t.id === "naDate") { nAdd.date = t.value; nAdd.key = ""; nAdd.text = ""; } else { nAdd.key = t.value; nAdd.text = ""; }
     void render(); return;
   }
-  if (t.id === "rpTeacher") { rpTeacher = t.value; rpShown = 25; } else if (t.id === "obStatus") { obStatus = t.value; obShown = 25; } else if (t.id === "obRole") { obRole = t.value; obShown = 25; } else if (t.id === "auCat") { aCat = t.value; aShown = AU_PAGE; } else if (t.id === "auRole") { aRole = t.value; aShown = AU_PAGE; } else if (t.id === "auFrom" || t.id === "auTo") { if (t.id === "auFrom") aFrom = t.value; else aTo = t.value; aShown = AU_PAGE; } else if (t.id === "fTeacher") fTeacher = t.value; else if (t.id === "fDept") fDept = t.value; else if (t.id === "eTeacher") { eTeacher = t.value; return; } else if (t.id === "eDate") { eDate = t.value; return; } else if (t.id === "rDate") { rDate = t.value; roomMsg = ""; roomDraft = {}; roomDraftDate = ""; } else if (t.id === "nSubject") nSubject = t.value; else if (t.id === "nTeacher") { nTeacher = t.value; nSubject = ""; } else return;
-  void render();
+  if (t.id === "rpTeacher") { rpTeacher = t.value; rpShown = 25; } else if (t.id === "obStatus") { obStatus = t.value; obShown = 25; } else if (t.id === "obRole") { obRole = t.value; obShown = 25; } else if (t.id === "auCat") { aCat = t.value; aShown = AU_PAGE; } else if (t.id === "auRole") { aRole = t.value; aShown = AU_PAGE; } else if (t.id === "auFrom" || t.id === "auTo") { if (t.id === "auFrom") aFrom = t.value; else aTo = t.value; aShown = AU_PAGE; } else if (t.id === "fTeacher") fTeacher = t.value; else if (t.id === "fDept") fDept = t.value; else if (t.id === "eTeacher") eTeacher = t.value; else if (t.id === "eDate") { eDate = t.value; return; } else if (t.id === "rDate") { rDate = t.value; roomMsg = ""; roomDraft = {}; roomDraftDate = ""; } else if (t.id === "nSubject") nSubject = t.value; else if (t.id === "nTeacher") { nTeacher = t.value; nSubject = ""; } else return;
+  if (t.id === 'fTeacher' || t.id === 'eTeacher') {
+    const focus = t.id;
+    void render().then(() => root.querySelector<HTMLElement>(`#${focus}`)?.focus({preventScroll:true}));
+  } else void render();
 });
 store.subscribe(() => { if (!sheet && !termOpen && !addPerson) void render(); });
-window.addEventListener("popstate", () => { routedFor = ""; sheet = null; pick = ""; menuOpen = false; void render(); window.scrollTo(0, 0); });
+window.addEventListener("popstate", () => {
+  const restore = profileTrail.restore(ownerKey());
+  sheet = null; pick = ""; menuOpen = false;
+  if (restore) { const v = restore.view; person = v.person; oTab = v.tab; tView = v.view; viewDate = v.date; }
+  else routedFor = "";
+  void render().then(() => restore ? restore.focus() : person ? profileTrail.heading() : window.scrollTo(0,0));
+});
 if (GUEST && !GUEST_CHOOSER) {
   const explicit = location.pathname === BASE && (guestChoice === 'teacher' || guestChoice === 'office') ? guestChoice : undefined;
   const current = store.session()?.role;
@@ -1482,5 +1534,5 @@ if (!GUEST && new URLSearchParams(location.search).get("as") === "office") {
   if (SHOW_SWITCH && store.session() && store.session()!.role !== "office") { const a = store.demoAccounts().find((x) => x.role === "office"); if (a) store.demoSwitch(a.email); }
   history.replaceState(null, "", BASE);
 }
-void render();
+void render().then(() => { if (person && isFromTeacherDirectory()) profileTrail.heading(); });
 if (wantTour) void render().then(() => { if (store.session()) beginStaffTour(); });

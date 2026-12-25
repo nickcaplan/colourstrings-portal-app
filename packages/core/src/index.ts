@@ -11,6 +11,7 @@ export { installScrollLock } from "./scrollLock";
 export { joinView, forgotView, profileView, type ProfileUi, MIN_PASSWORD, type JoinStage } from "./onboarding";
 export { installStripCentre, installMenuFocus, headerHtml, themeIcon, themeAria, toggleHeaderTheme, initialOf, type MenuAccount } from "./header";
 export * from "./route";
+export * from "./personNavigation";
 export { icon, type IconName } from "./icons";
 export { DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus } from "./messageDrafts";
 export { startTour, type TourStep } from "./tour";

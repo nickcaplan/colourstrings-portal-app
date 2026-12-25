@@ -26,7 +26,7 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
    const cleanShot=async(name,wait)=>{
     if(wait) await wait.waitFor();
     await page.evaluate(()=>document.fonts.ready);
-    await page.screenshot({fullPage:['teacher-contact','office-people'].includes(name),path:`${out}/${name}--${layout}-${colorScheme}.png`});
+    await page.screenshot({fullPage:['teacher-contact','office-people','office-teacher-profile'].includes(name),path:`${out}/${name}--${layout}-${colorScheme}.png`});
     console.log(layout,colorScheme,name);
    };
    const goRole=async(name)=>{await goto('/explore/');await page.getByRole('link',{name,exact:true}).click();await page.locator('.hd-avatar').waitFor();};
@@ -55,6 +55,10 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
     await visit('/explore/staff/'+section);
     await cleanShot('office-'+section,page.locator('.portal-shortcuts a[aria-current="page"]').count() && width>=700 ? page.locator('.portal-shortcuts a[aria-current="page"]') : page.locator('.content').first());
    }
+   await visit('/explore/staff/registers');
+   await page.locator('#fTeacher').selectOption('t-oak');
+   await page.locator('.dash').getByRole('link',{name:'Idris Bellmere',exact:true}).click();
+   await cleanShot('office-teacher-profile',page.getByRole('heading',{level:1,name:'Idris Bellmere'}));
    await visit('/explore/staff/people');
    await page.locator('.plist .teacher-contact-link').filter({hasText:'Nell Wrenford'}).click();
    await cleanShot('teacher-contact',page.locator('.teacher-contact-email'));
@@ -65,6 +69,9 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
    await button('Message teacher').click();
    await cleanShot('teacher-contact-message',page.getByRole('textbox',{name:'Message',exact:true}));
    await goRole('Parent');await cleanShot('parent-home',button('Report an absence'));
+   await page.locator('h2.pagetitle a.person-link').click();
+   await cleanShot('parent-profile',page.locator('.family-profile h1'));
+   await button('Back').click();await button('Report an absence').waitFor();
    await button('Report an absence').click();await cleanShot('absence-dialog',page.getByRole('dialog'));
    for(const [section,shot] of [['timetable','parent-timetable'],['register','parent-register']]){await visit('/explore/parents/'+section);await cleanShot(shot,page.locator('.content').first());}
    await visit('/explore/parents/invoices/FAM-204');

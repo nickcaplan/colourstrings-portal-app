@@ -1092,6 +1092,9 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 /* Person pages and name links (11 Dec 2026): names are links, blue means tappable. */
 .plink{border:0;background:none;padding:0;margin:0;color:var(--blue-ink);font:inherit;font-weight:inherit;cursor:pointer;text-align:left}
 .plink:hover{text-decoration:underline}
+.person-link{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:.16em}
+.person-selector-link{display:block;margin-block:2px 0;min-width:0}
+[data-person-heading]:focus{outline:none}
 .person-actions{display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 10px}
 .pp-sec{border-top:1px solid var(--line);padding-bottom:10px}
 .pp-row{display:flex;align-items:center;gap:10px;padding:8px 16px;font-size:14px}
@@ -1495,3 +1498,18 @@ html.menu-document-open{overflow:visible;scroll-behavior:auto}
 
 .section-panel[open]{overflow:visible}
 .section-panel.menu-document[open]{position:relative;inset:auto;margin:0 auto;width:min(100%,430px);height:auto;min-height:100dvh;max-height:none;border-radius:0;box-shadow:none;overflow:visible}
+
+/* Profiles use more than one column only when each column can hold its labels. */
+.profile-title{padding:12px 16px 4px}
+.profile-title .pagetitle{font-size:clamp(1.35rem,calc(1rem + 2vw),2rem);overflow-wrap:anywhere;margin:12px 0 4px}
+.profile-name-list li{padding-inline:16px}
+.person-selector-link:empty{display:none}
+.profile-columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:0 16px}
+.profile-columns>:only-child{grid-column:1/-1}
+.profile-name-list{list-style:none;padding:0;margin:0}
+.person-office-fields{padding:0 16px 16px}
+
+.profile-facts{display:grid;gap:8px;margin:0;padding:8px 16px 12px}
+.profile-facts dt{color:var(--muted)}
+.profile-facts dd{margin:2px 0 0;overflow-wrap:anywhere}
+.profile-columns>.pp-sec{min-width:0}

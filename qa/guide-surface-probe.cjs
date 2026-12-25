@@ -6,8 +6,8 @@ const { chromium } = require('playwright');
 const origin = 'https://colourstrings-portal-staging.pages.dev';
 const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.svg':'image/svg+xml','.png':'image/png'};
 const routes={
-  explore:['chooser'],teacher:['home','register','timetable','notes','messages'],office:['home','registers','activity','people','rooms','notes','pupil-page'],
-  parent:['home','timetable','register','reports','invoices','messages'],finance:['balances','exceptions','reminders','deposits','extras','staff','bursary'],
+  explore:['chooser'],teacher:['home','register','timetable','notes','messages'],office:['home','registers','activity','people','rooms','notes','pupil-page','teacher-profile'],
+  parent:['home','timetable','register','reports','invoices','messages','carer-profile'],finance:['balances','exceptions','reminders','deposits','extras','staff','bursary'],
   admissions:['board','application','guide'],
 };
 const entry={teacher:'/explore/staff/?role=teacher',office:'/explore/staff/?role=office',parent:'/explore/parents/?role=parent',finance:'/explore/finance/'};
@@ -50,13 +50,24 @@ async function probe(root,hosted=false){
           if(area==='office')availability['school-onboarding']=menu.includes('onboarding');
         }
         for(const view of views){
-          const id=`${area}/${view}`,url=routeFor(area,view==='pupil-page'?'people':view);
+          const id=`${area}/${view}`,url=routeFor(area,({'pupil-page':'people','teacher-profile':'registers','carer-profile':'home'})[view]??view);
           const response=await page.goto(origin+url,{waitUntil:'domcontentloaded'});
           assert.equal(response.status(),200,id);
           await page.locator(ready[area]||'.hd-avatar').first().waitFor();
           if(view==='pupil-page'){
             await page.locator('[data-act="pupilopen"]:visible').first().click();
             assert.match(new URL(page.url()).pathname,/\/pupils\//);
+          }
+          if(view==='teacher-profile'){
+            await page.locator('#fTeacher').selectOption('t-oak');
+            await page.locator('.dash').getByRole('link',{name:'Idris Bellmere',exact:true}).click();
+            await page.getByRole('heading',{level:1,name:'Idris Bellmere'}).waitFor();
+            assert.match(new URL(page.url()).pathname,/\/teachers\//);
+          }
+          if(view==='carer-profile'){
+            await page.locator('h2.pagetitle a.person-link').click();
+            await page.locator('.family-profile h1').waitFor();
+            assert.match(new URL(page.url()).pathname,/\/carers\//);
           }
           if(area==='explore'){
             const links=await page.locator('.guest-roles a').evaluateAll(es=>es.map(e=>new URL(e.href).pathname));

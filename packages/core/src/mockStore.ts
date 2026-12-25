@@ -921,6 +921,7 @@ export class MockStore implements RegisterStore {
       room: (currentTeacher ?? formerTeacher)?.room,
       roles: roles.held.map(role => HELD_ROLE_LABEL[role]),
       pupils: [...new Set(current)].map(id => this.pupilFullName(id)).sort((a, b) => a.localeCompare(b)),
+      currentPupils: [...new Set(current)].map(id => ({id,name:this.pupilFullName(id)})).sort((a,b)=>a.name.localeCompare(b.name)),
     };
   }
   private contactSender(role: TeacherContactRole): { id: string; name: string } | null {
@@ -1017,6 +1018,33 @@ export class MockStore implements RegisterStore {
     return { pupils: ids.map(id => ({ id, name: this.pupilFullName(id) })).sort((a, b) => a.name.localeCompare(b.name)),
       teachers: office ? this.s.teachers.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)) : [] };
   }
+  /** The parent view can see only its household; a teacher sees only their own pupils' carers. */
+  visibleParents() {
+    const me = this.session();
+    if (!me) return [];
+    const ownPupils = me.role === 'teacher' ? new Set(this.pupilsOf(me.userId)) : null;
+    const parentPupils = me.role === 'parent' ? this.kids().map(p => p.id) : [];
+    const people = new Map<string,{id:string;name:string;pupils:{id:string;name:string}[]}>();
+    for (const a of [...DEMO_ACCOUNTS,...this.s.accounts]) {
+      const parent = a.session;
+      if (parent.role !== 'parent' && !this.isStaffParent(parent.userId)) continue;
+      if (me.role === 'parent' && (parent.userId !== me.userId && this.household(parent.userId) !== this.household(me.userId))) continue;
+      const ids = (this.famOf(parent.userId) ?? (parent.userId === me.userId ? parentPupils : [])).filter(id => !ownPupils || ownPupils.has(id));
+      if (!ids.length && me.role !== 'office' && parent.userId !== me.userId) continue;
+      people.set(parent.userId,{id:parent.userId,name:parent.userId === me.userId ? me.name : parent.name,pupils:ids.map(id => ({id,name:this.pupilFullName(id)}))});
+    }
+    return [...people.values()];
+  }
+  parentPerson(id: string) { return this.visibleParents().find(p => p.id === id) ?? null; }
+  familyPupilNames() { return this.kids().map(({id,name}) => ({id,name})); }
+  /** Pupil profile in Parent, with family-visible facts only. */
+  familyPupilPerson(id: string) {
+    const child = this.kids().find(p => p.id === id);
+    if (!child) return null;
+    const teachers = [...this.teacherLinks()].filter(([,t]) => t.kids.has(id)).map(([id,t]) => ({id,name:t.name}));
+    return {id,name:child.name,teachers,lessons:[...new Set(child.lessons.map(s => s.group ? classLabel(s.group) : s.instrument || 'Individual lesson'))]};
+  }
+
   /** Staff: one pupil's page. Teachers see only their own pupils; the office sees all. */
   async pupilPage(pupilId: string): Promise<import("./types").PupilPage> {
     const { me, office } = this.sender();
@@ -1047,7 +1075,7 @@ export class MockStore implements RegisterStore {
   }
   /** Staff: one teacher's page. Any staff member can see directory-level detail. */
   async teacherPage(teacherId: string): Promise<import("./types").TeacherPage> {
-    this.sender();
+    const {me,office} = this.sender();
     const t = this.s.teachers.find((x) => x.id === teacherId);
     if (!t) throw new Error("That teacher was not found.");
     const hod = this.rolesOf(teacherId, "teacher").hod;
@@ -1056,7 +1084,7 @@ export class MockStore implements RegisterStore {
     const classTeachers = (g: string) => [...new Map(this.s.slots.filter((x) => x.group === g).map((x) => [x.teacherId, { id: x.teacherId, name: this.s.teachers.find((y) => y.id === x.teacherId)?.name ?? "" }])).values()].sort((a, b) => a.name.localeCompare(b.name));
     const classes = [...new Set(mine.filter((x) => x.kind === "group" && x.group).map((x) => x.group!))].sort().map((g) => ({ name: g, teachers: classTeachers(g) }));
     const today = mine.filter((x) => x.date === config.demoDate);
-    return { id: teacherId, name: t.name, department, classes, lessons: today.map((x) => ({ time: x.time, title: x.title, group: x.group })), marked: today.filter((x) => this.s.marks[x.id]).length, total: today.length };
+    return { id: teacherId, name: t.name, department, classes, lessons: today.map((x) => ({ time: x.time, title: office || x.teacherId === me.userId || !x.pupilId ? x.title : "Individual lesson", group: x.group, pupilId: office || x.teacherId === me.userId ? x.pupilId : undefined })), marked: today.filter((x) => this.s.marks[x.id]).length, total: today.length };
   }
   /** Parents: the teacher card behind a teacher's name. */
   async parentTeacherCard(teacherId: string): Promise<import("./types").ParentTeacherCard> {
