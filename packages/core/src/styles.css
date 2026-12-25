@@ -1381,6 +1381,8 @@ html:has(.section-panel[open]) .section-trigger{visibility:hidden}
 .explore-overview,.explore-role-list{min-width:0}
 .explore-overview{position:relative;isolation:isolate;overflow:clip;padding:18px 16px 20px;background:var(--explore-panel);border:1px solid var(--explore-panel-edge);border-radius:16px;container-type:inline-size}
 .explore-overview h1{position:relative;font-family:var(--serif);font-weight:600;font-size:2.625rem;line-height:1.02;letter-spacing:-.045em;max-width:100%;margin:0;overflow-wrap:anywhere}
+/* The programmatically focused reading heading is not a keyboard control. */
+.explore-overview > h1[tabindex="-1"]:focus{outline:none}
 .explore-overview h1 span{display:block;color:var(--explore-accent)}
 .explore-intro{position:relative;font-size:1.125rem;line-height:1.36;color:var(--ink);margin:.5em 0 0}
 .explore-welcome .explore-role-list{margin:16px 0 0;gap:7px}
