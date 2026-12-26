@@ -18,7 +18,8 @@
 .teacher-contact-facts dt,.teacher-contact-meta{color:var(--muted)}
 .teacher-contact-facts dd,.teacher-contact-meta{margin:4px 0 0}
 .teacher-contact:has(#teacher-contact-message) #teacher-contact-title[tabindex="-1"]:focus{outline:none}
-.teacher-contact-party{margin:0 0 4px}
+.teacher-contact-party{display:flex;flex-wrap:wrap;align-items:center;gap:0 .25em;min-block-size:44px;margin:0 0 4px}
+.teacher-contact-party > :not(strong){max-inline-size:100%}
 .teacher-contact-party + .addlbl{margin-top:12px}
 .teacher-contact-form .field{width:100%;min-width:0;font-size:1rem}
 .teacher-contact-form textarea{max-height:220px;resize:vertical;scroll-margin-block:16px}
