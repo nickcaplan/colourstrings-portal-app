@@ -1,4 +1,4 @@
-import { esc } from '@cms/core';
+import { esc, icon } from '@cms/core';
 import { closeRoleProfilePanel, openRoleProfilePanel } from './roleProfileNavigation';
 import './roleProfiles.css';
 import {
@@ -39,7 +39,7 @@ export function financePupilNames(invoice: Invoice): string {
 
 const profileItem = (label: string, value: string) => `<div><dt>${esc(label)}</dt><dd>${value}</dd></div>`;
 const profileLinks = (kind:FinancePersonKind, values:FinanceIdentity[]) => unique(values).map(({id,name}) => financePersonLink(kind,id,name)).join(', ');
-type Facts = { title:string; intro:string; facts:[string,string][] };
+type Facts = { title:string; intro?:string; facts:[string,string][]; pupils?:FinanceIdentity[]; layout?:'family' };
 
 export function financeProfileFacts(kind: FinancePersonKind, id: string): Facts | undefined {
   const person = financePeople()[kind].find(item=>item.id===id);
@@ -47,12 +47,11 @@ export function financeProfileFacts(kind: FinancePersonKind, id: string): Facts 
   const {name} = person;
   if (kind === 'family') {
     const related = invoices.filter(invoice => invoice.familyId === id);
-    const kids = profileLinks('student',related.flatMap(pupilRefs));
     return {
       title: `${name} account`,
-      intro: 'Family account details from Finance.',
+      layout: 'family',
+      pupils: unique(related.flatMap(pupilRefs)),
       facts: [
-        ['Pupils', kids || 'No pupils listed'],
         ['Invoices', related.map(invoice => esc(invoice.id)).join(', ') || 'No invoices listed'],
         ['Total invoiced', amount(related.reduce((sum, invoice) => sum + invoice.total, 0))],
         ['Paid to date', amount(related.reduce((sum, invoice) => sum + paid(invoice), 0))],
@@ -96,8 +95,8 @@ export function financeProfileFacts(kind: FinancePersonKind, id: string): Facts 
       facts: [
         ['Family accounts', profileLinks('family',accounts.map(familyRef)) || 'No family account listed'],
         ['Invoices', accounts.map(invoice => esc(invoice.id)).join(', ') || 'No invoices listed'],
-        ['Pupils', profileLinks('student',accounts.flatMap(pupilRefs)) || 'No pupils listed'],
       ],
+      pupils: unique(accounts.flatMap(pupilRefs)),
     };
   }
 
@@ -112,7 +111,11 @@ export function financeProfileFacts(kind: FinancePersonKind, id: string): Facts 
 }
 
 function financeProfileMarkup(profile: Facts): string {
-  return `<div class="role-profile-content"><header class="role-profile-heading"><div><p class="role-profile-kicker">Finance profile</p><h2 id="role-profile-title" tabindex="-1">${esc(profile.title)}</h2></div><button type="button" class="notebtn sec" data-role-profile-back>Back</button></header><p>${esc(profile.intro)}</p><dl class="role-profile-facts">${profile.facts.map(([label, value]) => profileItem(label, value)).join('')}</dl></div>`;
+  const pupils = profile.pupils?.length ? `<section class="finance-profile-pupils" aria-labelledby="finance-profile-pupils"><h3 id="finance-profile-pupils">Pupils</h3><ul role="list">${profile.pupils.map(({id,name})=>`<li>${financePersonLink('student',id,name)}</li>`).join('')}</ul></section>` : '';
+  return `<div class="role-profile-content finance-profile"${profile.layout === 'family' ? ' data-finance-family' : ''}>
+    <header class="role-profile-heading"><div><p class="role-profile-kicker">Finance profile</p><h2 id="role-profile-title" tabindex="-1">${esc(profile.title)}</h2></div><button type="button" class="notebtn sec finance-profile-back" data-role-profile-back>${icon('arrow')}Back</button></header>
+    ${profile.intro ? `<p>${esc(profile.intro)}</p>` : ''}${pupils}
+    ${profile.facts.length ? `<dl class="role-profile-facts">${profile.facts.map(([label, value]) => profileItem(label, value)).join('')}</dl>` : ''}</div>`;
 }
 
 export function installFinanceSuggestionProfiles(box: HTMLElement): void {

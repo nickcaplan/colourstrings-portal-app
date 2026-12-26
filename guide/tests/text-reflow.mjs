@@ -32,7 +32,7 @@ const boxes=page=>page.evaluate(()=>{
     return {top,right,bottom,left,width,height};
   };
   const size=q=>parseFloat(getComputedStyle(document.querySelector(q)).fontSize);
-  return {body:size('body'), prose:size('#family-balances + p'), step:size('.steps li'), footer:size('.page-footer'),
+  return {body:size('body'), prose:size('#finance-family-profile + p'), step:size('.steps li'), footer:size('.page-footer'),
     width:document.documentElement.scrollWidth, viewport:innerWidth,
     placeholder:canvas.measureText(search.placeholder).width,
     textWidth:search.getBoundingClientRect().width-parseFloat(style.paddingInlineStart)-parseFloat(style.paddingInlineEnd)-parseFloat(style.borderInlineStartWidth)-parseFloat(style.borderInlineEndWidth),
