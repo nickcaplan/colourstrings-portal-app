@@ -52,6 +52,10 @@ async function menuControls(menu, theme) {
   assert.equal(await close.textContent(),'');
   assert.deepEqual(await menu.locator('nav a:visible').evaluateAll(rows => rows.map(row=>{
     const r=row.getBoundingClientRect();
+    if (row.closest('.guide-menu-chapters')) {
+      const text=row.firstElementChild, icon=row.lastElementChild;
+      return r.height>=44 && text.scrollWidth<=text.clientWidth+1 && icon.matches('svg[aria-hidden=true]') ? null : row.textContent;
+    }
     const text=row.children[1];
     const glyphs = [row.children[0],row.children[2]].filter(holder=>holder.checkVisibility());
     const centered = glyphs.every(holder=>{
@@ -78,7 +82,8 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
   if (documentMode) {
     const last = menu.locator('nav a').last();
     await last.scrollIntoViewIfNeeded();
-    assert(await page.evaluate(()=>scrollY)>0);
+    const pageScroll = await page.evaluate(()=>({y:scrollY,canScroll:document.documentElement.scrollHeight>innerHeight}));
+    if (pageScroll.canScroll) assert(pageScroll.y>0);
     assert.equal(await menu.evaluate(node=>node.scrollTop),0);
   }
   const geometry = await menu.boundingBox();
@@ -149,9 +154,19 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width);
         await shot(page,`guide-view-${tag}`);
         await g.menuButton.click();
-        assert.deepEqual((await g.menu.locator('nav a').allTextContents()).slice(0,4),['Start here','Parents','Teachers','Office']);
-        assert.equal(await g.menu.locator('nav a[aria-current=page]').textContent(),'Teachers');
-        assert.equal(await g.menu.locator('a[href*="dashboard"]').count(),1,'only the local Guide office landing refers to its dashboard chapter');
+        assert.deepEqual(await g.menu.getByRole('heading',{level:3}).allTextContents(),['Start here','For teachers','For the office','For parents']);
+        assert.equal(await g.menu.locator('nav a[aria-current=page]').textContent(),'Take a register');
+        assert.deepEqual(await g.menu.locator('nav section a').evaluateAll(links=>links.map(a=>a.getAttribute('href'))),await page.evaluate(()=>window.GUIDE_INDEX.map(row=>row.url)));
+        assert.equal(await g.menu.locator('a[href*="dashboard"]').count(),1);
+        if (phone) {
+          assert.ok(await g.menu.evaluate(el=>el.classList.contains('menu-document')&&!el.matches(':modal')),'compact Guide uses a continuous document');
+          const last = g.menu.getByRole('link',{name:'Explore the Portal',exact:true});
+          await last.scrollIntoViewIfNeeded();
+          assert.ok(await page.evaluate(()=>scrollY)>0,'chapter access scrolls the page');
+          assert.equal(await g.menu.evaluate(el=>el.scrollTop),0,'chapter index does not scroll internally');
+          await shot(page,`guide-menu-end-${tag}`);
+          await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+        }
         await shot(page,`guide-menu-${tag}`);
         await menuControls(g.menu,theme);
         await g.menu.getByRole('button',{name:'Close'}).click(); await notOpen(g.menu);
@@ -160,11 +175,11 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         await shot(page,`guide-search-${tag}`); await page.keyboard.press('Escape'); await notOpen(g.search);
         await page.waitForFunction(() => document.activeElement.id === 'search-toggle');
         await dismissCases(page,g);
-        await g.menuButton.click(); await g.menu.getByRole('link',{name:'Parents',exact:true}).click();
-        await page.waitForURL(/\/guide\/parent-home(?:\.html)?$/);
+        await g.menuButton.click(); await g.menu.getByRole('link',{name:'View invoices',exact:true}).click();
+        await page.waitForURL(/\/guide\/parent-invoices(?:\.html)?$/);
         await page.waitForFunction(() => document.querySelector('main h1') === document.activeElement);
         await page.goBack(); await page.waitForURL(/teacher-register/); await notOpen(g.menu);
-        await page.goForward(); await page.waitForURL(/parent-home/); await notOpen(g.menu);
+        await page.goForward(); await page.waitForURL(/parent-invoices/); await notOpen(g.menu);
         await page.reload(); await page.getByRole('heading',{level:1}).waitFor();
         await page.goto(`${origin}/guide/office-finance#family-balances`);
         await page.waitForFunction(() => {

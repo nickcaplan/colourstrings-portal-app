@@ -95,9 +95,8 @@ header.addEventListener('click',event => {
   if (link && navigationLinkSelected(event) && link.href !== location.href) rememberNavigationFocus(new URL(link.href));
 });
 menuButton.addEventListener('click',() => {
-  let unfit;
-  const opened = openNavigationPanel(menu,menuButton,{initial:menu.querySelector('[data-nav-close]'),onClose:() => unfit?.()});
-  if (opened) unfit = presentMenu(menu);
+  let restore;
+  if (openNavigationPanel(menu,menuButton,{initial:menu.querySelector('[data-nav-close]'),onClose:() => restore?.()})) restore = presentMenu(menu);
 });
 searchButton.addEventListener('click',() => {
   input.value = '';

@@ -89,34 +89,31 @@ def chapter(current):
 def menu_icon(markup):
     return f'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{markup}</svg>'
 
-MENU_ICONS = {
-    "Start here": '<path d="m3 11 9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
-    "Parents": '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>',
-    "Teachers": '<rect x="3" y="3" width="18" height="12" rx="2"/><path d="M8 21l4-6 4 6M8 9h8"/>',
-    "Office": '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12a20 20 0 0 0 18 0m-9 0v3"/>',
-    "Explore the Portal": '<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/>',
-}
-
-
-def menu_label(label):
-    symbol = menu_icon(MENU_ICONS[label])
-    arrow = menu_icon('<path d="m10 6 6 6-6 6"/>')
-    return f'<span class="guide-menu-symbol">{symbol}</span><span>{label}</span><span class="guide-menu-arrow">{arrow}</span>'
-
-
-def top_links(current, menu=False):
+def top_links(current):
     section, _ = chapter(current)
     out = []
     for label, href, group in TOP:
-        # Brand is the only Home link. Start here is the existing Getting started page.
+        # The desktop shortcuts keep their current landing pages.
         if group == "Start here":
             href = "getting-started.html"
         exact = ' aria-current="page"' if href == current else ''
         within = ' class="within"' if group == section else ''
-        out.append(f'<li><a href="{href}"{within}{exact}>{menu_label(label) if menu else label}</a></li>')
-    if menu:
-        out.append(f'<li><a href="{PORTAL_EXPLORE}">{menu_label("Explore the Portal")}</a></li>')
+        out.append(f'<li><a href="{href}"{within}{exact}>{label}</a></li>')
     return ''.join(out)
+
+
+def menu_chapters(current):
+    arrow = menu_icon('<path d="m10 6 6 6-6 6"/>')
+    out = []
+    for number, (section, items) in enumerate(NAV):
+        heading = f'guide-menu-section-{number}'
+        out.append(f'<section aria-labelledby="{heading}"><h3 id="{heading}">{html.escape(section)}</h3><ul class="guide-panel-links">')
+        for href, label in items:
+            exact = ' aria-current="page"' if href == current else ''
+            out.append(f'<li><a href="{href}"{exact}><span>{html.escape(label)}</span>{arrow}</a></li>')
+        out.append('</ul></section>')
+    out.append(f'<p class="guide-menu-portal"><a href="{PORTAL_EXPLORE}"><span>Explore the Portal</span>{arrow}</a></p>')
+    return '\n'.join(out)
 
 def local_links(current):
     section, items = chapter(current)
@@ -166,7 +163,7 @@ PAGE = """<!DOCTYPE html>
     </button>
     <button type="button" class="guide-menu-control" data-nav-close aria-label="Close" title="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
   </div></div>
-  <nav aria-label="Guide navigation"><ul class="guide-panel-links">{menu}</ul></nav>
+  <nav class="guide-menu-chapters" aria-label="All Guide chapters">{menu}</nav>
 </dialog>
 <dialog id="guide-search" class="guide-panel" aria-labelledby="guide-search-title">
   <div class="guide-panel-head"><h2 id="guide-search-title">Search</h2><button type="button" class="guide-menu-control" data-nav-close aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -742,7 +739,7 @@ def main():
             desc=html.escape(page["desc"]),
             home_current=' aria-current="page"' if name == 'index.html' else '',
             shortcuts=top_links(name),
-            menu=top_links(name, menu=True),
+            menu=menu_chapters(name),
             local_title=local_title,
             local_nav=local_nav,
             breadcrumb=breadcrumb(name),

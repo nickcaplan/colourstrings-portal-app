@@ -47,7 +47,7 @@ async function touchSwipe(page, x, yFrom, yTo) {
 }
 
 try {
-  // --- 1. Mobile menu: open by tap, resist a real touch swipe, navigate, reopen, close
+  // --- 1. Mobile menu: open by tap, scroll the chapter document by touch, navigate, reopen, close
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
     userAgent: UA, colorScheme: "light",
@@ -59,13 +59,21 @@ try {
   const openMenu = () => page.tap('#nav-toggle');
   const openSearch = () => page.tap('#search-toggle');
   await openMenu();
-  check('phone has a full-height modal menu', await menu.evaluate(el=>el.matches(':modal')&&el.offsetHeight===innerHeight));
-  check('page behind is scroll-locked while open', await page.locator('html').evaluate(el=>getComputedStyle(el).overflow==='hidden'));
+  check('phone opens chapters as a page, not a modal or drawer', await menu.evaluate(el=>el.classList.contains('menu-document')&&!el.matches(':modal')));
+  check('the article is hidden and the chapter document can scroll', !await page.locator('main').isVisible() && await page.evaluate(()=>getComputedStyle(document.documentElement).overflowY!=='hidden'&&document.documentElement.scrollHeight>innerHeight));
+  check('the index shows each chapter group without paging', JSON.stringify(await menu.getByRole('heading',{level:3}).allTextContents())===JSON.stringify(['Start here','For teachers','For the office','For parents']) && await menu.locator('nav section a').count()===await page.evaluate(()=>window.GUIDE_INDEX.length));
+  check('opening places focus on Close', await menu.getByRole('button',{name:'Close'}).evaluate(el=>el===document.activeElement));
+  const beforeSwipe = await page.evaluate(()=>scrollY);
   await touchSwipe(page,150,420,160);
-  check('swiping does not scroll the menu', await menu.evaluate(el=>el.scrollTop===0&&el.scrollHeight<=el.clientHeight));
-  await menu.getByRole('link',{name:'Parents',exact:true}).tap();
-  await page.waitForURL('**/parent-home.html');
-  check('phone link focuses the destination heading', await page.locator('main h1').evaluate(el=>el===document.activeElement));
+  await page.waitForFunction(y=>scrollY>y,beforeSwipe);
+  check('real touch scrolls the page without moving the menu itself', await menu.evaluate(el=>el.scrollTop===0));
+  const chapterLink = menu.getByRole('link',{name:'View invoices',exact:true});
+  await chapterLink.focus();
+  check('a late chapter can be focused by keyboard without clipping', await chapterLink.evaluate(el=>{const r=el.getBoundingClientRect(), head=el.closest('dialog').querySelector('.guide-panel-head').getBoundingClientRect();return el===document.activeElement&&r.top>=head.bottom&&r.bottom<=innerHeight+1;}));
+  await chapterLink.press('Enter');
+  await page.waitForURL(/\/parent-invoices(?:\.html)?$/);
+  await page.waitForFunction(()=>document.querySelector('main h1')===document.activeElement);
+  check('direct chapter navigation focuses the destination heading', await page.locator('main h1').evaluate(el=>el===document.activeElement));
   await page.goBack();
   check('Back returns to content rather than reopening Menu', !await menu.isVisible());
   await openMenu();
