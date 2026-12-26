@@ -40,7 +40,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Activity log (`/staff/activity`) | office-activity.html | 11 Dec 2026 |
 | People and roles, including opening a pupil page (`/staff/pupils/<id>`) or teacher contact (`/explore/staff/people/`) | office-people.html | 24 Dec 2026, Staging candidate |
 | Onboarding and invites (unavailable in tour; legacy `/staff/onboarding`, `/staff/invites`) | office-onboarding.html | 11 Dec 2026 |
-| Rooms (`/staff/rooms`): teacher names open profiles; room fields stay separate | office-rooms.html | 25 Dec 2026, Staging candidate |
+| Rooms (`/staff/rooms`): room fields first, with a separate teacher profile link | office-rooms.html | 25 Dec 2026, Staging candidate |
 | Report progress in Office Notes (`/staff/reports` legacy route) | office-reports.html | 11 Dec 2026 |
 | Finance: family balances, payment exceptions, payment reminders, deposits, extras invoices, staff invoices and bursary report (`/explore/finance/`) | office-finance.html | 18 Dec 2026; Family balances search, status and Totals rechecked 19 Dec 2026; overlay dismissal rechecked 23 Dec 2026; Finance profile and return checked 25 Dec 2026 |
 

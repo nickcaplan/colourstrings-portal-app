@@ -23,9 +23,11 @@ describe("design rules that must not regress", () => {
     expect(m?.[1]).toContain("max-width:360px");
     expect(css).toContain(".invsent .invrow{border:1px solid");
   });
-  it("the kindergarten group-rooms toggle keeps one width in both states", () => {
-    expect(block(".kgtoggle")).toContain("width:262px");
-    expect(block(".kgtoggle")).toContain("max-width:100%");
+  it("the Rooms Groups toggle fits its label and keeps a 44px minimum target", () => {
+    expect(block(".rooms-editor .kgtoggle")).toContain("width:auto");
+    const baseToggle = css.match(/^\s*\.kgtoggle\{([^}]*)\}/m)?.[1];
+    expect(baseToggle).toContain("max-width:100%");
+    expect(baseToggle).toContain("min-height:44px");
     expect(block(".kgsub")).toContain("border-left:3px solid var(--line2)");
   });
   it("text that cannot be tapped is not blue: the next lesson lines on parent Home and notice labels use the ink colour", () => {

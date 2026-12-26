@@ -517,11 +517,11 @@ PAGES["office-rooms.html"] = dict(
 {steps([
   "Choose <strong>Rooms</strong> in the office menu.",
   "Pick the lesson date at the top.",
-  "Select a teacher’s name to open their staff profile. Edit the room in the separate field beside or below the name.",
-  "Open a group to put one class in a different room when needed.",
-  "Choose <strong>Save rooms</strong> when you are done.",
+  "Edit the <strong>Room</strong> field for the teacher shown in that row. The teacher’s name opens their staff profile.",
+  "Choose <strong>Groups</strong> to put one class in a different room when needed.",
+  "Choose <strong>Save</strong> when you are done.",
 ])}
-{shot("office-rooms.png", "The rooms screen with dates, teachers and Save rooms")}
+{shot("office-rooms.png", "Room assignments with Room and Teacher columns")}
 """)
 
 PAGES["office-activity.html"] = dict(
