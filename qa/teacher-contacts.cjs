@@ -132,7 +132,9 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         assert.ok(action && action.height>=44 && action.y+action.height<=height,`message button stays in first viewport: ${name} ${width}/${scale}`);
         if (role === 'office') await capture('teacher-contact-profile');
         await button('Message teacher').click();
-        assert.equal(await page.locator('#teacher-contact-message > p').first().innerText(),`To: ${name}`);
+        const sender = {office:'Office',teacher:'Nell Wrenford',parent:'Alderby family (Parent)',finance:'Finance',admissions:'Admissions'}[role];
+        const parties = page.locator('#teacher-contact-message .teacher-contact-party');
+        assert.deepEqual(await parties.allTextContents(),[`To: ${name}`,`From: ${sender}`]);
         assert.doesNotMatch(await page.locator('#teacher-contact-message').textContent(),/on this device|not be sent|\bdemo\b|\bfictional\b/i);
         assert.equal(await page.locator('[aria-describedby="teacher-contact-local"]').count(),0);
         await noOfficeRecord();
@@ -148,6 +150,7 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await page.reload();
         await button('Resume draft').click();
         assert.equal(await body.inputValue(),'Fictional contact message');
+        assert.deepEqual(await parties.allTextContents(),[`To: ${name}`,`From: ${sender}`]);
         await button('Save message').click();
         await page.getByRole('status').getByText('Message saved.',{exact:true}).waitFor();
         await page.getByRole('heading',{name:subject,exact:true}).waitFor();
@@ -229,12 +232,14 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await other.getByRole('menuitem',{name:'Switch view',exact:true}).click();
         await other.getByRole('menuitem',{name:/^Idris Bellmere/}).click();
         await other.waitForFunction(() => JSON.parse(localStorage.getItem('cms-portal-guest-v1-session-staff')).userId === 't-oak');
+        assert.equal(await page.locator('.teacher-contact-party').nth(1).innerText(),'From: Nell Wrenford');
         await button('Save message').click();
         await page.getByRole('alert').getByText('Your Portal view or recipient changed. Close this message and reopen it.',{exact:true}).waitFor();
         assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cms-portal-guest-v1')).colleagueConversations.some(t => t.subject==='Draft stays with Nell')),false);
         await button('Close').click();
         await button('Message teacher').click();
         assert.equal(await subjectField.inputValue(),'');
+        assert.equal(await page.locator('.teacher-contact-party').nth(1).innerText(),'From: Idris Bellmere');
         await other.getByRole('button',{name:'Switch view',exact:true}).click();
         await other.getByRole('menuitem',{name:'Switch view',exact:true}).click();
         await other.getByRole('menuitem',{name:/^Nell Wrenford/}).click();

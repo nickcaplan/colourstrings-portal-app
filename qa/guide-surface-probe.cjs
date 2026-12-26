@@ -225,7 +225,7 @@ async function probe(root,hosted=false){
               await Promise.all([document.fonts.ready,logo?.decode()]);
               await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
             });
-            const state=await page.locator('.portal-shared-head :is(button,a),.teacher-contact :is(h1,h2,dt,dd,a,button,label,select,[role=status],li)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [(e instanceof HTMLSelectElement ? e.value : (e.getAttribute('aria-label') || e.textContent.trim())),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
+            const state=await page.locator('.portal-shared-head :is(button,a),.teacher-contact :is(h1,h2,dt,dd,a,button,label,select,[role=status],li,.teacher-contact-party)').evaluateAll(elements=>elements.filter(e=>e.checkVisibility()).map(e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return [(e instanceof HTMLSelectElement ? e.value : (e.getAttribute('aria-label') || e.textContent.trim())),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.color];}));
             (rendered[id]??=[]).push([width,height,theme,state]);
             const shots=process.env.PORTAL_CONTACT_GUIDE_SHOTS;
             if(shots){
