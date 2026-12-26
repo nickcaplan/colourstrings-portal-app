@@ -25,11 +25,12 @@ const li = ({href,label}: HeaderDestination, inMenu = false): string => {
   return `<li><a href="${esc(href)}"${selected === 'page' ? ' aria-current="page"' : selected === 'within' ? ' class="within"' : ''}>${inMenu ? `<span class="portal-menu-symbol">${icon(menuIcons[label] ?? 'guide')}</span><span>${esc(label)}</span><span class="portal-menu-arrow">${icon('arrow')}</span>` : esc(label)}</a></li>`;
 };
 
-export function headerNavigation(destinations: HeaderDestination[], support: HeaderDestination[], themeControl: string): { button: string; shortcuts: string; panel: string } {
+export function headerNavigation(destinations: HeaderDestination[], support: HeaderDestination[], themeControl: string, searchIcon: string): { button: string; shortcuts: string; panel: string } {
+  const searchControl = searchIcon ? `<button type="button" class="portal-menu-control" data-shared-search aria-label="Search" title="Search" aria-haspopup="dialog" aria-controls="portal-search">${searchIcon}</button>` : '';
   return {
     button: '<button type="button" class="hd-icon" data-shared-menu aria-label="Menu" title="Menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="portal-menu"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg></button>',
     shortcuts: destinations.length ? `<nav class="portal-shortcuts" aria-label="Portal navigation"><ul>${destinations.slice(0,4).map(item=>li(item)).join('')}</ul></nav>` : '',
-    panel: `<dialog id="portal-menu" class="portal-search-modal portal-menu" aria-labelledby="portal-menu-title"><div class="portal-search-top"><h2 id="portal-menu-title">Menu</h2><div class="portal-menu-controls">${themeControl}<button class="portal-menu-control" type="button" data-shared-close aria-label="Close" title="Close">${icon('close')}</button></div></div><nav aria-label="Portal navigation"><ul>${[...destinations,...support].map(item=>li(item,true)).join('')}</ul></nav></dialog>`,
+    panel: `<dialog id="portal-menu" class="portal-search-modal portal-menu" aria-labelledby="portal-menu-title"><div class="portal-search-top"><h2 id="portal-menu-title">Menu</h2><div class="portal-menu-controls">${searchControl}${themeControl}<button class="portal-menu-control" type="button" data-shared-close aria-label="Close" title="Close">${icon('close')}</button></div></div><nav aria-label="Portal navigation"><ul>${[...destinations,...support].map(item=>li(item,true)).join('')}</ul></nav></dialog>`,
   };
 }
 
@@ -108,6 +109,14 @@ export function installHeaderNavigation(): void {
       return;
     }
     const panel = event.target.closest<HTMLDialogElement>('#portal-menu');
+    if (panel && event.target.closest('[data-shared-search]')) {
+      // Clear the Menu's transient history before opening the role's existing Search.
+      void closeNavigationPanel(panel).then(sameRoute => {
+        const search = document.querySelector<HTMLButtonElement>('.portal-shared-head [data-act="search"]');
+        if (sameRoute && search?.getAttribute('aria-expanded') === 'false') search.click();
+      });
+      return;
+    }
     if (panel && event.target.closest('[data-shared-close]')) { void closeNavigationPanel(panel); return; }
     const link = event.target.closest<HTMLAnchorElement>('a[href]');
     if (panel && link) { void followNavigationLink(event,panel,link,followDuringTour); return; }

@@ -8,6 +8,7 @@ import { currentTheme, toggleTheme } from "./theme";
 import type { Notice, Session } from "./types";
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SEARCH = svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>');
 const SUN = svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
 const MOON = svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>');
 /** The icon shows what a tap switches to: a sun while dark, a moon while light. */
@@ -102,7 +103,7 @@ export function headerHtml(o: HeaderOpts): string {
   const unreadN = nt ? nt.items.filter((x) => !x.read).length : 0;
   const bell = nt ? `<button type="button" class="hd-icon hd-bell" data-act="bell" aria-haspopup="dialog" aria-expanded="${nt.open}" aria-label="Notifications${unreadN ? ", unread" : ""}" title="Notifications">${BELL}${unreadN ? '<span class="hd-dot" aria-hidden="true"></span>' : ""}</button>` : "";
   const mg = s && o.messages ? `<button type="button" class="hd-icon hd-msg${o.messages.active ? " on" : ""}" data-act="${o.messages.act}" data-tab="messages" aria-pressed="${o.messages.active}" aria-label="Messages${o.messages.unread ? `, ${o.messages.unread} unread` : ""}" title="Messages">${CHAT}${o.messages.unread ? `<span class="hd-nb" aria-hidden="true">${o.messages.unread}</span>` : ""}</button>` : "";
-  const search = s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-haspopup="dialog" aria-controls="portal-search" aria-label="Search" title="Search">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}</button>` : "";
+  const search = s && o.search ? `<button type="button" class="hd-icon" data-act="search" aria-expanded="false" aria-haspopup="dialog" aria-controls="portal-search" aria-label="Search" title="Search">${SEARCH}</button>` : "";
   const switchDemo = !!o.guest && !!s;
   const viewIcon = svg('<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>');
   const account = s ? `<button type="button" class="hd-avatar" data-act="menu" aria-haspopup="menu" aria-expanded="${o.open}" aria-label="${switchDemo ? "Switch view" : `Account menu for ${esc(s.name)}`}"${switchDemo ? ' title="Switch view"' : ''}><span class="hd-init">${switchDemo ? viewIcon : esc(initialOf(s.firstName?.trim() || s.name))}</span>${switchDemo || firstNameOf(s) ? `<span class="hd-first">${switchDemo ? "Switch view" : esc(firstNameOf(s))}</span>` : ""}<span class="hd-caret">${svg('<path d="M6 9l6 6 6-6"/>')}</span></button>` : "";
@@ -112,7 +113,7 @@ export function headerHtml(o: HeaderOpts): string {
   const homeControl = `<a class="hd-logo" href="${esc(o.homeHref)}" aria-label="Colourstrings Music School, Home"${thisHome ? ' aria-current="page"' : ''}>${logo}</a>`;
   const support = [{href:o.admissionsExample && o.guide ? o.guide.href : '/guide/', label:'User guide'}];
   const themeControl = `<button type="button" class="portal-menu-control" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>`;
-  const nav = o.exploreChooser ? { button: '', shortcuts: '', panel: '' } : headerNavigation(s ? o.destinations ?? [] : [], support, themeControl);
+  const nav = o.exploreChooser ? { button: '', shortcuts: '', panel: '' } : headerNavigation(s ? o.destinations ?? [] : [], support, themeControl, search ? SEARCH : "");
   return `<div class="cms-head portal-shared-head${search ? " has-search" : ""}">${nav.button}${homeControl}${nav.shortcuts}${right}</div>${nav.panel}<p class="portal-crumb" hidden></p>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
 
 }

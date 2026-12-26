@@ -298,7 +298,7 @@ PAGES["getting-started.html"] = dict(
   "Choose a section. The list closes and the page opens at full width.",
   "To close the list without changing sections, choose <strong>X</strong>, press <kbd>Escape</kbd> or use Back.",
 ])}
-<p>On a computer, frequently used sections also appear between the school logo and Search.</p>
+<p>Where Search is available, choose the magnifying glass at the top of the Menu to open it. You can also use the magnifying glass in the Portal header. On a computer, frequently used sections appear between the school logo and Search.</p>
 {shot("section-menu.png", "The Teacher Menu on a phone and on a computer")}
 <h2 id="find-a-teacher">Find a teacher</h2>
 <p>Open <strong>Teachers</strong> from the Menu in the Teacher, Parent, Finance or Admissions view. In the Office view, choose <strong>People</strong>, then a teacher’s name. From there, choose <strong>Teachers</strong> to open the full directory.</p>
