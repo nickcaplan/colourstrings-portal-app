@@ -213,6 +213,9 @@ async function dismissCases(page,{menu,menuButton,search,searchButton,input,phon
         await reminders.click();
         await page.waitForURL(/\/explore\/finance\/reminders\/$/); await page.locator('#pr-reminder').waitFor();
         await page.waitForFunction(() => document.querySelector('.pr-head h1') === document.activeElement);
+        assert.equal(await page.locator('.pr-head h1').evaluate(el=>getComputedStyle(el).outlineStyle),'none','Finance pointer navigation retains a quiet destination heading');
+        await page.keyboard.press('Tab');
+        assert.ok(await page.evaluate(()=>{const el=document.activeElement;return el.matches(':focus-visible')&&getComputedStyle(el).outlineStyle!=='none';}),'Tab still shows where focus moved');
         await page.goBack(); await page.waitForURL(`${origin}/explore/finance/`); await notOpen(p.menu);
         await page.goForward(); await page.waitForURL(/reminders/); await notOpen(p.menu);
         await page.reload(); await page.locator('#pr-reminder').waitFor();

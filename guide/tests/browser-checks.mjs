@@ -77,6 +77,15 @@ try {
   await page.goBack();
   check('Back returns to content rather than reopening Menu', !await menu.isVisible());
   await openMenu();
+  await menu.getByRole('link',{name:'Home and reporting an absence',exact:true}).tap();
+  await page.waitForURL(/\/parent-home(?:\.html)?$/);
+  await page.waitForFunction(()=>document.querySelector('main h1')===document.activeElement);
+  check('touch chapter navigation keeps focus on a quiet heading', await page.locator('main h1').evaluate(el=>getComputedStyle(el).outlineStyle==='none'));
+  await page.keyboard.press('Tab');
+  check('the next control shows a visible keyboard focus ring', await page.evaluate(()=>{const el=document.activeElement; return el.matches('main a:focus-visible')&&getComputedStyle(el).outlineStyle!=='none';}));
+  await page.goBack();
+  await page.waitForURL(baseURL);
+  await openMenu();
   await menu.getByRole('button',{name:'Close'}).tap();
   await menu.waitFor({state:'hidden'});
   check('explicit Close returns focus', await page.locator('#nav-toggle').evaluate(el=>el===document.activeElement));
