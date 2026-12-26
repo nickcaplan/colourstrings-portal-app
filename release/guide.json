@@ -1,6 +1,6 @@
 {
   "format": 2,
-  "coverage": "c08aaddf6350b536662a084ba619427a02d95d0c7084bcebe9649b8636d6aa2c",
+  "coverage": "fc77e2dd28b77b497f8e3d44567a03cebddf139f3e6003cbfa52c2f0c20dc141",
   "files": {
     "assets/app.js": "2847a4818b68991289fac9c160e41381299b4f37753c7ec7781cf9bb9dad2523",
     "assets/logo-dark.png": "0b18c74464d65f78c423ef3a601dbea94d438ccb1a3754a5d0ca062fb38f50bc",
@@ -139,10 +139,10 @@
     "assets/shots/current/teacher-staff-invoice--desktop-light.webp": "781512c4f2c9b080e978ed35e84558a62aec86eda4b418b6ddb825d7a273a046",
     "assets/shots/current/teacher-staff-invoice--mobile-dark.webp": "1e3e964877a5dd07e4d3c0af8da82346ce805613bd11b6f153408af62e7610c6",
     "assets/shots/current/teacher-staff-invoice--mobile-light.webp": "147edb29e37eabfef606bca99e765a4bd78a1e7e1b43b80452c6250c41e85e44",
-    "assets/shots/current/teacher-timetable--desktop-dark.webp": "eb2924f00181d6cccdc7dc7c04a2bc8eb8579f0728e92af3d3673caa0bec70d8",
-    "assets/shots/current/teacher-timetable--desktop-light.webp": "6ae6291e4662952de16e67a5b3dea849d0225f311a3b31431112a6ab6dd90b6f",
-    "assets/shots/current/teacher-timetable--mobile-dark.webp": "6dc3fa050e621eca878a01ee0c1639d098b33c3912e40fcef1e8dccec86b3eb8",
-    "assets/shots/current/teacher-timetable--mobile-light.webp": "62f35840cc1f672759a4bdb0d99ce21f69551c9c89641bc51a4ed7e9578a963e",
+    "assets/shots/current/teacher-timetable--desktop-dark.webp": "6b63c83f4cd9836be20e57ce41f90852cafa30116d755aca126388713ab20b7e",
+    "assets/shots/current/teacher-timetable--desktop-light.webp": "4d73979835ba879bc8c736b9c4a970f25cd58604afce446e36aaf180be0d2cf6",
+    "assets/shots/current/teacher-timetable--mobile-dark.webp": "e8dc48a85ca42a5147feef2ddb07252bc440dd8a4df8d693fbf52c847a89e042",
+    "assets/shots/current/teacher-timetable--mobile-light.webp": "b9d88b4beaf32edcd743a0fa1bd095b687463e13ea5b035022fd3d1cf2917ce4",
     "assets/styles.css": "a2e39ac56508ff1c41a61d710712efca5699a938814bfeca33b4e791863a2473",
     "assets/theme.js": "06a7d2ee3a188ec8225e2836c39c74dd8fdcd8e53fd9e2a1cc9d70c5a2e896bf",
     "getting-started.html": "5155565e4e735f82f185044aeed257b83b951fcaf657960d8e181536ab95c062",
@@ -167,6 +167,6 @@
     "teacher-notes.html": "135d62096957ca5b224a41eed66fe196a91c447e76c8ea2adf875700801a3a7d",
     "teacher-register.html": "6263e4e928a8d9dc9f3d265263f06fddf2e0cb99cb8dc48947fca6b2ff9ad109",
     "teacher-reports.html": "a997bc05766bf3405d6585b2878a91a25efba436ca31f19a187e4a4cb9077957",
-    "teacher-timetable.html": "11fafb6867884849a5c1613a5735cf20dda718f023632e2039f3bfed86152811"
+    "teacher-timetable.html": "ae58eef523840da91a6b3442158e6933ad949b5c88d44d07ce5d6f8d509745f0"
   }
 }

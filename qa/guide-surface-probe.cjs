@@ -102,6 +102,16 @@ async function probe(root,hosted=false){
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));
+          if(id==='teacher/timetable'){
+            state.push(...await page.locator('.ttt-row .tt-date > *').evaluateAll(elements=>elements.map(e=>{
+              const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+              return [e.textContent.trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
+            })));
+            if(process.env.PORTAL_TIMETABLE_GUIDE_SHOTS){
+              const shots=process.env.PORTAL_TIMETABLE_GUIDE_SHOTS; fs.mkdirSync(shots,{recursive:true});
+              await page.screenshot({path:path.join(shots,`teacher-timetable--${width<700?'mobile':'desktop'}-${theme}.png`)});
+            }
+          }
           const signedLinks=links.filter(link=>link.length>2).map(([text,...rest])=>[stableText(text),...rest]);
           (rendered[id]??=[]).push([width,height,theme,state.map(([text,...rest])=>[stableText(text),...rest]),...(signedLinks.length?[signedLinks]:[])]);
           if (id === 'teacher/register') {
