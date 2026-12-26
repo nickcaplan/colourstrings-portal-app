@@ -824,6 +824,7 @@ function dateBar(d: TeacherDay): string {
 
 function teacherView(d: TeacherDay): string {
   const locked = d.when === "future" || !!d.cancelled || !d.canEdit;
+  const bulkEligible = d.slots.filter(slot => !slot.cancelled && !slot.status).length;
   const oe = officeEdit;
   const cancellationResult = ["All lessons cancelled", "Class cancelled", "Lesson cancelled", "Cancellation undone"].includes(flash);
   const banner = cancellationResult
@@ -842,7 +843,7 @@ function teacherView(d: TeacherDay): string {
     ${oe ? `<div class="banner pastb"><span>Office editing <strong>${teacherNamed(d.teacherName)}</strong>'s register &middot; every change is logged with your name</span></div><div class="dayactions"><button class="notebtn sec" data-act="officeback">&larr; Back to the office</button></div>` : ""}${dateBar(d)}
 <div class="dayactions${d.when === "past" && !d.canEdit && !oe ? " hide" : ""}">${!oe && !d.cancelled && (d.canEdit || d.when === "future") ? `<button class="notebtn sec pri" data-act="addlesson">${icon("plus")}Add a lesson</button>` : ""}${d.when === "past" && !d.canEdit && !oe ? "" : (d.cancelled ? `<button class="notebtn sec" data-act="restore">${icon("undo")}Undo cancellation</button>` : `<button class="notebtn sec warn" data-act="cancelask">${icon("cancel")}Cancel a lesson</button>`)}</div>
 ${d.partCancels.map((c) => `<div class="cxrow"><span>Cancelled: <strong>${esc(c.label)}</strong>${c.reason ? ` (${esc(c.reason)})` : ""}${c.email ? ' <span class="ghost">parents to be emailed (queued)</span>' : ""}</span><button class="notebtn sec" data-act="uncx" data-k="${esc(c.key)}" aria-label="${esc(`Undo cancellation: ${c.label}`)}">${icon("undo")}Undo</button></div>`).join("")}
-    ${oe && !cancellationResult ? "" : banner}${d.left && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday">${icon("checkall")}All present for the day</button><div class="ghost" style="margin-top:6px;font-size:12px">Marks only the ${d.left} not marked yet</div></div>` : ""}${alerts}
+    ${oe && !cancellationResult ? "" : banner}${bulkEligible && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday" aria-describedby="bulk-register-count">${icon("checkall")}All present for the day</button><div id="bulk-register-count" class="ghost" style="margin-top:6px;font-size:12px">Marks ${bulkEligible} unmarked ${bulkEligible === 1 ? "lesson" : "lessons"}</div></div>` : ""}${alerts}
     ${regList(d)}
   </div></div></div></div>`;
 }

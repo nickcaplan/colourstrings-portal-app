@@ -265,11 +265,11 @@
     },
     "register-status": {
       "feature": "teacher/register",
-      "surface": "a87d8f01a9c543c37e8fdf4dafda538e4cfef3264ee563f0e66ffbb2f11ead7b"
+      "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
     },
     "teacher-register": {
       "feature": "teacher/register",
-      "surface": "a87d8f01a9c543c37e8fdf4dafda538e4cfef3264ee563f0e66ffbb2f11ead7b"
+      "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
     },
     "teacher-timetable": {
       "feature": "teacher/timetable",
@@ -313,8 +313,8 @@
     },
     "register-cancel-review": {
       "feature": "teacher/register",
-      "surface": "a87d8f01a9c543c37e8fdf4dafda538e4cfef3264ee563f0e66ffbb2f11ead7b"
+      "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
     }
   },
-  "appSource": "6113332234acab7b349cddf4baee3b66734d25a3b5b185b39d2927f28cab9087"
+  "appSource": "cb36db1fb2eadd2b9e60cc2aaf4cad2ef58991e581318773f0f2cc5350d27445"
 }
