@@ -182,10 +182,13 @@ try{
   await query.press('Escape'); await dialog.waitFor({state:'hidden'});
   assert.ok(await searchToggle.evaluate(el=>el===document.activeElement));
   await menu.tap(); const menuPanel=p.locator('#guide-menu');
-  assert.ok(await menuPanel.evaluate(el=>el.scrollHeight<=el.clientHeight && el.scrollTop===0));
+  assert.ok(await menuPanel.evaluate(el=>el.classList.contains('menu-document')&&!el.matches(':modal')&&el.scrollTop===0));
+  const menuPageY=await p.evaluate(()=>scrollY);
   assert.equal(await menuPanel.locator('.menu-fit-pager,[data-menu-other-page]').count(),0);
   const lastLink=menuPanel.getByRole('link',{name:'Explore the Portal'});
   await lastLink.scrollIntoViewIfNeeded();
+  assert.ok(await p.evaluate(y=>scrollY>y,menuPageY));
+  assert.equal(await menuPanel.evaluate(el=>el.scrollTop),0);
   assert.ok(await lastLink.evaluate(el=>{const box=el.getBoundingClientRect();return box.top>=0&&box.bottom<=innerHeight+1;}));
   await snap(p,'open-menu-320-200');
   await p.keyboard.press('Escape'); await menuPanel.waitFor({state:'hidden'});
