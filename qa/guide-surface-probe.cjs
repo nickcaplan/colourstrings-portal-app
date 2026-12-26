@@ -155,9 +155,10 @@ async function probe(root,hosted=false){
           await input.fill('Maren');
           await modal.getByRole('option',{name:'Maren Whitlock Teacher',exact:true}).click();
           await page.getByRole('heading',{name:'Maren Whitlock',level:1,exact:true}).waitFor();
-          const profile = page.getByRole('region',{name:'Teaching and contact',exact:true});
+          const profile = page.getByRole('region',{name:'Teaching areas',exact:true});
           await profile.getByText('Cello',{exact:true}).waitFor();
-          assert.ok(await profile.getByRole('link',{name:'Contact details',exact:true}).locator('svg').isVisible());
+          assert.equal(await page.getByRole('link',{name:'Contact details',exact:true}).count(),0);
+          assert.equal(await page.getByText('School email',{exact:true}).count(),0);
           await page.getByRole('link',{name:'Message teacher',exact:true}).waitFor();
           await page.evaluate(async()=>{
             const logos=[...document.querySelectorAll('.portal-shared-head > .hd-logo img')].filter(img=>img.checkVisibility());

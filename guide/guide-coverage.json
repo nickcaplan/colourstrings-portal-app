@@ -314,7 +314,7 @@
     },
     "teacher-search-profile": {
       "feature": "teacher/search-profile",
-      "surface": "bff82a524394da129ac9d4165946de5e0aa1e55724f4789610e4c89fe4e1c2be"
+      "surface": "d801d151269c601fb20106ee7adf02d62a9e68f396282dafa240ba473ccd3d54"
     },
     "parent-teacher-profile": {
       "feature": "parent/teacher-profile",
@@ -329,5 +329,5 @@
       "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "cf5d6231cad111eca5542f42f1d750dfc69291f29fd5312c13ee42ea164183a8"
+  "appSource": "45e41364590ce2fc4cfaee3e54afd3ab62d9237fd62c8db2d4978ba2ccd2845e"
 }
