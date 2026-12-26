@@ -22,8 +22,6 @@ const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   cancel: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
-  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  checkall: '<path d="M2.5 12.5l4.5 4.5L15 8.5"/><path d="M11 16.5l1 1L21.5 8"/>',
   trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
 } as const;
 export type IconName = keyof typeof PATHS;
