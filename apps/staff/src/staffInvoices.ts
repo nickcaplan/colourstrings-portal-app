@@ -1,5 +1,5 @@
 import { stagingDirectEntry } from '@cms/core';
-import { tourReadOnly, esc, focusQuiet, sampleInvoicePdf } from '@cms/core';
+import { tourReadOnly, esc, focusQuiet, icon, sampleInvoicePdf } from '@cms/core';
 import { financePersonLink } from './financeProfiles';
 import { amount, payPeriods, staffInvoiceSeed, financeStaff, type FinanceIdentity, useFictionalInvoiceTools } from './financeFixtures';
 
@@ -24,7 +24,11 @@ function addSampleInvoice(teacher: FinanceIdentity, period: string): StaffInvoic
 const pdf = (row:StaffInvoice) => sampleInvoicePdf({id:row.id,issued:row.at,recipient:'Colourstrings Finance',staffPayPeriod:row.period,lines:[{student:row.staff,item:'Instrumental teaching',pence:row.pence ?? 8500}]});
 export function teacherInvoiceCard(): string {
   if (!stageQueue) return '';
-  return `<section class="card local-staff-invoice" aria-labelledby="teacherInvoiceTitle"><div class="sect-title" id="teacherInvoiceTitle">Staff invoice</div><form id="teacher-sample-invoice" class="local-person-form"><p class="ghost">No file is uploaded.</p><label for="teacherInvoicePeriod">Pay period</label><select id="teacherInvoicePeriod" class="field" name="period" aria-describedby="teacherInvoicePeriodFull">${payPeriods.map(p=>`<option value="${esc(p.label)}">${esc(p.short)}</option>`).join('')}</select><p class="teacher-period-full" id="teacherInvoicePeriodFull">${esc(payPeriods[0].label)}</p><button class="bigbtn" type="submit">Submit invoice</button><p id="teacherInvoiceStatus" class="ghost" role="status" hidden></p></form></section>`;
+  return `<section class="card local-staff-invoice" aria-labelledby="teacherInvoiceTitle"><div class="sect-title" id="teacherInvoiceTitle">Staff invoice</div><form id="teacher-sample-invoice" class="local-person-form">
+    <p class="ghost" id="teacherInvoiceScope">The sample invoice stays in this browser. Nothing is sent.</p>
+    <label for="teacherInvoicePeriod">Pay period</label><select id="teacherInvoicePeriod" class="field" name="period" aria-describedby="teacherInvoicePeriodFull"><option value="" selected disabled>Select</option>${payPeriods.map(p=>`<option value="${esc(p.label)}">${esc(p.short)}</option>`).join('')}</select>
+    <p class="teacher-period-full" id="teacherInvoicePeriodFull" hidden></p><button id="teacherInvoiceAction" class="bigbtn" type="submit" aria-describedby="teacherInvoiceScope" disabled><span>Add sample</span>${icon('invoice')}</button><p id="teacherInvoiceStatus" class="ghost" role="status" hidden></p>
+  </form></section>`;
 }
 export function submitTeacherSampleInvoice(teacher: FinanceIdentity, period: string): string {
   if (!stageQueue || tourReadOnly() || !payPeriods.some(p=>p.label === period)) throw new Error('Choose a pay period first.');

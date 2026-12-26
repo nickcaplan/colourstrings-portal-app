@@ -23,7 +23,7 @@ NAV = [
         ("teacher-timetable.html", "Your timetable"),
         ("teacher-reports.html", "End-of-year reports"),
         ("teacher-messages.html", "Messages"),
-        ("teacher-invoices.html", "Submit a staff invoice"),
+        ("teacher-invoices.html", "Try a sample staff invoice"),
     ]),
     ("For the office", [
         ("office-dashboard.html", "The office dashboard"),
@@ -646,18 +646,18 @@ PAGES["parent-messages.html"] = dict(
 """)
 
 PAGES["teacher-invoices.html"] = dict(
-    title="Submit a staff invoice",
-    desc="Try submitting a staff invoice from Teacher Home.",
+    title="Try a sample staff invoice",
+    desc="Add a sample invoice to the review queue in this browser.",
     body=f"""
-<h1>Submit a staff invoice</h1>
-<p class="lede">Open Staff invoice from Teacher Home. The submission stays in this browser and is not sent to Finance.</p>
+<h1>Try a sample staff invoice</h1>
+<p class="lede">Open Staff invoice from Teacher Home. The sample stays in this browser and is not sent to Finance.</p>
 {steps([
   f"Open the <a href='{PORTAL_EXPLORE}'>Portal</a> and choose <strong>Teacher</strong>.",
   "On <strong>Home</strong>, scroll to <strong>Staff invoice</strong>. Choose a <strong>Pay period</strong>.",
-  "Choose <strong>Submit invoice</strong> and note the reference in the confirmation. There is no file to upload.",
-  "To see the same submission in the review queue, go back to the chooser and select <strong>Finance</strong> in the same browser. See <a href='office-finance.html#staff-invoices'>Review staff invoices</a>.",
+  "Choose <strong>Add sample</strong> and note the reference in the confirmation. There is no file to upload.",
+  "To see the sample invoice in the review queue, go back to the chooser and select <strong>Finance</strong> in the same browser. See <a href='office-finance.html#staff-invoices'>Review staff invoices</a>.",
 ])}
-{shot("teacher-staff-invoice.png", "Staff invoice on Teacher Home with a pay-period choice and the Submit invoice button")}
+{shot("teacher-staff-invoice.png", "Staff invoice on Teacher Home showing the browser-only notice, pay-period choice and Add sample button")}
 """)
 
 PAGES["office-finance.html"] = dict(

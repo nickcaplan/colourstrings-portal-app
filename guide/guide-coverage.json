@@ -175,6 +175,10 @@
       "page": "office-finance.html",
       "anchor": "finance-family-profile",
       "text": "Open a pupil from the family account"
+    },
+    "teacher/sample-invoice": {
+      "page": "teacher-invoices.html",
+      "text": "Add sample"
     }
   },
   "exceptions": {
@@ -253,8 +257,8 @@
       "surface": "f8990822fffcf7a6d5ef9069bb8867fbe445a6cad8c3390398e1f778fa87b383"
     },
     "teacher-staff-invoice": {
-      "feature": "teacher/home",
-      "surface": "3897fd63623384950379d8d9c739dacbebf03507b1037b295db5efd3db69666d"
+      "feature": "teacher/sample-invoice",
+      "surface": "a65a5952b1891f3ec65ac74f4a5f57393babb4d6b61cfdc3a53d9d62f8f08f2c"
     },
     "message-composer": {
       "feature": "teacher/messages",
@@ -325,5 +329,5 @@
       "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "8b490fc94c6f665479ae660413ad46258ddb0981fc6fb5b67e4f60cd7cd39ced"
+  "appSource": "cf5d6231cad111eca5542f42f1d750dfc69291f29fd5312c13ee42ea164183a8"
 }

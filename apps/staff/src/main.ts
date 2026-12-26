@@ -1149,8 +1149,9 @@ root.addEventListener("submit", async (e) => {
     const session = store.session();
     if (!GUEST_PEOPLE || session?.role !== "teacher") return;
     const receipt = document.getElementById("teacherInvoiceStatus");
-    if (!receipt) return;
-    try { receipt.textContent = submitTeacherSampleInvoice({id:session.userId,name:session.name}, String(f.get("period") ?? "")); }
+    const period = String(f.get("period") ?? "");
+    if (!receipt || !period) return;
+    try { receipt.textContent = submitTeacherSampleInvoice({id:session.userId,name:session.name}, period); }
     catch { receipt.textContent = "This browser could not save the invoice."; }
     receipt.hidden = false; return;
   }
@@ -1305,7 +1306,12 @@ root.addEventListener("change", (e) => {
 });
 root.addEventListener("input", (e) => {
   const field = e.target as HTMLInputElement;
-  if (field.id === "teacherInvoicePeriod") { const shown = document.getElementById("teacherInvoicePeriodFull"); if (shown) shown.textContent = field.value; }
+  if (field.id === "teacherInvoicePeriod") {
+    const shown = document.getElementById("teacherInvoicePeriodFull");
+    const action = document.querySelector<HTMLButtonElement>("#teacherInvoiceAction");
+    if (shown) { shown.textContent = field.value; shown.hidden = !field.value; }
+    if (action) action.disabled = !field.value;
+  }
   const people = field.closest<HTMLFormElement>("#local-person-form");
   const error = people?.querySelector<HTMLElement>("#localPersonError");
   if (error) { error.hidden = true; error.textContent = ""; }

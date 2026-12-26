@@ -29,7 +29,7 @@ When a portal release changes one of these screens, update its guide page and re
 | Timetable (`/staff/timetable`) | teacher-timetable.html | 11 Dec 2026 |
 | Teacher reports in Notes when the round is open (`/staff/reports` legacy route) | teacher-reports.html | 11 Dec 2026 |
 | Messages + New message + recipient picker (`/staff/messages`) | teacher-messages.html | 11 Dec 2026 |
-| Teacher Home staff invoice (`/explore/staff/`) | teacher-invoices.html | 13 Dec 2026 |
+| Teacher Home sample staff invoice (`/explore/staff/`) | teacher-invoices.html | 26 Dec 2026; choose a pay period before adding a sample to the browser-only queue |
 
 ## Staff — office view
 

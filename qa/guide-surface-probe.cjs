@@ -15,7 +15,7 @@ const sharedRoutes={teacher:['register','timetable','notes','messages'],office:[
   parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
 const contactPath='/explore/staff/teacher-contacts/';
-const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/people-search','teacher/search-profile','parent/teacher-profile','finance/search','finance/family-profile','teachers/directory','teachers/contact','teachers/contact-message'];
+const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/sample-invoice','teacher/people-search','teacher/search-profile','parent/teacher-profile','finance/search','finance/family-profile','teachers/directory','teachers/contact','teachers/contact-message'];
 function routeFile(root,request){
   const parsed=new URL(request); let p=parsed.pathname;
   let full=path.resolve(root,'.'+p+(p.endsWith('/')?'index.html':''));
@@ -102,6 +102,17 @@ async function probe(root,hosted=false){
             const r=e.getBoundingClientRect(),c=getComputedStyle(e);
             return [(e.getAttribute('aria-label')||e.innerText).trim(),Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontFamily,c.fontSize,c.color,c.backgroundColor];
           }));
+          if(id==='teacher/home'){
+            const invoice=page.locator('#teacher-sample-invoice');
+            const action=invoice.getByRole('button',{name:'Add sample',exact:true});
+            assert.ok(await action.isDisabled());
+            assert.equal(await invoice.getByRole('combobox',{name:'Pay period',exact:true}).inputValue(),'');
+            const facts=await invoice.locator('p:visible,label,select,button,button .bi').evaluateAll(elements=>elements.map(e=>{
+              const r=e.getBoundingClientRect(),c=getComputedStyle(e);
+              return [e instanceof HTMLSelectElement?e.selectedOptions[0]?.textContent:e.innerText,Math.round(r.x),Math.round(r.width),Math.round(r.height),c.fontSize,c.color,c.backgroundColor,e.matches(':disabled'),e.querySelector('path')?.getAttribute('d')??''];
+            }));
+            (rendered['teacher/sample-invoice']??=[]).push([width,height,theme,facts]);
+          }
           if(id==='teacher/timetable'){
             state.push(...await page.locator('.ttt-row .tt-date > *').evaluateAll(elements=>elements.map(e=>{
               const r=e.getBoundingClientRect(),c=getComputedStyle(e);
