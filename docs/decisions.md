@@ -11,3 +11,5 @@
 ## Important action icons
 
 Important calls to action use a recognisable icon as well as a clear label. Put the icon on the right, using the shared SVG set and the button's own text colour. Let narrow groups wrap as whole buttons rather than leaving an icon on a line of its own. Preserve the label for assistive technology, mark decorative SVGs as hidden from it, and keep the existing focus and touch target. Use the established left arrow for Back. Check the primary flows in light and dark on phone and desktop, including an enlarged-text layout. This applies to Parent, Teacher, Office, Finance, Admissions and the Guide.
+
+Do not use ticks or double ticks to decorate action buttons, including Save and bulk attendance actions. Keep meaningful checkbox and selected-item markers.

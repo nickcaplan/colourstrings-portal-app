@@ -113,7 +113,7 @@ function onboardList(): string {
   const chip = (st: string) => `<span class="chip ${st === "Logged in" ? "Present" : st === "Signed up" ? "Present" : st === "Invited" ? "Late" : st === "Link expired" ? "Absent" : "NA"}">${esc(st)}</span>`;
   const list = rows.slice(0, obShown).map((r) => `<div class="obrow"><div class="top"><strong>${esc(r.name)}</strong>${chip(r.status)}</div>
     <div class="meta">${r.role === "teacher" ? "Teacher" : "Family: " + esc(r.detail)}${r.email ? " &middot; " + esc(r.email) : ""}${r.when ? " &middot; " + esc(r.when) : ""}</div>
-    <div class="btns">${r.status === "Not invited" ? `<button type="button" class="chg" data-act="obinvite" data-key="${esc(r.key)}">Invite</button>` : ""}${r.inviteId && (r.status === "Invited" || r.status === "Link expired") ? (iEditId === r.inviteId ? "" : `<button type="button" class="chg" data-act="invnew" data-id="${esc(r.inviteId)}">New link</button><button type="button" class="chg" data-act="invemail" data-id="${esc(r.inviteId)}">${icon("mail")}Change email</button>`) : ""}</div>${iEditId === r.inviteId ? `<div style="padding:8px 0 0"><label class="pf-l" for="invEditEmail">Email address</label><input class="field" id="invEditEmail" type="email" inputmode="email" value="${esc(iEditEmail)}" autocomplete="off">${iEditErr ? `<div class="alertrow" role="alert" style="margin:0 0 8px">${esc(iEditErr)}</div>` : ""}<div class="btns" style="display:flex;gap:8px"><button type="button" class="chg" data-act="invemailsave" data-id="${esc(r.inviteId)}">${icon("check")}Save email</button><button type="button" class="chg" data-act="invemailcancel">Cancel</button></div></div>` : ""}</div>`).join("");
+    <div class="btns">${r.status === "Not invited" ? `<button type="button" class="chg" data-act="obinvite" data-key="${esc(r.key)}">Invite</button>` : ""}${r.inviteId && (r.status === "Invited" || r.status === "Link expired") ? (iEditId === r.inviteId ? "" : `<button type="button" class="chg" data-act="invnew" data-id="${esc(r.inviteId)}">New link</button><button type="button" class="chg" data-act="invemail" data-id="${esc(r.inviteId)}">${icon("mail")}Change email</button>`) : ""}</div>${iEditId === r.inviteId ? `<div style="padding:8px 0 0"><label class="pf-l" for="invEditEmail">Email address</label><input class="field" id="invEditEmail" type="email" inputmode="email" value="${esc(iEditEmail)}" autocomplete="off">${iEditErr ? `<div class="alertrow" role="alert" style="margin:0 0 8px">${esc(iEditErr)}</div>` : ""}<div class="btns" style="display:flex;gap:8px"><button type="button" class="chg" data-act="invemailsave" data-id="${esc(r.inviteId)}">Save email</button><button type="button" class="chg" data-act="invemailcancel">Cancel</button></div></div>` : ""}</div>`).join("");
   return `<div class="fnote" aria-live="polite" style="padding:6px 16px">${rows.length ? `Showing ${Math.min(obShown, rows.length)} of ${rows.length}` : ""}</div>${list || '<div class="logrow"><span class="ghost">Nobody matches these filters.</span></div>'}${rows.length > obShown ? `<div style="padding:10px 16px 14px"><button type="button" class="notebtn sec" data-act="obmore">Show ${Math.min(25, rows.length - obShown)} more</button></div>` : ""}`;
 }
 let localPeopleRows: Awaited<ReturnType<MockStore["localPeopleDirectory"]>> | null = null;
@@ -439,7 +439,7 @@ function noteAddSheet(): string {
       <textarea id="noteText" placeholder="${cls ? "What did the class cover? What should everyone practise?" : "What did you cover? What should they practise?"}">${esc(nAdd.text || ex?.text || "")}</textarea>
       <button type="button" role="switch" aria-checked="${on ? "true" : "false"}" class="toggle${on ? " on" : ""}" id="shareToggle" data-act="toggle"><span class="tk"></span><span>${cls ? "Visible to all parents in the class" : "Visible to parents in their portal"}</span></button>
       ${ex ? '<div class="note-meta dz">A note already exists for this lesson. Saving replaces its text.</div>' : ""}
-      <button class="bigbtn" style="width:100%;margin:0" data-act="noteaddsave" data-whole="${cls ? "1" : ""}">${icon("check")}${ex ? "Save changes" : "Save note"}</button></div>`;
+      <button class="bigbtn" style="width:100%;margin:0" data-act="noteaddsave" data-whole="${cls ? "1" : ""}">${ex ? "Save changes" : "Save note"}</button></div>`;
 }
 function noteEditSheet(): string {
   const n = nItems.find((x) => x.id === sheet?.slotId);
@@ -449,7 +449,7 @@ function noteEditSheet(): string {
       <textarea id="noteText">${esc(n.text)}</textarea>
       <button type="button" role="switch" aria-checked="${n.shared ? "true" : "false"}" class="toggle${n.shared ? " on" : ""}" id="shareToggle" data-act="toggle"><span class="tk"></span><span>${n.kind === "class" ? "Visible to all parents in the class" : "Visible to parents in their portal"}</span></button>
       ${nDelAsk ? '<div class="note-meta dz">Delete this note for good? The office keeps a log that it was deleted, not the words.</div>' : ""}
-      <button class="bigbtn" style="width:100%;margin:0 0 8px" data-act="noteeditsave" data-id="${esc(n.id)}">${icon("check")}Save changes</button>
+      <button class="bigbtn" style="width:100%;margin:0 0 8px" data-act="noteeditsave" data-id="${esc(n.id)}">Save changes</button>
       ${nDelAsk ? `<div class="del-row"><button class="bigbtn ghostbtn" data-act="notedelno" data-keep="1">Keep it</button><button class="bigbtn danger" data-act="notedelyes" data-id="${esc(n.id)}">Yes, delete it</button></div>` : `<button class="bigbtn ghostbtn" style="width:100%;margin:0" data-act="notedelask">${icon("trash")}Delete note</button>`}`}</div>`;
 }
 function rpListHtml(): string {
@@ -757,7 +757,7 @@ function signInView(): string {
 
 function slotRow(sl: SlotView, withTime = true, future = false, view = false): string {
   const info = sl.status ? statusInfo(sl.status) : null;
-  const emailBtn = view ? "" : GUEST ? `<button class="notebtn guest-message${sl.messageSaved ? " local-saved" : ""}" data-act="email" data-id="${sl.slotId}">${icon(sl.messageSaved ? "check" : "mail")}<span>Message</span></button>` : sl.emailed ? `<button class="sentbtn" data-act="email" data-id="${sl.slotId}">${icon("mail")}Queued &#10003;</button>`
+  const emailBtn = view ? "" : GUEST ? `<button class="notebtn guest-message${sl.messageSaved ? " local-saved" : ""}" data-act="email" data-id="${sl.slotId}">${icon("mail")}<span>Message</span></button>` : sl.emailed ? `<button class="sentbtn" data-act="email" data-id="${sl.slotId}">${icon("mail")}Queued</button>`
     : `<button class="notebtn" data-act="email" data-id="${sl.slotId}">${icon("mail")}Email</button>`;
   const name = `<span class="name">${link("pupil",sl.pupilId,sl.title)}${sl.hasNote ? '<span class="note-dot" title="Has a lesson note"></span>' : ""}</span>`;
   const chipHtml = sl.cancelled ? '<span class="chip NA">Cancelled</span>' : info ? `<span class="chip ${info.chip}">${esc(info.label)}</span>` : future ? '<span class="opens">Opens on the day</span>' : view ? '<span class="opens">Not marked</span>' : '<span class="chip Unmarked">Not marked</span>';
@@ -765,7 +765,7 @@ function slotRow(sl: SlotView, withTime = true, future = false, view = false): s
     <div class="pupil${view ? " vo" : ""}${info || future || view ? "" : " unmarked"}${withTime ? " timed" : ""}"${(future && !info) || view ? "" : ` data-act="status" data-id="${sl.slotId}" role="button" tabindex="0" aria-label="Set status for ${esc(sl.title)}${withTime ? ", " + esc(sl.time) : ""}"`}>
       ${withTime ? `<span class="ltime">${esc(sl.time)}</span>` : ""}${name}
       ${GUEST && !view ? '<div class="guest-register-actions">' : ''}
-      ${view ? "" : `<button class="notebtn nb-w" data-act="note" data-id="${sl.slotId}"${sl.group ? ` aria-label="Note for ${esc(sl.title)}"` : ""}>${sl.group ? (sl.hasNote ? "Note &#10003;" : "+ Note") : icon("note") + "Note"}</button>`}${emailBtn}${chipHtml}
+      ${view ? "" : `<button class="notebtn nb-w" data-act="note" data-id="${sl.slotId}"${sl.group ? ` aria-label="Note for ${esc(sl.title)}"` : ""}>${sl.group ? (sl.hasNote ? "Note" : "+ Note") : icon("note") + "Note"}</button>`}${emailBtn}${chipHtml}
       ${GUEST && !view ? '</div>' : ''}</div></div>`;
 }
 
@@ -790,9 +790,9 @@ function regList(d: TeacherDay): string {
       <span class="gname">${esc(name)}${open ? ` &middot; ${kids}${fut || vw ? "" : ` &middot; ${left ? `${left} left` : "all marked"}`}` : ""}</span>
       <span class="gcard-pill">${count} <span class="rp-chev" aria-hidden="true">${open ? "&#9660;" : "&#9654;"}</span></span></button>`;
     const groupSaved = GUEST && g.some(s => s.classMessageSaved);
-    const body = open ? `<div class="gcard-body">${vw ? "" : `<div class="gbtns${GUEST ? " guest-class-actions" : ""}"><button class="notebtn sec${groupSaved ? " local-saved" : ""}" data-act="emailgroup" data-id="${g[0].slotId}">${icon(groupSaved ? "check" : "mail")}${GUEST ? "<span>Message all</span>" : "Email all"}</button>
-      <button class="notebtn sec" data-act="classnote" data-id="${g[0].slotId}">${icon("note")}<span>${d.classNotes[name] ? "Class note &#10003;" : "Class note"}</span></button>
-      ${left && !fut && !d.cancelled ? `<button class="notebtn sec" data-act="allgroup" data-group="${esc(name)}">${icon("checkall")}<span>All present (${left})</span></button>` : ""}</div>
+    const body = open ? `<div class="gcard-body">${vw ? "" : `<div class="gbtns${GUEST ? " guest-class-actions" : ""}"><button class="notebtn sec${groupSaved ? " local-saved" : ""}" data-act="emailgroup" data-id="${g[0].slotId}">${icon("mail")}${GUEST ? "<span>Message all</span>" : "Email all"}</button>
+      <button class="notebtn sec${d.classNotes[name] ? ' local-saved' : ''}" data-act="classnote" data-id="${g[0].slotId}"${d.classNotes[name] ? ' aria-description="Class note saved"' : ''}>${icon("note")}<span>${d.classNotes[name] ? 'Edit class note' : 'Class note'}</span></button>
+      ${left && !fut && !d.cancelled ? `<button class="notebtn sec" data-act="allgroup" data-group="${esc(name)}"><span>All present (${left})</span></button>` : ""}</div>
       <div class="note-meta">Class note: every parent in the class sees it. For one child, use their own child note: only that child&#39;s parents see it.</div>`}</div>` : "";
     units.push({ start: span.split(" - ")[0], html: `<div class="gcard${open ? " open" : ""}">${head}${body}</div>${open ? g.map((x) => slotRow(x, false, fut, vw)).join("") + `<button type="button" class="gcard-fold" data-act="regfold" data-k="${esc(name)}" aria-label="Hide ${esc(name)}"><span class="rp-chev" aria-hidden="true">&#9650;</span></button>` : ""}` });
   }
@@ -843,7 +843,7 @@ function teacherView(d: TeacherDay): string {
     ${oe ? `<div class="banner pastb"><span>Office editing <strong>${teacherNamed(d.teacherName)}</strong>'s register &middot; every change is logged with your name</span></div><div class="dayactions"><button class="notebtn sec" data-act="officeback">&larr; Back to the office</button></div>` : ""}${dateBar(d)}
 <div class="dayactions${d.when === "past" && !d.canEdit && !oe ? " hide" : ""}">${!oe && !d.cancelled && (d.canEdit || d.when === "future") ? `<button class="notebtn sec pri" data-act="addlesson">${icon("plus")}Add a lesson</button>` : ""}${d.when === "past" && !d.canEdit && !oe ? "" : (d.cancelled ? `<button class="notebtn sec" data-act="restore">${icon("undo")}Undo cancellation</button>` : `<button class="notebtn sec warn" data-act="cancelask">${icon("cancel")}Cancel a lesson</button>`)}</div>
 ${d.partCancels.map((c) => `<div class="cxrow"><span>Cancelled: <strong>${esc(c.label)}</strong>${c.reason ? ` (${esc(c.reason)})` : ""}${c.email ? ' <span class="ghost">parents to be emailed (queued)</span>' : ""}</span><button class="notebtn sec" data-act="uncx" data-k="${esc(c.key)}" aria-label="${esc(`Undo cancellation: ${c.label}`)}">${icon("undo")}Undo</button></div>`).join("")}
-    ${oe && !cancellationResult ? "" : banner}${bulkEligible && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday" aria-describedby="bulk-register-count">${icon("checkall")}All present for the day</button><div id="bulk-register-count" class="ghost" style="margin-top:6px;font-size:12px">Marks ${bulkEligible} unmarked ${bulkEligible === 1 ? "lesson" : "lessons"}</div></div>` : ""}${alerts}
+    ${oe && !cancellationResult ? "" : banner}${bulkEligible && !locked ? `<div class="allday" style="padding:8px 16px 0"><button class="notebtn sec" data-act="allday" aria-describedby="bulk-register-count">All present for the day</button><div id="bulk-register-count" class="ghost" style="margin-top:6px;font-size:12px">Marks ${bulkEligible} unmarked ${bulkEligible === 1 ? "lesson" : "lessons"}</div></div>` : ""}${alerts}
     ${regList(d)}
   </div></div></div></div>`;
 }
@@ -880,7 +880,7 @@ function roomsCard(): string {
       return `<li class="room-assignment">${input(r)}${kids.length ? `<button type="button" class="notebtn sec kgtoggle" data-act="kgtoggle" data-k="${esc(r.teacherId)}" aria-expanded="${open}">Groups <span class="rp-chev" aria-hidden="true">${open ? "&#9650;" : "&#9660;"}</span></button><div class="kgsub" data-kg="${esc(r.teacherId)}" style="display:${open ? "" : "none"}">${kids.map((x) => input(x)).join("")}</div>` : ""}</li>`;
     }).join("")}</ul>
     ${roomMsg ? `<div class="alertrow ok" role="status" style="margin:8px 0 0">${esc(roomMsg)}</div>` : ""}
-    <button type="button" class="bigbtn rooms-save" data-act="saverooms">Save${icon("check")}</button>
+    <button type="button" class="bigbtn rooms-save" data-act="saverooms">Save</button>
     </div></section>`;
 }
 function officeView(o: Overview): string {
@@ -1009,7 +1009,7 @@ function sheetView(): string {
       <textarea id="noteText" placeholder="${cls ? "What did the class cover? What should everyone practise?" : "What did you cover? What should they practise?"}">${esc(ex?.text ?? "")}</textarea>
       <button type="button" role="switch" aria-checked="${on ? "true" : "false"}" class="toggle${on ? " on" : ""}" id="shareToggle" data-act="toggle"><span class="tk"></span><span>${cls ? "Visible to all parents in the class" : "Visible to parents in their portal"}</span></button>
       ${nDelAsk ? '<div class="note-meta dz">Delete this note for good? The office keeps a log that it was deleted, not the words.</div>' : ""}
-      <button class="bigbtn" style="width:100%;margin:0 0 8px" data-act="savenote" data-id="${sl.slotId}"${cls ? ' data-whole="1"' : ""}>${icon("check")}${ex ? "Save changes" : "Save note"}</button>
+      <button class="bigbtn" style="width:100%;margin:0 0 8px" data-act="savenote" data-id="${sl.slotId}"${cls ? ' data-whole="1"' : ""}>${ex ? "Save changes" : "Save note"}</button>
       ${ex ? (nDelAsk ? `<div class="del-row"><button class="bigbtn ghostbtn" data-act="notedelno" data-keep="1">Keep it</button><button class="bigbtn danger" data-act="notedelyes" data-id="${esc(ex.id)}">Yes, delete it</button></div>` : `<button class="bigbtn ghostbtn" style="width:100%;margin:0" data-act="notedelask">${icon("trash")}Delete note</button>`) : ""}`;
   } else {
     const to = sheet.group ? `${(sl.group ?? "").replace(/ \(.*\)$/, "")} parents (whole class)` : `${sl.title}'s parents`;

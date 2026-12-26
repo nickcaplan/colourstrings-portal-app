@@ -121,7 +121,7 @@ function render() {
       <label class="addlbl" for="teacher-contact-body">Message</label><textarea class="field" id="teacher-contact-body" name="body" required rows="4" maxlength="5000">${esc(draft.body)}</textarea>
       <p id="teacher-contact-draft" class="draft-status" role="status"></p>
       <p id="teacher-contact-error" class="alertrow" role="alert" tabindex="-1" hidden></p>
-      <div class="teacher-contact-actions"><button type="submit" class="bigbtn">Save message${icon('check')}</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
+      <div class="teacher-contact-actions"><button type="submit" class="bigbtn">Save message</button><button type="button" class="notebtn sec" data-contact-act="cancel">Close</button></div>
     </form>` : ''}
     <p id="teacher-contact-saved" class="alertrow ok" role="status" tabindex="-1" hidden>Message saved.</p>
     ${!composing ? officeTeacherDetails(role === 'office' ? store.teacherOfficeRecord(t.id) : null, p => `<a class="plink person-link" data-record-pupil href="/explore/staff/pupils/${encodeURIComponent(p.id)}">${esc(p.name)}</a>`) : ''}
