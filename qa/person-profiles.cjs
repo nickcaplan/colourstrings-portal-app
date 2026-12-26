@@ -88,32 +88,15 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           await focused(heading(name));
           assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
           if (name === 'Maren Whitlock') {
-            const contact = p.getByRole('region',{name:'Teaching and contact',exact:true});
-            await contact.getByText('Cello',{exact:true}).waitFor();
-            await contact.getByText('t-alder@example.test',{exact:true}).waitFor();
-            const details = contact.getByRole('link',{name:'Contact details',exact:true});
-            const box = await details.boundingBox();
+            await p.getByRole('region',{name:'Teaching areas',exact:true}).getByText('Cello',{exact:true}).waitFor();
+            assert.equal(await p.getByText('School email',{exact:true}).count(),0);
+            assert.equal(await p.getByText('t-alder@example.test',{exact:true}).count(),0);
+            assert.equal(await p.getByRole('link',{name:'Contact details',exact:true}).count(),0);
+            const message = p.getByRole('link',{name:'Message teacher',exact:true});
+            const box = await message.boundingBox();
             assert.ok(box && box.width >= 44 && box.height >= 44);
-            assert.equal(await details.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+            assert.equal(await message.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
             await fit(); await shot('teacher-search-profile');
-            if (width===320 && scale===200) {
-              const email = contact.locator('.teacher-profile-email');
-              const wrapping = await email.evaluate(dd=>{
-                const bounds=dd.getBoundingClientRect(), pieces=[...dd.children].map(p=>{
-                  const range=document.createRange();range.selectNodeContents(p);
-                  return [...range.getClientRects()].filter(r=>r.width>0).map(r=>({top:r.top,left:r.left,right:r.right}));
-                });
-                return {lines:pieces.map(rs=>rs.length),stacked:pieces[1][0].top>pieces[0][0].top,clipped:pieces.flat().some(r=>r.left<bounds.left-.5||r.right>bounds.right+.5)};
-              });
-              assert.deepEqual(wrapping,{lines:[1,1],stacked:true,clipped:false});
-              assert.ok(box.y+box.height>height,'This viewport must exercise scroll-to-contact');
-              const before = await p.evaluate(()=>scrollY);
-              await details.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-              assert.ok(await p.evaluate(()=>scrollY)>before,'The profile should scroll to the contact action');
-              const visible=await details.boundingBox();
-              assert.ok(visible && visible.y>=0 && visible.y+visible.height<=height,'Contact details should be fully visible after scrolling');
-              await shot('teacher-search-profile-contact-in-view');
-            }
           }
           await back(); await focused(option); assert.equal(await input.inputValue(),query);
           await dialog.getByRole('button',{name:'Close',exact:true}).click();
@@ -312,16 +295,15 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const {dialog:teacherSearch,input:teacherQuery}=await openSearch();
         await teacherQuery.fill('Maren');
         await teacherSearch.getByRole('option',{name:'Maren Whitlock Teacher',exact:true}).click();
-        const contactCta=p.getByRole('link',{name:'Contact details',exact:true});
-        assert.ok(await contactCta.locator('.contact-details-icon svg').isVisible());
-        await contactCta.click();
+        const messageCta=p.getByRole('link',{name:'Message teacher',exact:true});
+        assert.ok(await messageCta.locator('svg').isVisible());
+        await messageCta.click();
+        await p.getByRole('textbox',{name:'Subject',exact:true}).waitFor();
         await heading('Maren Whitlock').waitFor();
         assert.equal(new URL(p.url()).searchParams.get('from'),'teacher');
         const contactChrome=async()=>{
-          for (const name of ['Menu','Search','Switch view']) assert.ok(await p.getByRole('button',{name,exact:true}).isVisible(), `${name} remains available in Contact details`);
+          for (const name of ['Menu','Search','Switch view']) assert.ok(await p.getByRole('button',{name,exact:true}).isVisible(), `${name} remains available in the message composer`);
         };
-        await contactChrome();
-        await p.getByRole('button',{name:'Message teacher',exact:true}).click();
         assert.equal(await p.locator('#teacher-contact-message').getByRole('link',{name:'Maren Whitlock',exact:true}).getAttribute('href'),'/explore/staff/teachers/t-alder');
         await contactChrome();
         assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
@@ -330,7 +312,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await p.evaluate(() => history.back());
         await heading('Maren Whitlock').waitFor();
         if (!warmHistory) assert.equal(await p.evaluate(()=>Boolean(window.profileTestDocument)),false,'Contact return must create a new document for the cold regression');
-        await p.getByRole('region',{name:'Teaching and contact',exact:true}).getByText('Cello',{exact:true}).waitFor();
+        await p.getByRole('region',{name:'Teaching areas',exact:true}).getByText('Cello',{exact:true}).waitFor();
         await back();
         const restoredSearch=p.locator('#portal-search[open]');
         await focused(restoredSearch.getByRole('option',{name:'Maren Whitlock Teacher',exact:true}));
@@ -396,8 +378,6 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await focused(heading('Nell Wrenford'));
         const messageTeacher=p.getByRole('link',{name:'Message teacher',exact:true});
         const teacherMessageIcon=await rightActionIcon(messageTeacher);
-        const teacherContactIcon=await rightActionIcon(p.getByRole('link',{name:'Contact details',exact:true}));
-        assert.notEqual(teacherMessageIcon,teacherContactIcon);
         await messageTeacher.scrollIntoViewIfNeeded();
         const action=await messageTeacher.boundingBox(); assert.ok(action.width>=44 && action.height>=44);
         assert.equal(await messageTeacher.evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
@@ -494,7 +474,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await p.locator('#pnBody').fill('This stays a draft.');
         await recipient.click(); await focused(heading('Nell Wrenford'));
         assert.equal(await rightActionIcon(p.getByRole('button',{name:'Message teacher',exact:true})),teacherMessageIcon);
-        assert.equal(await rightActionIcon(p.getByRole('link',{name:'Contact details',exact:true})),teacherContactIcon);
+        assert.notEqual(await rightActionIcon(p.getByRole('link',{name:'Contact details',exact:true})),teacherMessageIcon);
         await fit(); await shot('nell-parent-profile-actions');
         await back(); await focused(recipient);
         assert.equal(await p.locator('#pnTeacher').inputValue(),'t-maple');

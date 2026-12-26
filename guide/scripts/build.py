@@ -314,8 +314,8 @@ PAGES["getting-started.html"] = dict(
 <p>In the Teacher, Office, Parent or Finance view, choose <strong>Search</strong> (the magnifying glass) at the top. On a computer, search opens in a window with suggested pages for your view. Choose a page or start typing to see matching results. On a phone, Search opens a full-screen panel. Choose one of the suggested pages or tap the field to start typing. Choose <strong>X</strong> to return to your page.</p>
 <p>In the Teacher, Office or Parent view, type a teacher or pupil’s name to open their profile. In Teacher, you can search for colleagues and pupils on your register. In Parent, you can search for your children and their teachers. Choose <strong>Back</strong> on the profile to return to your search.</p>
 {shot("teacher-people-search.png", "Portal search in Teacher view, showing a teacher found despite a typing mistake")}
-<p>In Teacher view, a colleague’s profile shows what they teach and their school email. Choose <strong>Message teacher</strong> to start a message to a colleague you can contact, or <strong>Contact details</strong> to open their contact page.</p>
-{shot("teacher-search-profile.png", "Maren Whitlock’s profile opened from Teacher Search, with Cello, school email, Message teacher and Contact details")}
+<p>In Teacher view, a colleague’s profile shows what they teach. Choose <strong>Message teacher</strong> to start a message to a colleague you can contact.</p>
+{shot("teacher-search-profile.png", "Maren Whitlock’s profile opened from Teacher Search, with Cello and Message teacher")}
 <p>Exact matches appear first. Portal search can also find a name or page when there is a small typing mistake, such as Belmere for Bellmere.</p>
 <p>Use the arrow keys and <kbd>Enter</kbd> to choose a result, or press <kbd>Escape</kbd> to close search.</p>
 <h2>Switch view and get help</h2>

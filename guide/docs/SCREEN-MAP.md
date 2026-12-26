@@ -19,7 +19,7 @@ When a portal release changes one of these screens, update its guide page and re
 
 | Portal screen / route | Guide page | Verified |
 | --- | --- | --- |
-| Teacher profile from a name: teaching areas, school email and Contact details; Back restores Search | getting-started.html#search-the-portal | 25 Dec 2026, Staging candidate |
+| Teacher profile from a name: teaching areas and Message teacher; Back restores Search | getting-started.html#search-the-portal | 25 Dec 2026, Staging candidate |
 | Teacher home (`/staff/`) | teacher-register.html (intro) | 11 Dec 2026 |
 | Register day view (`/staff/register`, `/staff/register/<date>`) | teacher-register.html | 11 Dec 2026 |
 | Status picker (Present/Late/Absent/Cancelled/N/A) | teacher-register.html | 11 Dec 2026 |
