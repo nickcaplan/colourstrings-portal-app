@@ -1,4 +1,4 @@
-import { focusQuiet, type HeaderSearchItem } from '@cms/core';
+import { financeGuideDestination, focusQuiet, type HeaderSearchItem } from '@cms/core';
 import { Receivables } from './receivables';
 import { PaymentReminders } from './paymentReminders';
 import { Deposits } from './deposits';
@@ -35,6 +35,8 @@ export class OfficeFinance {
     this.staffInvoices.setAccount(account);
     this.bursary.setAccount(account);
   }
+
+  guideDestination() { return financeGuideDestination(this.view); }
 
   showView(view: string) {
     if (views.some(([id]) => id === view)) this.view = view as View;

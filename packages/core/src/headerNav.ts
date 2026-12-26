@@ -1,9 +1,10 @@
 import { esc } from './format';
 import { icon, type IconName } from './icons';
 import { tourReadOnly } from './tourState';
+import { guideDestination } from './guideDestination';
 import { installNavigationHistory, presentMenu, closeNavigationPanel, followNavigationLink, navigationLinkSelected, openNavigationPanel, rememberNavigationFocus, restoreNavigationFocus } from './shared-navigation.js';
 
-export interface HeaderDestination { label: string; href: string }
+export interface HeaderDestination { label: string; href: string; guide?: boolean }
 
 function position(href: string): 'within' | 'page' | '' {
   const url = new URL(href, location.href);
@@ -20,9 +21,9 @@ const menuIcons: Record<string,IconName> = {
   Invoices:'invoice', 'Extras invoices':'invoice', 'Staff invoices':'invoice', 'Bursary report':'report',
   'Payment exceptions':'report', 'Payment reminders':'mail', Deposits:'invoice', Admissions:'invite', 'User guide':'guide',
 };
-const li = ({href,label}: HeaderDestination, inMenu = false): string => {
+const li = ({href,label,guide}: HeaderDestination, inMenu = false): string => {
   const selected = position(href);
-  return `<li><a href="${esc(href)}"${selected === 'page' ? ' aria-current="page"' : selected === 'within' ? ' class="within"' : ''}>${inMenu ? `<span class="portal-menu-symbol">${icon(menuIcons[label] ?? 'guide')}</span><span>${esc(label)}</span><span class="portal-menu-arrow">${icon('arrow')}</span>` : esc(label)}</a></li>`;
+  return `<li><a href="${esc(href)}"${guide ? " data-portal-guide" : ""}${selected === 'page' ? ' aria-current="page"' : selected === 'within' ? ' class="within"' : ''}>${inMenu ? `<span class="portal-menu-symbol">${icon(menuIcons[label] ?? 'guide')}</span><span>${esc(label)}</span><span class="portal-menu-arrow">${icon('arrow')}</span>` : esc(label)}</a></li>`;
 };
 
 export function headerNavigation(destinations: HeaderDestination[], support: HeaderDestination[], themeControl: string, searchIcon: string): { button: string; shortcuts: string; panel: string } {
@@ -34,9 +35,22 @@ export function headerNavigation(destinations: HeaderDestination[], support: Hea
   };
 }
 
+/** Update the contextual help when an in-place view has no route of its own. */
+export function setHeaderGuideContext(href: string): void {
+  const head = document.querySelector<HTMLElement>('.portal-shared-head');
+  if (!head) return;
+  head.dataset.guideContext = href;
+  syncHeaderLocation();
+}
+
 export function syncHeaderLocation(): void {
   const home = document.querySelector<HTMLAnchorElement>('.portal-shared-head .hd-logo');
   if (!home) return;
+  const head = home.closest<HTMLElement>('.portal-shared-head');
+  const guideHref = head?.dataset.guideContext ?? guideDestination(head?.dataset.guideRole ?? '',location.pathname);
+  for (const guide of Array.from(document.querySelectorAll<HTMLAnchorElement>('a[data-portal-guide]'))) {
+    if (guide.getAttribute('href') !== guideHref) guide.setAttribute('href',guideHref);
+  }
   const title = document.querySelector<HTMLElement>('.portal-crumb');
   let parent: HTMLAnchorElement | undefined;
   for (const link of Array.from(document.querySelectorAll<HTMLAnchorElement>('.portal-shared-head .hd-logo, .portal-shortcuts a, #portal-menu a'))) {

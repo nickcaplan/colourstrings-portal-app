@@ -42,6 +42,7 @@ function topHtml() {
     ...(direct ? [{ label: 'Teachers', href: teacherContactsHref('finance') }] : []),
   ], session: account ? { userId: account, name: 'Finance', role: 'finance', email: '' } : null,
     open: menuOpen && !!account, view: menuView, demo: false, guest: true, search: direct,
+    guideContext: messagesOpen ? '/guide/office-finance' : undefined,
     messages: inbox ? {unread:inbox.unread,active:messagesOpen,act:'finance-messages'} : undefined,
     notices: inbox ? {items:inbox.notices,open:bellOpen,showLog:false} : undefined });
 }

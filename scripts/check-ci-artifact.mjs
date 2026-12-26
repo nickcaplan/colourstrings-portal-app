@@ -89,9 +89,9 @@ try {
  await openSection(p,'Register');
  await q('.gcard-head').first().waitFor();
  await q('.hd-avatar').click();
- const guideLink=p.locator('.hd-menu a[href="/guide/"]');
+ const guideLink=p.getByRole('menuitem',{name:/User guide/});
  assert.equal(await guideLink.count(),1);
- assert.match(await guideLink.innerText(),/User guide/);
+ assert.equal(await guideLink.getAttribute('href'),'/guide/teacher-register','Teacher Register opens its Guide chapter');
  await p.keyboard.press('Escape');
  await q('.gcard-head').first().click();
  assert.equal(await p.locator('.reglist .pupil .notebtn').first().evaluate(el=>getComputedStyle(el).fontSize),'14px');
@@ -110,7 +110,9 @@ try {
  await logout();
  await p.goto(`${origin}/parents/messages`);await fill('parent','demo');await p.getByRole('heading',{name:'Messages',exact:true}).waitFor();
  await q('.hd-avatar').click();
- assert.equal(await p.locator('.hd-menu a[href="/guide/"]').count(),1);
+ const parentGuideLink=p.getByRole('menuitem',{name:/User guide/});
+ assert.equal(await parentGuideLink.count(),1);
+ assert.equal(await parentGuideLink.getAttribute('href'),'/guide/parent-messages','Parent Messages opens its Guide chapter');
  await p.keyboard.press('Escape');
  await q('[data-act=pnopen]').click();await q('#pnTeacher').waitFor();
  assert.equal(await q('[data-act=pnsend]').isDisabled(),true);

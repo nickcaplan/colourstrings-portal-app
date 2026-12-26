@@ -26,6 +26,8 @@ export { stagingDirectEntry, roleForStagingStaff } from "./stagingDirectEntry";
 
 export {applyAdmissionAction, availableAdmissionActions, type AdmissionState, type AdmissionAction, type AdmissionMessage, type AdmissionStage} from './admissions';
 
-export { installHeaderNavigation, syncHeaderLocation, type HeaderDestination } from "./headerNav";
+export { installHeaderNavigation, setHeaderGuideContext, syncHeaderLocation, type HeaderDestination } from "./headerNav";
 
 export * from './teacherContactsRoute';
+
+export { financeGuideDestination } from "./guideDestination";

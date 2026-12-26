@@ -34,7 +34,11 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
         let name=u.pathname;
         if(name.endsWith('/'))name+='index.html';
         else if(/^\/guide\/[a-z0-9-]+$/.test(name))name+='.html';
-        const file=path.resolve(root,`.${name}`);
+        let file=path.resolve(root,`.${name}`);
+        if (/^\/explore\/finance\/[a-z]+\/?$/.test(u.pathname)) file=path.join(root,'explore/finance/index.html');
+        if (/^\/explore\/(staff|parents)\/.+/.test(u.pathname) && !path.extname(u.pathname) && (!fs.existsSync(file)||!fs.statSync(file).isFile())) {
+          file=path.join(root,'explore',u.pathname.split('/')[2],'index.html');
+        }
         if(!file.startsWith(root+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return r.fulfill({status:404});
         return r.fulfill({status:200,body:fs.readFileSync(file),contentType:mime[path.extname(file)]||'application/octet-stream',headers:{'X-Portal-Offline-Fixture':'yes',...(u.pathname.startsWith('/guide/')?{'Content-Security-Policy':csp}:{})}});
       });
@@ -93,10 +97,67 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
       await p.locator('.hd-avatar').click();const item=p.getByRole('menuitem',{name:/User guide/});
       await item.waitFor();
       if(out&&width===390){fs.mkdirSync(out,{recursive:true});await p.screenshot({path:path.join(out,'portal-user-guide-menu-390.png')});}
-      assert.equal(await item.getAttribute('href'),'/guide/');
+      assert.equal(await item.getAttribute('href'),'/guide/teacher-register');
       const receiver=ctx.waitForEvent('page');await item.click();const guide=await receiver;
-      await guide.waitForURL(origin+'/guide/');await guide.getByRole('heading',{name:'Welcome to the Portal guide'}).waitFor();
+      await guide.waitForURL(origin+'/guide/teacher-register');await guide.getByRole('heading',{name:'Take a register',exact:true}).waitFor();
       await guide.close();
+      const portalMenu=p.locator('#portal-menu');
+      const openMenu=()=>p.getByRole('button',{name:'Menu',exact:true}).click();
+      const help=portalMenu.getByRole('link',{name:'User guide',exact:true});
+      const dismissMenu=()=>portalMenu.getByRole('button',{name:'Close',exact:true}).click();
+      await p.goto(origin+'/explore/finance/');
+      await p.locator('#pr-ar-heading').waitFor();
+      await openMenu();
+      assert.equal(await help.getAttribute('href'),'/guide/office-finance#family-balances');
+      if(out&&width===390) await p.screenshot({path:path.join(out,'context-finance-menu-390.png')});
+      await help.click();
+      await p.waitForURL(origin+'/guide/office-finance#family-balances');
+      await p.locator('#family-balances').waitFor();
+      if(out&&width===390) await p.screenshot({path:path.join(out,'context-finance-balances-390.png')});
+      await p.goBack();
+      await p.locator('#pr-ar-heading').waitFor();
+      assert.equal(await portalMenu.isVisible(),false,'Back returns to Finance without opening Menu');
+      await openMenu();
+      await portalMenu.getByRole('button',{name:'Search',exact:true}).click();
+      const search=p.locator('#portal-search');
+      await search.locator('#portal-query').fill('Payment reminders');
+      await search.getByRole('option',{name:'Payment reminders',exact:true}).click();
+      await p.locator('#pr-reminder').waitFor();
+      assert.equal(new URL(p.url()).pathname,'/explore/finance/reminders/');
+      await openMenu();
+      assert.equal(await help.getAttribute('href'),'/guide/office-finance#payment-reminders');
+      await help.click();
+      await p.waitForURL(origin+'/guide/office-finance#payment-reminders');
+      await p.locator('#payment-reminders').waitFor();
+      if(out&&width===1440) await p.screenshot({path:path.join(out,'context-finance-reminders-1440.png')});
+      await p.goBack(); await p.locator('#pr-reminder').waitFor();
+      await p.goBack(); await p.locator('#pr-ar-heading').waitFor();
+      await openMenu();
+      assert.equal(await help.getAttribute('href'),'/guide/office-finance#family-balances');
+      await dismissMenu();
+      if(width===390) {
+        const cases=[
+          ['/explore/staff/?role=office','/guide/office-dashboard'],
+          ['/explore/staff/people','/guide/office-people'],
+          ['/explore/staff/?role=teacher','/guide/teacher-register'],
+          ['/explore/staff/timetable','/guide/teacher-timetable'],
+          ['/explore/parents/','/guide/parent-home'],
+          ['/explore/parents/timetable','/guide/parent-timetable'],
+          ['/explore/finance/staff/','/guide/office-finance#staff-invoices'],
+          ['/explore/finance/exceptions/','/guide/office-finance#payment-exceptions'],
+          ['/explore/finance/deposits/','/guide/office-finance#deposits'],
+          ['/explore/finance/extras/','/guide/office-finance#extras-invoices'],
+          ['/explore/finance/bursary/','/guide/office-finance#bursary-report'],
+          ['/explore/staff/teacher-contacts/?from=teacher','/guide/getting-started#find-a-teacher'],
+          ['/explore/admissions/','/explore/admissions/guide/'],
+        ];
+        for(const [route,href] of cases) {
+          assert.equal((await p.goto(origin+route)).status(),200,route);
+          await openMenu();
+          assert.equal(await help.getAttribute('href'),href,route);
+          await dismissMenu();
+        }
+      }
       await p.goto(origin+'/guide/office-finance#family-balances');
       assert.equal(await p.locator('link[rel="icon"]').getAttribute('href'),'/favicon.ico');
       const anchor=p.locator('#family-balances');await anchor.waitFor();assert.equal(new URL(p.url()).hash,'#family-balances');

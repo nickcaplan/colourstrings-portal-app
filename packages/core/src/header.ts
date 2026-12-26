@@ -1,5 +1,6 @@
 import { presentMenu } from './shared-navigation.js';
 import { headerNavigation, type HeaderDestination } from "./headerNav";
+import { guideDestination } from "./guideDestination";
 import { esc, fmtDate } from "./format";
 import logoDark from "./logo-dark.svg";
 import { guestRoleLinks } from "./guestEntry";
@@ -43,8 +44,9 @@ export interface HeaderOpts {
   messages?: { unread: number; active: boolean; act: string };
   /** Show the Take a tour menu item. The app handles the tour action. */
   tour?: boolean;
-  /** External user guide link in the menu. note keeps version scope clear (for example, that it covers the current Portal). */
-  guide?: { href: string; label: string; note?: string; sameTab?: boolean };
+  /** Optional account-menu Guide entry plus explicit help for a screen with no distinct URL. */
+  guideContext?: string;
+  guide?: { href?: string; label: string; note?: string; sameTab?: boolean };
   /** Header Search button. open drives aria-expanded; the app renders the search panel and handles picks. */
   search?: boolean;
 }
@@ -111,10 +113,13 @@ export function headerHtml(o: HeaderOpts): string {
   const logo = `<img class="logo logo-l" src="${o.logo}" alt=""><img class="logo logo-d" src="${logoDark}" alt="">`;
   const thisHome = location.pathname.replace(/\/$/, '') === new URL(o.homeHref, location.href).pathname.replace(/\/$/, '');
   const homeControl = `<a class="hd-logo" href="${esc(o.homeHref)}" aria-label="Colourstrings Music School, Home"${thisHome ? ' aria-current="page"' : ''}>${logo}</a>`;
-  const support = [{href:o.admissionsExample && o.guide ? o.guide.href : '/guide/', label:'User guide'}];
+  const guideRole = s?.role ?? '';
+  const guideContext = o.guideContext ?? o.guide?.href;
+  const guideHref = guideContext ?? guideDestination(guideRole,location.pathname);
+  const support = [{href:guideHref, label:'User guide', guide:true}];
   const themeControl = `<button type="button" class="portal-menu-control" data-act="theme" aria-label="${themeAria()}" title="${themeAria()}">${themeIcon()}</button>`;
   const nav = o.exploreChooser ? { button: '', shortcuts: '', panel: '' } : headerNavigation(s ? o.destinations ?? [] : [], support, themeControl, search ? SEARCH : "");
-  return `<div class="cms-head portal-shared-head${search ? " has-search" : ""}">${nav.button}${homeControl}${nav.shortcuts}${right}</div>${nav.panel}<p class="portal-crumb" hidden></p>${s && o.open ? menuHtml(o, s, mobileThemeMenu) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
+  return `<div class="cms-head portal-shared-head${search ? " has-search" : ""}" data-guide-role="${esc(guideRole)}"${guideContext ? ` data-guide-context="${esc(guideContext)}"` : ""}>${nav.button}${homeControl}${nav.shortcuts}${right}</div>${nav.panel}<p class="portal-crumb" hidden></p>${s && o.open ? menuHtml(o, s, mobileThemeMenu, guideHref) : ""}${nt && nt.open && !o.open ? notesHtml(nt) : ""}`;
 
 }
 
@@ -127,7 +132,7 @@ function segHtml(x: NonNullable<HeaderOpts["other"]>): string {
   return `<div class="hd-seg" role="group" aria-label="View"><span class="hd-seg-l">View</span><span class="hd-segbtns">${one("staff", "Staff", x.staffHref)}${one("parents", "Parents", x.parentsHref)}${one("office", "Office", x.officeHref)}</span></div>`;
 }
 
-function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): string {
+function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean, guideHref: string): string {
   const person = svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>');
   const people = svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c2.2.6 3.5 2.6 3.5 5.7"/>');
   const out = svg('<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4"/><path d="M16 8l4 4-4 4M20 12H9"/>');
@@ -158,7 +163,7 @@ function menuHtml(o: HeaderOpts, s: HeaderSession, mobileThemeMenu: boolean): st
       ${!oneSwitcher && o.demo && o.other ? segHtml(o.other) : ""}
       ${mobileThemeMenu ? item("theme", themeAria(), themeIcon(), false, "hd-theme-menu-responsive") : ""}
       ${o.tour ? item("tour", "Take a tour", compass, false) : ""}
-      ${o.guide ? `<a class="hd-item hd-row" role="menuitem" href="${esc(o.guide.href)}" ${o.guide.sameTab ? "" : 'target="_blank" rel="noopener"'}><span class="hd-ic">${book}</span><span class="hd-lbl">${esc(o.guide.label)}${o.guide.note ? `<small>${esc(o.guide.note)}</small>` : ""}</span></a>` : ""}
+      ${o.guide ? `<a class="hd-item hd-row" role="menuitem" data-portal-guide href="${esc(guideHref)}" ${o.guide.sameTab ? "" : 'target="_blank" rel="noopener"'}><span class="hd-ic">${book}</span><span class="hd-lbl">${esc(o.guide.label)}${o.guide.note ? `<small>${esc(o.guide.note)}</small>` : ""}</span></a>` : ""}
       ${oneSwitcher ? "" : o.guest ? `<a class="hd-item hd-row" role="menuitem" href="/explore/"><span class="hd-ic">${out}</span><span class="hd-lbl">Choose a role</span></a>` : item("signout", "Sign out", out, false, "hd-out")}`;
   }
   return `<div class="hd-scrim" data-act="menuclose"></div><div class="hd-menu" role="menu" data-view="${o.view}"${oneSwitcher ? ' data-switcher-menu aria-label="Portal view menu"' : ""}>${body}</div>`;

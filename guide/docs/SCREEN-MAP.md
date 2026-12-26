@@ -66,6 +66,10 @@ Real email sending; real accounts and data; real billing and payments; teacher-t
 | --- | --- | --- |
 | Desktop layout refresh, picker without Done, Reports landing expanded, name-as-heading Home | teacher-register.html, teacher-reports.html, teacher-messages.html (when live) | preview only; re-walk these screens when the preview deploys and update the pages then |
 
+## Contextual User guide links
+
+Both Portal menus link to the Guide chapter for the visible Teacher, Office or Parent screen. Finance links to the current section of the Finance chapter, including Family balances, Staff invoices, Payment exceptions, Payment reminders, Deposits, Extras invoices and Bursary report. The Teachers directory opens the matching Getting started section. Admissions keeps its own guide, and the role chooser opens the Guide welcome page.
+
 ## Link styling recheck, 25 December 2026
 
 Profile links use arrows in the Portal. Recaptured the affected phone and desktop examples in both themes for Office home, activity, registers, rooms, people and the teacher records; Teacher register, status and message examples; Parent home, absence, timetable, attendance and family profile; and the Finance balances, sections and staff invoices examples. The Guide also uses arrows in article text and button-style links to open full-size screenshots or return to Explore.

@@ -37,7 +37,7 @@ const destinations = (): HeaderDestination[] => {
   return [...sections,{href:teacherContactsHref(role),label:'Teachers'}];
 };
 const knownTeacherAccounts = () => role === 'teacher' && account() ? store.demoAccounts().filter(a=>a.role === 'teacher') : [];
-const currentHeader = () => headerHtml({ logo, homeHref:'/explore/', destinations:destinations(), session:account(), open:menuOpen, view:menuView, demo:false, guest:true, search:!!account() && role !== 'admissions', accounts:knownTeacherAccounts(), admissionsExample:role==='admissions', guide:{href:role==='admissions'?'/explore/admissions/guide/':'/guide/',label:'User guide'} });
+const currentHeader = () => headerHtml({ logo, homeHref:'/explore/', destinations:destinations(), session:account(), open:menuOpen, view:menuView, demo:false, guest:true, search:!!account() && role !== 'admissions', accounts:knownTeacherAccounts(), admissionsExample:role==='admissions', guideContext: role === 'admissions' ? '/explore/admissions/guide/' : composing ? '/guide/getting-started#message-a-teacher' : role ? '/guide/getting-started#find-a-teacher' : undefined, guide:{label:'User guide'} });
 const updateHeader = () => { const header = root.querySelector('#teacher-contact-header'); if (header) header.innerHTML = currentHeader(); };
 function closeMenu() { menuOpen = false; menuView = 'main'; updateHeader(); }
 const drafts = new DemoMessageDrafts(undefined, 'cms-portal-guest-v1:draft:');
