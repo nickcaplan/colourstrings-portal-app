@@ -939,9 +939,12 @@ export class MockStore implements RegisterStore {
   private isContactRecipient(sender: string, teacherId: string) {
     return sender !== teacherId && this.teacherContacts().some(t => t.id === teacherId);
   }
-  teacherContactSenderId(role: TeacherContactRole, teacherId: string) {
+  teacherContactSender(role: TeacherContactRole, teacherId: string) {
     const actor = this.contactSender(role);
-    return actor && this.isContactRecipient(actor.id, teacherId) ? actor.id : '';
+    return actor && this.isContactRecipient(actor.id, teacherId) ? actor : null;
+  }
+  teacherContactSenderId(role: TeacherContactRole, teacherId: string) {
+    return this.teacherContactSender(role, teacherId)?.id ?? '';
   }
   teacherContactMessages(role: TeacherContactRole, teacherId: string) {
     const actor = this.contactSender(role);

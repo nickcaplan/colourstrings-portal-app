@@ -45,7 +45,7 @@ const key = (id: string) => `contact:${id}`;
 // The storage owner remains compatible with existing contact drafts, but the
 // active sender and recipient must match the immutable pair captured on open.
 const draftOwner = (role: TeacherContactRole, sender: string) => role === 'teacher' ? `directory:teacher:${sender}` : sender;
-let composing: { role: TeacherContactRole; sender: string; recipient: string } | null = null;
+let composing: { role: TeacherContactRole; sender: string; senderName: string; recipient: string } | null = null;
 const changed = 'Your Portal view or recipient changed. Close this message and reopen it.';
 const selectedId = () => new URLSearchParams(location.search).get('teacher') || '';
 const selected = () => store.teacherContacts(role === 'office').find(t => t.id === selectedId());
@@ -115,7 +115,8 @@ function render() {
     ${role && store.session()?.role !== role && role !== 'finance' && role !== 'admissions' ? `<a class="chg" href="${esc(role === 'office' ? guestRoleLinks.office : exits[role])}">Open ${role === 'office' ? 'Office' : role === 'parent' ? 'Parent' : 'Teacher'} view</a>` : ''}
     ${sender && !composing ? `<button type="button" class="bigbtn teacher-contact-cta" data-contact-act="compose"><span>${hasDraftContent(draft.subject, draft.body) ? 'Resume draft' : 'Message teacher'}</span><span class="teacher-contact-cta-icon" aria-hidden="true">${icon('mail')}</span></button>` : ''}
     ${composing ? `<form id="teacher-contact-message" class="teacher-contact-form" novalidate autocomplete="off">
-      <p><strong>To:</strong> ${esc(t.name)}</p>
+      <p class="teacher-contact-party"><strong>To:</strong> ${esc(t.name)}</p>
+      <p class="teacher-contact-party"><strong>From:</strong> ${esc(composing.senderName)}</p>
       <label class="addlbl" for="teacher-contact-subject">Subject</label><input class="field" id="teacher-contact-subject" name="subject" required maxlength="120" value="${esc(draft.subject)}">
       <label class="addlbl" for="teacher-contact-body">Message</label><textarea class="field" id="teacher-contact-body" name="body" required rows="4" maxlength="5000">${esc(draft.body)}</textarea>
       <p id="teacher-contact-draft" class="draft-status" role="status"></p>
@@ -132,8 +133,8 @@ function render() {
 }
 function openComposer() {
   const recipient = selectedId();
-  const sender = role && recipient && store.teacherContactSenderId(role, recipient);
-  composing = role && sender ? { role, sender, recipient } : null;
+  const sender = role && recipient ? store.teacherContactSender(role, recipient) : null;
+  composing = role && sender ? { role, sender: sender.id, senderName: sender.name, recipient } : null;
 }
 applyTheme();
 installHeaderNavigation(); installMenuFocus(); installScrollLock();
