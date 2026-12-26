@@ -21,6 +21,7 @@ done
 node qa/staging-visible-copy.cjs
 node qa/finance-routes.cjs
 node qa/mobile-menu-fit.cjs
+node qa/menu-search.cjs
 node qa/teacher-contacts.cjs
 node qa/person-profiles.cjs
 node qa/cosmetic-fixes.cjs
