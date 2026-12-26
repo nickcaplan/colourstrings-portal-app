@@ -57,11 +57,17 @@
   .ptabs button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-weight:700;cursor:pointer}
   .ptabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(23,32,43,.15)}
   .ptabs button:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px}
+  .rooms-card{margin-top:16px}
+  .rooms-title{margin:0;padding:12px 16px 4px;font-size:1.0625rem;line-height:1.25}
   .rooms-editor{container-type:inline-size}
-  @media (max-width:416px){.rooms-card .filters{padding-inline:11px}}
-  .roomrow{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0 6px;padding-block:3px;font-size:.9375rem}
+  @media (max-width:416px){.rooms-card .filters{padding-inline:11px}.rooms-title{padding-inline:11px}}
+  .rooms-list{list-style:none;margin:0;padding:0}
+  .rooms-columns{display:none;color:var(--muted);font-size:.75rem;font-weight:700;margin-top:8px}
+  .roomrow{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0 10px;padding-block:3px;font-size:.9375rem}
+  .room-assignment+.room-assignment{border-top:1px solid var(--line)}
   .room-name{min-width:0;font-weight:600;overflow-wrap:anywhere}
   .room-name:not(:has(a)){padding-block:4px}
+  .rooms-editor .room-name .person-link::after{display:none}
   .room-edit-field{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;font-size:max(16px,.9375rem)}
   .room-edit-field > *{grid-area:1/1}
   .roomrow .field{width:100%;min-width:0;min-height:44px;margin:0;padding:5px 9px;font-size:inherit;background:var(--surface2);color:var(--ink);border-color:var(--line2)}
@@ -70,12 +76,19 @@
   .room-placeholder{align-self:center;padding:5px 9px;color:var(--muted);font-size:max(14px,.9375rem);overflow-wrap:anywhere;pointer-events:none}
   .room-edit-field .field:not(:placeholder-shown) + .room-placeholder{visibility:hidden}
   .room-expectation{font-size:.8em;white-space:nowrap}
-  @container (min-width:18rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(10.3125rem,1.1fr)}}
+  .rooms-editor .rooms-save{width:100%;margin:10px 0 0}
+  .rooms-editor .rooms-save .bi{margin:0 0 0 8px}
+  .rooms-editor .kgtoggle{width:auto;margin-block:0 4px}
+  @container (min-width:18rem){
+    .roomrow,.rooms-columns{grid-template-columns:minmax(10.3125rem,1.13fr) minmax(0,1fr);column-gap:10px}
+    .rooms-columns{display:grid;margin-bottom:2px}
+    .room-assignment+.room-assignment{border-top:0}
+  }
   @container (18rem <= width < 23rem){
     .roomrow .field,.room-placeholder{padding-inline:7px}
     .room-placeholder{font-size:.875rem}
   }
-  @container (min-width:23rem){.roomrow{grid-template-columns:minmax(0,1fr) minmax(11.875rem,1.58fr)}}
+  @container (min-width:23rem){.roomrow,.rooms-columns{grid-template-columns:minmax(11.875rem,1.58fr) minmax(0,1fr)}}
   .kgteam-who{font-weight:500;font-size:.8125rem;color:var(--muted)}
   .kgsub{border-left:3px solid var(--line2);padding-left:10px;margin:2px 0 8px}
   .kgtoggle{width:262px;max-width:100%;justify-content:space-between;min-height:44px;margin-block:4px 6px}

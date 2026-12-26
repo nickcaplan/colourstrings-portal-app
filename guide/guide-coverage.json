@@ -225,7 +225,7 @@
     },
     "office-rooms": {
       "feature": "office/rooms",
-      "surface": "54356c524f38c638674044476697a41786121cba8a68bea77ba484052c57dbc1"
+      "surface": "c48681d944284290d074c20f7bc2f8a84884a78fbfc694bfe9ef28a8ab6fb6c9"
     },
     "absence-dialog": {
       "feature": "parent/home",
@@ -316,5 +316,5 @@
       "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
     }
   },
-  "appSource": "cb36db1fb2eadd2b9e60cc2aaf4cad2ef58991e581318773f0f2cc5350d27445"
+  "appSource": "0e2161608104263fce76bae04bfef34347a994b33c241598573889da67382b9d"
 }

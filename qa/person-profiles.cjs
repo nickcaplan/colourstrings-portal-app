@@ -171,22 +171,13 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         const roomLink=p.locator('.roomrow').getByRole('link',{name:'Nell Wrenford',exact:true});
         const roomField=p.getByRole('textbox',{name:'Room for Nell Wrenford',exact:true});
         await roomLink.hover(); await fit(); await shot('office-rooms-links');
+        const assignments=p.getByRole('list',{name:'Room assignments'});
+        await p.getByRole('heading',{name:'Room assignments',exact:true}).waitFor();
+        assert.ok(await assignments.getByRole('listitem').count()>=6);
         assert.equal(await roomLink.evaluate(a=>getComputedStyle(a).textDecorationLine),'none');
         await p.evaluate(()=>document.fonts.ready);
-        const arrows = await p.locator('.rooms-editor .person-link-aligned:visible').evaluateAll(anchors => {
-          const aligned=a=>{
-            const arrow=a.querySelector('.person-link-arrow'), label=a.querySelector('.person-link-label');
-            const cue=arrow.getBoundingClientRect(), text=label.getBoundingClientRect(), hit=a.getBoundingClientRect();
-            return /^polygon\(/.test(getComputedStyle(arrow).clipPath) && getComputedStyle(a,'::after').display==='none' &&
-              cue.width>=8 && cue.height>0 && cue.left>=text.right-.5 && Math.abs(cue.right-hit.right)<.5 && cue.top>=hit.top && cue.bottom<=hit.bottom;
-          };
-          if(!anchors.length||!anchors.every(aligned))return null;
-          const first=anchors[0], text=first.querySelector('.person-link-label'), before=text.textContent;
-          const x=anchors.map(a=>a.querySelector('.person-link-arrow').getBoundingClientRect().x);
-          try {text.textContent='W'.repeat(64);return {x,longNameFits:aligned(first)&&document.documentElement.scrollWidth<=innerWidth};}
-          finally {text.textContent=before;}
-        });
-        assert.ok(arrows?.longNameFits && arrows.x.every(x=>Math.abs(x-arrows.x[0])<.5),'Rooms profile arrows must share one fixed column and never escape their own link');
+        const links=await assignments.getByRole('link').evaluateAll(anchors=>anchors.map(a=>({arrow:getComputedStyle(a,'::after').display,decorative:a.querySelector('.person-link-arrow')!==null})));
+        assert.ok(links.length>=6&&links.every(a=>a.arrow==='none'&&!a.decorative),'Room teacher profile links have no arrows');
         if(scale===100){
           for(const phoneWidth of width===390?[390,360]:[width]){
             if(width===390)await p.setViewportSize({width:phoneWidth,height});
@@ -195,7 +186,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
               const a=document.createRange();a.selectNode(hint.firstChild);
               const roomText=[...a.getClientRects()].filter(r=>r.width>0);
               const {top,bottom,right}=cue.getBoundingClientRect(), field=hint.previousElementSibling.getBoundingClientRect();
-              const teacher=row.querySelector('.person-link-label');
+              const teacher=row.querySelector('.room-name .person-link');
               const t=document.createRange();t.selectNodeContents(teacher);
               const teacherText=[...t.getClientRects()].filter(r=>r.width>0);
               const roomFits=roomText.length===1&&roomText[0].top<bottom&&roomText[0].bottom>top&&right<=field.right;
@@ -204,7 +195,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
             assert.ok(clipped.length>=6,'Expected room regression must test populated fixtures');
             assert.deepEqual(clipped.filter(row=>!row.fits),[],`Full names and room hints should fit on one line at ${phoneWidth}px and normal text size`);
             if(phoneWidth===360||phoneWidth===390){
-              const save=p.getByRole('button',{name:'Save rooms',exact:true});
+              const save=p.getByRole('button',{name:'Save',exact:true});
               assert.ok(await save.evaluate(b=>b.getBoundingClientRect().bottom<=innerHeight),'Compact Rooms keeps Save visible on an ordinary phone');
             }
           }
@@ -219,10 +210,12 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           const roomWidth=editor.clientWidth-parseFloat(getComputedStyle(editor).paddingLeft)-parseFloat(getComputedStyle(editor).paddingRight);
           const threshold=18*parseFloat(getComputedStyle(document.documentElement).fontSize);
           return {sideBySide:field.top<link.bottom&&link.top<field.bottom,wide:roomWidth>=threshold,fieldHeight:field.height,
-            pitch:row.nextElementSibling?.getBoundingClientRect().top-row.getBoundingClientRect().top,
+            pitch:row.parentElement.nextElementSibling?.getBoundingClientRect().top-row.parentElement.getBoundingClientRect().top,
+            roomFirst:field.top<link.top-.5 || field.left<link.left-.5,
             roomHint:cue.textContent,placeholder:input.placeholder,cueFits:cueBox.left>=field.left&&cueBox.right<=field.right&&cueBox.top>=field.top&&cueBox.bottom<=field.bottom};
         });
         assert.ok(roomLayout.fieldHeight>=44);
+        assert.ok(roomLayout.roomFirst,'Room field comes before Teacher in the visible row');
         assert.equal(roomLayout.sideBySide,roomLayout.wide,'Rooms only use two columns when both controls fit');
         assert.ok(roomLayout.pitch<=(roomLayout.wide?58:scale===100?96:140),'Room rows must remain compact');
         assert.equal(roomLayout.roomHint,roomLayout.placeholder.replace(/ \(expected\)$/," expected"));
@@ -239,7 +232,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await cue.waitFor({state:'hidden'});
         await roomField.fill(beforeRoom); await roomField.press('Tab');
         if(!beforeRoom)await cue.waitFor({state:'visible'});
-        await p.getByRole('button',{name:'Save rooms',exact:true}).waitFor();
+        await p.getByRole('button',{name:'Save',exact:true}).waitFor();
         await go('/explore/staff/registers');
         await p.locator('#fTeacher').selectOption('t-oak');
         const result = p.locator('.dash').getByRole('link',{name:'Idris Bellmere',exact:true});
@@ -538,6 +531,34 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await admissionDialog.getByRole('button',{name:'Back',exact:true}).click(); await focused(parentOfApplicant);
         await admissionDialog.getByRole('button',{name:'Back',exact:true}).click(); await focused(applicant);
         await card.locator('[data-open]').click(); await p.getByRole('heading',{name:'Application ADM-101',exact:true}).waitFor();
+        // Add two isolated group lessons so the Rooms disclosure is exercised in every cohort.
+        await go('/explore/staff/?role=office');
+        await go(roomsTarget);
+        const roomDate=await p.locator('#rDate').inputValue();
+        await p.evaluate(date=>{
+          const key='cms-portal-guest-v1';
+          const fixture=JSON.parse(localStorage.getItem(key));
+          for (let i=0;i<2;i++) fixture.slots.push({
+            id:`rooms-width-${i}`,teacherId:'t-maple',date,time:`0${i+8}:00 - 0${i+8}:30`,
+            title:'Kindergarten',kind:'group',pupilId:'p-rooms-width',group:`Kindergarten Group ${81+i}`,
+          });
+          localStorage.setItem(key,JSON.stringify(fixture));
+        },roomDate);
+        await p.reload();
+        const groups=p.locator('.rooms-editor').getByRole('button',{name:'Groups',exact:true});
+        await groups.waitFor();
+        const measureGroups=async expected=>{
+          assert.equal(await groups.getAttribute('aria-expanded'),expected);
+          const box=await groups.boundingBox();
+          assert.ok(box && box.width>=44 && box.height>=44,'Groups keeps a 44px minimum target');
+          return box.width;
+        };
+        const collapsedWidth=await measureGroups('false');
+        await groups.press('Enter');
+        assert.ok(Math.abs((await measureGroups('true'))-collapsedWidth)<0.5,'Groups width stays stable when expanded');
+        await fit(); await shot('office-rooms-groups-open');
+        await groups.press('Enter');
+        assert.ok(Math.abs((await measureGroups('false'))-collapsedWidth)<0.5,'Groups width returns unchanged when collapsed');
         assert.deepEqual(problems,[]);
         console.log(`PASS person profiles ${width}px ${theme} ${scale}%: exact names, history, focus, role boundaries and responsive columns`);
       } finally { await ctx.close(); }
