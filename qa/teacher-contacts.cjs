@@ -7,16 +7,21 @@ const production = 'https://colourstrings-portal.pages.dev';
 const base = '/explore/staff/teacher-contacts/';
 const root = path.resolve(process.env.PORTAL_CANDIDATE || 'deploy');
 const hosted = process.argv.includes('--hosted');
+const warmHistory = process.argv.includes('--warm-history');
 const shots = process.env.TEACHER_CONTACT_SHOTS;
 const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.jpg':'image/jpeg','.svg':'image/svg+xml'};
 const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=teacher',parent:'/explore/parents/?role=parent',finance:'/explore/finance/',admissions:'/explore/admissions/'};
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(warmHistory ? {ignoreDefaultArgs:['--disable-back-forward-cache']} : undefined);
   try {
     for (const [width, height, theme, scale] of [[320,568,'light',200],[320,568,'dark',200],[360,640,'dark',100],[390,744,'light',100],[1440,900,'dark',100]]) {
       const context = await browser.newContext({viewport:{width,height},hasTouch:width<600,colorScheme:theme,serviceWorkers:'block'});
       const blocked = [], errors = [];
+      await context.addInitScript(() => {
+        window.contactCachedReturns = 0;
+        window.addEventListener('pageshow', event => { if (event.persisted) window.contactCachedReturns++; });
+      });
       await context.route('**/*', route => {
         const req = route.request(), u = new URL(req.url());
         if (req.method() !== 'GET' || (u.origin !== stage && (hosted || u.origin !== production))) { blocked.push(req.method()); return route.abort(); }
@@ -100,7 +105,7 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         let id = new URL(page.url()).searchParams.get('teacher');
         if (role === 'teacher' && !await button('Message teacher').count()) {
           await page.getByRole('main').getByRole('link',{name:'Teachers',exact:true}).click();
-          await page.locator('.teacher-contact-list li').last().getByRole('link').click();
+          await page.locator('.teacher-contact-list').getByRole('link',{name:/^Maren Whitlock/}).click();
           await page.locator('.teacher-contact-email dd').waitFor();
           id = new URL(page.url()).searchParams.get('teacher');
         }
@@ -131,10 +136,54 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         const action = await button('Message teacher').boundingBox();
         assert.ok(action && action.height>=44 && action.y+action.height<=height,`message button stays in first viewport: ${name} ${width}/${scale}`);
         if (role === 'office') await capture('teacher-contact-profile');
-        await button('Message teacher').click();
+        if (width<600) await button('Message teacher').tap();
+        else await button('Message teacher').press('Enter');
         const sender = {office:'Office',teacher:'Nell Wrenford',parent:'Alderby family (Parent)',finance:'Finance',admissions:'Admissions'}[role];
         const parties = page.locator('#teacher-contact-message .teacher-contact-party');
         assert.deepEqual(await parties.allTextContents(),[`To: ${name}`,`From: ${sender}`]);
+        const to = parties.nth(0).getByRole('link',{name,exact:true});
+        const target = new URL(await to.getAttribute('href'),stage);
+        assert.equal(target.origin,stage);
+        if (role === 'teacher') {
+          assert.equal(target.pathname,`/explore/staff/teachers/${id}`);
+          assert.equal(await parties.nth(1).getByRole('link',{name:sender,exact:true}).getAttribute('href'),'/explore/staff/teachers/t-maple');
+        } else {
+          assert.equal(target.pathname,base);
+          assert.equal(target.searchParams.get('from'),role);
+          assert.equal(target.searchParams.get('teacher'),id);
+          assert.equal(await parties.nth(1).getByRole('link').count(),0);
+        }
+        if (role === 'teacher') {
+          const from = parties.nth(1).getByRole('link',{name:sender,exact:true});
+          const subject = page.getByRole('textbox',{name:'Subject',exact:true});
+          const focused = async (node) => assert.ok(await node.evaluate(el=>el===document.activeElement));
+          if (width<600) {
+            const title = page.getByRole('heading',{name,level:1,exact:true});
+            await focused(title);
+            assert.equal(await title.evaluate(el=>getComputedStyle(el).outlineStyle),'none');
+            await page.keyboard.press('Tab'); await focused(to);
+            await page.keyboard.press('Tab'); await focused(from);
+            await page.keyboard.press('Tab');
+          }
+          await focused(subject);
+          for (const link of [to,from]) {
+            const box = await link.boundingBox();
+            assert.ok(box.width>=44 && box.height>=44,'Teacher name target is at least 44px square');
+            assert.match(await link.evaluate(el=>getComputedStyle(el,'::after').clipPath),/^polygon\(/,'Teacher name keeps its arrow');
+            assert.ok(await link.evaluate(el=>{
+              const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+              for(let node=walker.nextNode();node;node=walker.nextNode()) {
+                for(const word of node.textContent.matchAll(/\S+/g)) {
+                  const range=document.createRange();
+                  range.setStart(node,word.index); range.setEnd(node,word.index+word[0].length);
+                  if(new Set(Array.from(range.getClientRects(),rect=>rect.top)).size!==1) return false;
+                }
+              }
+              return true;
+            }), 'A teacher name wraps only between words');
+          }
+          await fit(); await capture('teacher-directory-compose-party-layout');
+        }
         assert.doesNotMatch(await page.locator('#teacher-contact-message').textContent(),/on this device|not be sent|\bdemo\b|\bfictional\b/i);
         assert.equal(await page.locator('[aria-describedby="teacher-contact-local"]').count(),0);
         await noOfficeRecord();
@@ -145,6 +194,27 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await button('Save message').click();
         await page.getByRole('alert').getByText('Add a subject.').waitFor();
         await page.getByRole('textbox',{name:'Subject',exact:true}).fill(subject);
+        if (role === 'teacher') {
+          const contact = page.url();
+          for (const [party,profileName,profileId] of [[to,name,id],[parties.nth(1).getByRole('link',{name:sender,exact:true}),sender,'t-maple']]) {
+            const cachedReturns = await page.evaluate(() => window.contactCachedReturns);
+            if (width<600) await party.tap(); else await party.press('Enter');
+            await page.getByRole('heading',{name:profileName,level:1,exact:true}).waitFor();
+            assert.equal(new URL(page.url()).pathname,`/explore/staff/teachers/${profileId}`);
+            await button('Back').click();
+            await page.waitForURL(contact,{waitUntil:'commit'});
+            if (warmHistory) await page.waitForFunction(n=>window.contactCachedReturns===n+1,cachedReturns);
+            await page.locator('#teacher-contact-message, [data-contact-act=compose]').first().waitFor();
+            if (!await body.isVisible()) {
+              const resume=button('Resume draft');
+              await resume.waitFor();
+              assert.ok(await resume.evaluate(el=>el===document.activeElement),'The cold return focuses Resume draft');
+              await resume.click();
+            } else assert.ok(await party.evaluate(el=>el===document.activeElement),'The cached return focuses the link used');
+            assert.equal(await body.inputValue(),'Fictional contact message');
+            assert.equal(await page.getByRole('textbox',{name:'Subject',exact:true}).inputValue(),subject);
+          }
+        }
         await fit();
         if (role === 'office') await capture('teacher-contact-compose');
         await page.reload();
@@ -232,14 +302,14 @@ const entries = {office:'/explore/staff/people/',teacher:'/explore/staff/?role=t
         await other.getByRole('menuitem',{name:'Switch view',exact:true}).click();
         await other.getByRole('menuitem',{name:/^Idris Bellmere/}).click();
         await other.waitForFunction(() => JSON.parse(localStorage.getItem('cms-portal-guest-v1-session-staff')).userId === 't-oak');
-        assert.equal(await page.locator('.teacher-contact-party').nth(1).innerText(),'From: Nell Wrenford');
+        assert.equal(await page.locator('.teacher-contact-party').nth(1).textContent(),'From: Nell Wrenford');
         await button('Save message').click();
         await page.getByRole('alert').getByText('Your Portal view or recipient changed. Close this message and reopen it.',{exact:true}).waitFor();
         assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cms-portal-guest-v1')).colleagueConversations.some(t => t.subject==='Draft stays with Nell')),false);
         await button('Close').click();
         await button('Message teacher').click();
         assert.equal(await subjectField.inputValue(),'');
-        assert.equal(await page.locator('.teacher-contact-party').nth(1).innerText(),'From: Idris Bellmere');
+        assert.equal(await page.locator('.teacher-contact-party').nth(1).textContent(),'From: Idris Bellmere');
         await other.getByRole('button',{name:'Switch view',exact:true}).click();
         await other.getByRole('menuitem',{name:'Switch view',exact:true}).click();
         await other.getByRole('menuitem',{name:/^Nell Wrenford/}).click();

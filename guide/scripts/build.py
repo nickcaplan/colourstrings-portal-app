@@ -307,7 +307,7 @@ PAGES["getting-started.html"] = dict(
 <p>Choose a teacher to see their teaching areas and email. In the Office view, their staff record shows their status, start date, usual room, roles, and DBS status and check date. It also shows their date of birth, address, mobile, emergency contact, parking details and current pupils, where recorded. Inactive staff stay in People but are not in the Teachers directory.</p>
 {shot("teacher-contact.png", "Office view of a teacher contact with email, staff status, personal and parking details, and current pupils")}
 <h3 id="message-a-teacher">Message a teacher</h3>
-<p>Choose <strong>Message teacher</strong>, check who the message is <strong>To</strong> and <strong>From</strong>, then add a subject and your message. Choose <strong>Save message</strong>. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
+<p>Choose <strong>Message teacher</strong>, check who the message is <strong>To</strong> and <strong>From</strong>, then add a subject and your message. Select a teacher’s name to open their profile. Choose <strong>Save message</strong> to save the message in the Portal. If you close before saving, choose <strong>Resume draft</strong> on the same teacher’s page.</p>
 {shot("teacher-contact-message.png", "The teacher message form showing who the message is to and from, the subject, the message and the Save message button")}
 <p>Saved messages appear under <strong>Messages</strong> on the teacher’s contact page. In the Parent view, use the existing Messages section for conversations linked to your child.</p>
 <h2 id="search-the-portal">Search the Portal</h2>

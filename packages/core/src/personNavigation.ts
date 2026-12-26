@@ -69,10 +69,14 @@ export class PersonTrail<T> {
 // The Teachers directory is a separate document. Store only the same-origin
 // return address and scroll, not any profile facts or authenticated data.
 const contactHandoff = 'portalPersonDirectoryHop';
+export const directoryProfileLinkSelector = 'a[data-record-pupil], #teacher-contact-message .teacher-contact-party a[data-act="teacheropen"]';
+const teacherProfilePath = /^\/explore\/staff\/teachers\/[^/]+$/;
 export function fromTeacherDirectory(anchor: HTMLAnchorElement) {
-  if (anchor.origin !== location.origin) return;
+  if (anchor.origin !== location.origin || (anchor.target && anchor.target !== '_self')) return;
+  const source = new URL(location.href);
+  if (anchor.dataset.act === 'teacheropen' && (source.searchParams.get('from') !== 'teacher' || !teacherProfilePath.test(anchor.pathname))) return;
   try {
-    const state = {source:location.href,target:anchor.href,x:scrollX,y:scrollY};
+    const state = {source:source.href,target:anchor.href,x:scrollX,y:scrollY};
     sessionStorage.setItem(contactHandoff,JSON.stringify(state));
     history.replaceState({...history.state,personDirectoryReturn:true},'');
   } catch { /* The underlying link still works. */ }
@@ -80,7 +84,10 @@ export function fromTeacherDirectory(anchor: HTMLAnchorElement) {
 function directoryHandoff(): {source:string;target:string;x:number;y:number} | null {
   try {
     const state = JSON.parse(sessionStorage.getItem(contactHandoff) ?? 'null');
-    if (new URL(state.source).origin === location.origin && new URL(state.source).pathname === '/explore/staff/teacher-contacts/' && new URL(state.target).origin === location.origin && Number.isFinite(state.x) && Number.isFinite(state.y)) return state;
+    const source = new URL(state.source), target = new URL(state.target);
+    if (source.origin !== location.origin || source.pathname !== '/explore/staff/teacher-contacts/' || target.origin !== location.origin) return null;
+    if (teacherProfilePath.test(target.pathname) && source.searchParams.get('from') !== 'teacher') return null;
+    if (Number.isFinite(state.x) && Number.isFinite(state.y)) return state;
   } catch { /* Missing or stale handoff. */ }
   return null;
 }
@@ -99,5 +106,9 @@ export function restoreTeacherDirectory(root:HTMLElement) {
   const {personDirectoryReturn:_,...rest} = history.state;
   history.replaceState(rest,'');
   window.scrollTo({left:state.x,top:state.y,behavior:'instant'});
-  Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-record-pupil]')).find(link => link.href === state.target)?.focus({preventScroll:true});
+  const link = Array.from(root.querySelectorAll<HTMLAnchorElement>(directoryProfileLinkSelector)).find(anchor => anchor.href === state.target);
+  // On a cold return the draft is intact but the composer may be closed.
+  const fallback = teacherProfilePath.test(new URL(state.target).pathname)
+    ? root.querySelector<HTMLElement>('[data-contact-act="compose"]') ?? root.querySelector<HTMLElement>('#teacher-contact-title') : null;
+  (link ?? fallback)?.focus({preventScroll:true});
 }

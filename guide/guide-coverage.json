@@ -290,7 +290,7 @@
     },
     "teacher-contact-message": {
       "feature": "teachers/contact-message",
-      "surface": "d58130465d5098d2dfcdb22079e3d4b94a6a22dd367ad714b4fb692bf9c8c12f"
+      "surface": "2b21c3f6930d51b5f1a2238f1b9f6356a60219ac0dc3dc299ef998e57aab0cf5"
     },
     "teacher-directory": {
       "feature": "teachers/directory",
@@ -325,5 +325,5 @@
       "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "b1ecad218255515b7305a8136315ceb260065ba071c015f8579675346742d227"
+  "appSource": "8b490fc94c6f665479ae660413ad46258ddb0981fc6fb5b67e4f60cd7cd39ced"
 }

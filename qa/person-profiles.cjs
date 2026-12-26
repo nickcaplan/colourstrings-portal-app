@@ -5,18 +5,23 @@ const path = require('node:path');
 const origin = 'https://colourstrings-portal-staging.pages.dev';
 const root = path.resolve('deploy');
 const hosted = process.argv.includes('--hosted');
+const warmHistory = process.argv.includes('--warm-history');
 const shots = process.env.PERSON_PROFILE_SHOTS;
 const rewrites = hosted ? [] : fs.readFileSync(path.join(root,'_redirects'),'utf8').split(/\r?\n/).map(l=>l.trim().split(/\s+/)).filter(([from,to,status])=>from.startsWith('/explore/') && to?.startsWith('/explore/') && status==='200');
 const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascript','.json':'application/json','.svg':'image/svg+xml','.jpg':'image/jpeg'};
 
 (async () => {
-  const browser = await chromium.launch(process.argv.includes('--warm-history')
+  const browser = await chromium.launch(warmHistory
     ? {ignoreDefaultArgs:['--disable-back-forward-cache']}
     : {args:['--disable-back-forward-cache']});
   try {
     for (const [width, height, theme, scale] of [[390,844,'dark',100],[320,568,'light',100],[320,568,'dark',200],[390,844,'light',200],[1440,900,'light',100]].filter(([width])=>!process.env.PERSON_PROFILE_WIDTH || width===Number(process.env.PERSON_PROFILE_WIDTH))) {
       const ctx = await browser.newContext({viewport:{width,height},hasTouch:width<600,colorScheme:theme,serviceWorkers:'block'});
       try {
+        await ctx.addInitScript(() => {
+          window.profileCachedReturns = 0;
+          window.addEventListener('pageshow', event => { if (event.persisted) window.profileCachedReturns++; });
+        });
         await ctx.route('**/*', route => {
           const request = route.request(), url = new URL(request.url());
           assert.equal(request.method(),'GET');
@@ -317,14 +322,14 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         };
         await contactChrome();
         await p.getByRole('button',{name:'Message teacher',exact:true}).click();
-        assert.match(await p.locator('#teacher-contact-message').innerText(),/To: Maren Whitlock/);
+        assert.equal(await p.locator('#teacher-contact-message').getByRole('link',{name:'Maren Whitlock',exact:true}).getAttribute('href'),'/explore/staff/teachers/t-alder');
         await contactChrome();
         assert.equal(await p.locator('#teacher-office-record,#teacher-office-contact,#teacher-office-parking,#teacher-office-pupils').count(),0);
         await fit(); await shot('teacher-search-contact-message');
         // A cached history return does not dispatch another load event.
         await p.evaluate(() => history.back());
         await heading('Maren Whitlock').waitFor();
-        if (!process.argv.includes('--warm-history')) assert.equal(await p.evaluate(()=>Boolean(window.profileTestDocument)),false,'Contact return must create a new document for the cold regression');
+        if (!warmHistory) assert.equal(await p.evaluate(()=>Boolean(window.profileTestDocument)),false,'Contact return must create a new document for the cold regression');
         await p.getByRole('region',{name:'Teaching and contact',exact:true}).getByText('Cello',{exact:true}).waitFor();
         await back();
         const restoredSearch=p.locator('#portal-search[open]');
@@ -399,7 +404,7 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
         await fit(); await shot('nell-profile-message-action');
         if(width<600) await messageTeacher.tap(); else await messageTeacher.press('Enter');
         await p.getByRole('textbox',{name:'Subject',exact:true}).waitFor();
-        assert.match(await p.locator('#teacher-contact-message').innerText(),/To: Nell Wrenford/);
+        assert.equal(await p.locator('#teacher-contact-message').getByRole('link',{name:'Nell Wrenford',exact:true}).getAttribute('href'),'/explore/staff/teachers/t-maple');
         assert.equal(await p.getByRole('textbox',{name:'Subject',exact:true}).inputValue(),'');
         assert.equal(new URL(p.url()).hash,'');
         await fit(); await shot('nell-direct-message-composer');
@@ -409,14 +414,52 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           await focused(composerHeading);
           assert.equal(await composerHeading.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Touch focus stays on a quiet heading');
           await p.keyboard.press('Tab');
+          await focused(p.locator('.teacher-contact-party a').nth(0));
+          await p.keyboard.press('Tab');
+          await focused(p.locator('.teacher-contact-party a').nth(1));
+          await p.keyboard.press('Tab');
         }
         await focused(subject);
+        const partyLinks = p.locator('#teacher-contact-message .teacher-contact-party a');
+        for (const party of await partyLinks.all()) {
+          assert.ok(await party.evaluate(el => {
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            for (let node=walker.nextNode();node;node=walker.nextNode()) {
+              for (const word of node.textContent.matchAll(/\S+/g)) {
+                const span = document.createRange();
+                span.setStart(node,word.index); span.setEnd(node,word.index+word[0].length);
+                if (new Set(Array.from(span.getClientRects(),rect=>rect.top)).size !== 1) return false;
+              }
+            }
+            return true;
+          }), 'Full teacher name words fit in the direct-entry composer');
+        }
         assert.notEqual(await subject.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Focused subject keeps its outline');
         await p.keyboard.press('Tab');
         const body=p.getByRole('textbox',{name:'Message',exact:true});
         await focused(body);
         assert.notEqual(await body.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Focused message keeps its outline');
         await shot('nell-composer-keyboard-focus');
+        const composerUrl = p.url();
+        await subject.fill('Direct entry draft'); await body.fill('Fictional unsent note');
+        for (const [index,targetName,targetId] of [[0,'Nell Wrenford','t-maple'],[1,'Idris Bellmere','t-oak']]) {
+          const link = partyLinks.nth(index);
+          const cachedReturns = await p.evaluate(() => window.profileCachedReturns);
+          if (width<600) await link.tap(); else await link.press('Enter');
+          await heading(targetName).waitFor();
+          assert.equal(new URL(p.url()).pathname,`/explore/staff/teachers/${targetId}`);
+          await back();
+          // A back/forward-cache restore commits the history traversal without a fresh load event.
+          await p.waitForURL(composerUrl,{waitUntil:'commit'});
+          if (warmHistory) await p.waitForFunction(n=>window.profileCachedReturns===n+1,cachedReturns);
+          const resume = p.getByRole('button',{name:'Resume draft',exact:true});
+          await p.locator('#teacher-contact-message, [data-contact-act=compose]').first().waitFor();
+          if (await resume.isVisible()) { await focused(resume); await resume.click(); }
+          else await focused(link);
+          assert.equal(await subject.inputValue(),'Direct entry draft');
+          assert.equal(await body.inputValue(),'Fictional unsent note');
+          assert.deepEqual(await partyLinks.allTextContents(),['Nell Wrenford','Idris Bellmere']);
+        }
         await p.evaluate(()=>history.back()); await heading('Nell Wrenford').waitFor();
         await back(); const nellRestored=p.locator('#portal-search[open]');
         await focused(nellRestored.getByRole('option',{name:'Nell Wrenford Teacher',exact:true}));

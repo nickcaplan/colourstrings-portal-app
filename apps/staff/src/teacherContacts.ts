@@ -1,6 +1,6 @@
 import '@cms/core/styles.css';
 import logo from '@cms/core/logo.jpg';
-import { applyTheme, choseGuestParent, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, focusQuiet, guestRoleLinks, hasDraftContent, headerHtml, icon, installHeaderNavigation, installMenuFocus, installScrollLock, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, fromTeacherDirectory, restoreTeacherDirectory, toggleHeaderSearch, toggleHeaderTheme, type HeaderDestination, type HeaderSearchItem, type TeacherContactRole } from '@cms/core';
+import { applyTheme, choseGuestParent, DEMO_ACCOUNTS, DemoMessageDrafts, emptyDraft, esc, focusQuiet, guestRoleLinks, hasDraftContent, headerHtml, icon, personLink, installHeaderNavigation, installMenuFocus, installScrollLock, MockStore, showDraftStatus, TEACHER_CONTACT_ROLES, teacherContactsHref, directoryProfileLinkSelector, fromTeacherDirectory, restoreTeacherDirectory, toggleHeaderSearch, toggleHeaderTheme, type HeaderDestination, type HeaderSearchItem, type TeacherContactRole } from '@cms/core';
 import './teacherContacts.css';
 import {officeTeacherDetails} from './officeTeacherDetails';
 
@@ -64,6 +64,11 @@ function contactHref(id?: string, filter?: string) {
   if (filter) url.searchParams.set(filterParam, filter);
   return url.pathname + url.search;
 }
+function composerTeacher(id: string, name: string, view: TeacherContactRole) {
+  if (view === 'teacher') return personLink('/explore/staff', {kind:'teacher', id}, name);
+  // The directory card is the profile available to all four other roles.
+  return `<a class="plink person-link" href="${esc(contactHref(id))}" data-contact-act="open">${esc(name)}</a>`;
+}
 function contactRows(contacts: Contact[], filter: string) {
   const rows = filter ? contacts.filter(t => t.subjects.includes(filter)) : contacts;
   return {
@@ -81,6 +86,9 @@ function directory() {
 }
 const back = (href: string, label: string, act = '') => `<a class="chg teacher-contact-back" href="${esc(href)}"${act ? ` data-contact-act="${act}"` : ''}><span aria-hidden="true">‹</span> ${esc(label)}</a>`;
 function activateHeading() { focusQuiet(root.querySelector<HTMLElement>('#teacher-contact-title')); }
+function focusComposer() {
+  focusQuiet(root.querySelector<HTMLElement>('#teacher-contact-subject'), root.querySelector<HTMLElement>('#teacher-contact-title'));
+}
 function showError(text: string, focus = true) {
   const alert = root.querySelector<HTMLElement>('#teacher-contact-error');
   if (!alert) return;
@@ -115,8 +123,8 @@ function render() {
     ${role && store.session()?.role !== role && role !== 'finance' && role !== 'admissions' ? `<a class="chg" href="${esc(role === 'office' ? guestRoleLinks.office : exits[role])}">Open ${role === 'office' ? 'Office' : role === 'parent' ? 'Parent' : 'Teacher'} view</a>` : ''}
     ${sender && !composing ? `<button type="button" class="bigbtn teacher-contact-cta" data-contact-act="compose"><span>${hasDraftContent(draft.subject, draft.body) ? 'Resume draft' : 'Message teacher'}</span><span class="teacher-contact-cta-icon" aria-hidden="true">${icon('mail')}</span></button>` : ''}
     ${composing ? `<form id="teacher-contact-message" class="teacher-contact-form" novalidate autocomplete="off">
-      <p class="teacher-contact-party"><strong>To:</strong> ${esc(t.name)}</p>
-      <p class="teacher-contact-party"><strong>From:</strong> ${esc(composing.senderName)}</p>
+      <p class="teacher-contact-party"><strong>To:</strong> ${composerTeacher(t.id, t.name, composing.role)}</p>
+      <p class="teacher-contact-party"><strong>From:</strong> ${composing.role === 'teacher' ? composerTeacher(composing.sender, composing.senderName, composing.role) : `<span>${esc(composing.senderName)}</span>`}</p>
       <label class="addlbl" for="teacher-contact-subject">Subject</label><input class="field" id="teacher-contact-subject" name="subject" required maxlength="120" value="${esc(draft.subject)}">
       <label class="addlbl" for="teacher-contact-body">Message</label><textarea class="field" id="teacher-contact-body" name="body" required rows="4" maxlength="5000">${esc(draft.body)}</textarea>
       <p id="teacher-contact-draft" class="draft-status" role="status"></p>
@@ -143,7 +151,7 @@ if (location.hash === '#message') {
   if (wantsTeacherMessage) openComposer();
 }
 render();
-if (composing) focusQuiet(root.querySelector<HTMLElement>('#teacher-contact-subject'), root.querySelector<HTMLElement>('#teacher-contact-title'));
+if (composing) focusComposer();
 if (role === 'parent' && account()) void store.parentReports().then(reports=>{
   if (reports.length) { parentReportsAvailable = true; updateHeader(); }
 }).catch(()=>{});
@@ -184,7 +192,8 @@ root.addEventListener('click', event => {
     if (el.dataset.contactAct === 'compose') openComposer();
     else composing = null;
     render();
-    focusQuiet(root.querySelector<HTMLElement>(composing ? '#teacher-contact-subject' : '[data-contact-act="compose"]'));
+    if (composing) focusComposer();
+    else focusQuiet(root.querySelector<HTMLElement>('[data-contact-act="compose"]'));
   }
 });
 root.addEventListener('change', event => {
@@ -239,7 +248,7 @@ root.addEventListener('submit', event => {
 window.addEventListener('popstate', () => { composing = null; menuOpen = false; menuView = 'main'; render(); activateHeading(); });
 
 root.addEventListener('click', event => {
-  const link = (event.target as HTMLElement).closest<HTMLAnchorElement>('a[data-record-pupil]');
+  const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(directoryProfileLinkSelector);
   if (link && !event.defaultPrevented && !event.button && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) fromTeacherDirectory(link);
 });
 window.addEventListener('pageshow', () => restoreTeacherDirectory(root));
