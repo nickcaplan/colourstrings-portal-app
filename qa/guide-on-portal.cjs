@@ -75,11 +75,14 @@ assert.ok(hosted||csp, 'Exercise the Guide with the release CSP');
       const guideNavigation=p.waitForResponse(res=>res.url()===origin+'/guide/'&&res.request().isNavigationRequest());
       await chooserGuide.click();
       assert.equal((await guideNavigation).status(),200);
+      // The navigation response can arrive before the Guide module binds the Menu button.
+      await p.waitForLoadState('domcontentloaded');
       await p.getByRole('heading',{name:'Welcome to the Portal guide'}).waitFor();
       assert.equal(ctx.pages().length,1,'The chooser Guide link stays in the same tab');
       assert.ok(await p.getByRole('button',{name:'Menu',exact:true}).isVisible(),'The Guide retains its own menu');
       const guideMenu=p.getByRole('dialog',{name:'Menu',exact:true});
       await p.getByRole('button',{name:'Menu',exact:true}).click();
+      await guideMenu.waitFor({state:'visible'});
       assert.deepEqual(await guideMenu.getByRole('heading',{level:3}).allTextContents(),['Start here','For teachers','For the office','For parents']);
       assert.equal(await guideMenu.locator('nav a[aria-current=page]').textContent(),'Welcome');
       if (width<700) assert.ok(await guideMenu.evaluate(el=>el.classList.contains('menu-document')&&el.scrollTop===0));
