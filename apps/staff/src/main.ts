@@ -8,7 +8,7 @@ import "./localPeople.css";
 import "./teacherContacts.css";
 import { teacherInvoiceCard, submitTeacherSampleInvoice } from "./staffInvoices";
 import {
-  DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, installHeaderNavigation, syncHeaderLocation, focusSectionPage,
+  DemoMessageDrafts, emptyDraft, hasDraftContent, draftPreviewHtml, draftStatusHtml, showDraftStatus, focusQuiet, navHtml, installNav, installHeaderNavigation, setHeaderGuideContext, syncHeaderLocation, focusSectionPage,
   DEMO_ACCOUNTS, MockStore, LOCAL_TEACHER_DEPARTMENTS, termWeekStart, guestEntryHtml, guestRoleLinks, rememberGuestRole, parseStaffRoute, staffSegs, routeSegs, joinPath, STATUSES, esc, fmtDate, dayWord, ordSup, joinNames, longDate, statusInfo,
   AUDIT_CATS, ONBOARD_STATUSES, HELD_ROLES, HELD_ROLE_LABEL, HOD_DEPARTMENTS, type OfficeTab, type TermLessonChange, type StaffRoleRow, type TeacherThread, type ColleagueThread, type MessageAudience, type HeldRole, type TeacherReports, type OfficeReportRow, type OfficeReports, type ReportStage, type OnboardRow, type AuditEntry, type NoteItem, type Invite, type Notice, type InviteInfo, type JoinStage, type Overview, type RoomWeek, type SlotView, type Status, type TeacherDay, type CancelScope, type TeacherTimetable, joinView, forgotView, profileView, headerHtml,
   icon, applyTheme, installMenuFocus, installStripCentre, emailEditorHtml, editorHtml, messageHtml, readEditor, htmlToText, installDropdowns, installEmailEditor, installScrollLock, themeLabel, startTour, toggleHeaderSearch, type HeaderSearchItem, type SearchLocation, type TourStep,
@@ -698,6 +698,7 @@ function staffDestinations() {
     ["activity", "Activity"], ["people", "People"], ...(!GUEST ? [["onboarding", "Onboarding"]] : []),
     ["rooms", "Rooms"], ["notes", "Notes"]].map(([route,label]) => ({href:joinPath(BASE,[route]),label}));
 }
+let officeFinanceHelp: string | undefined;
 function header(forceOut = false): string {
   return headerHtml({
     logo, homeHref: GUEST ? "/explore/" : BASE, destinations: staffDestinations(), session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, exploreChooser: GUEST_CHOOSER,
@@ -706,7 +707,10 @@ function header(forceOut = false): string {
     messages: !forceOut && store.session()?.role === "teacher" ? { unread: tmUnread(), active: tView === "messages", act: "ttab" } : undefined,
     notices: !forceOut && store.session()?.role === "teacher" ? { items: notices, open: noticesOpen, showLog: SHOW_SWITCH } : undefined,
     tour: !forceOut && !!store.session(), search: !forceOut,
-    guide: { href: "/guide/", label: "User guide", note: "Covers the current Portal" },
+    guideContext: forceOut || person || profileOpen ? undefined
+      : store.session()?.role === "office" && oTab === "finance" ? officeFinanceHelp
+      : store.session()?.role === "teacher" && tView === "notes" && rpOpen ? "/guide/teacher-reports" : undefined,
+    guide: { label: "User guide", note: "Covers the current Portal" },
   });
 }
 
@@ -1044,8 +1048,12 @@ async function renderCore() {
   if (!s) { root.innerHTML = header() + (forgot.on ? forgotView(forgot.sent, forgot.email) : signInView()); return; }
   try {
     if (finance && financeAccount && oTab === "finance" && !officeEdit) {
+      officeFinanceHelp = finance.guideDestination();
       root.innerHTML = header() + `<div class="wrap"><div class="content"><div class="wide">${officeTabs()}<div id="office-finance"></div></div></div></div>`;
-      finance.mount(root.querySelector<HTMLElement>("#office-finance")!, officeFinanceAccount);
+      finance.mount(root.querySelector<HTMLElement>("#office-finance")!, officeFinanceAccount, false, () => {
+        officeFinanceHelp = finance.guideDestination();
+        setHeaderGuideContext(officeFinanceHelp);
+      });
       return;
     }
     if (s.role === "teacher") { tThreads = await store.teacherThreads(); colleagueThreads = store.colleagueThreads(); hdDay = await store.teacherDay(); if (tView === "messages") { tAud = await store.messageAudience(); tColleagues = store.colleagueRecipients(); } }

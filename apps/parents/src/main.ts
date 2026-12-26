@@ -239,7 +239,7 @@ function parentDestinations() {
 }
 function header(forceOut = false): string {
   return headerHtml({ messages: forceOut ? undefined : { unread: msgUnread(), active: tab === "messages", act: "tab" }, tour: !forceOut && !!store.session(), search: !forceOut,
-    homeHref: GUEST ? "/explore/" : BASE, destinations: parentDestinations(), guide: { href: "/guide/", label: "User guide", note: "Covers the current Portal" }, logo, session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, other: { current: "parents", staffHref: GUEST ? guestRoleLinks.teacher : "/staff/", parentsHref: GUEST ? guestRoleLinks.parent : "/parents/", officeHref: GUEST ? guestRoleLinks.office : "/staff/?as=office" }, views: { current: "parent", options: store.views().map((v) => ({ role: v, label: v === "office" ? "Office" : v === "parent" ? "Parent" : "Teacher" })) } });
+    homeHref: GUEST ? "/explore/" : BASE, destinations: parentDestinations(), guide: { label: "User guide", note: "Covers the current Portal" }, logo, session: forceOut ? null : store.session(), open: menuOpen, view: menuView, demo: SHOW_SWITCH, guest: GUEST, other: { current: "parents", staffHref: GUEST ? guestRoleLinks.teacher : "/staff/", parentsHref: GUEST ? guestRoleLinks.parent : "/parents/", officeHref: GUEST ? guestRoleLinks.office : "/staff/?as=office" }, views: { current: "parent", options: store.views().map((v) => ({ role: v, label: v === "office" ? "Office" : v === "parent" ? "Parent" : "Teacher" })) } });
 }
 function signIn(): string {
   return `<div class="wrap"><div class="content"><div class="signin-card"><div class="card">

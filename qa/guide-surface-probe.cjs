@@ -14,6 +14,12 @@ const entry={teacher:'/explore/staff/?role=teacher',office:'/explore/staff/?role
 const sharedRoutes={teacher:['register','timetable','notes','messages'],office:['registers','activity','people','rooms','notes'],
   parent:['timetable','register','reports','invoices','messages'],finance:['','extras','staff','bursary','exceptions','reminders','deposits']};
 const ready={explore:'.guest-roles',admissions:'.ad-board,.ad-detail,.ad-guide'};
+const helpByView={
+  teacher:{home:'teacher-register',register:'teacher-register',timetable:'teacher-timetable',notes:'teacher-notes',messages:'teacher-messages'},
+  office:{home:'office-dashboard',registers:'office-registers',activity:'office-activity',people:'office-people',rooms:'office-rooms',notes:'office-reports','pupil-page':'office-people','teacher-profile':'office-registers'},
+  parent:{home:'parent-home',timetable:'parent-timetable',register:'parent-register',reports:'parent-reports',invoices:'parent-invoices',messages:'parent-messages','carer-profile':'parent-home'},
+  finance:{balances:'office-finance#family-balances',exceptions:'office-finance#payment-exceptions',reminders:'office-finance#payment-reminders',deposits:'office-finance#deposits',extras:'office-finance#extras-invoices',staff:'office-finance#staff-invoices',bursary:'office-finance#bursary-report'},
+};
 const contactPath='/explore/staff/teacher-contacts/';
 const keys=[...Object.entries(routes).flatMap(([area,views])=>views.map(view=>`${area}/${view}`)),'office/local-people','teacher/sample-invoice','teacher/people-search','teacher/search-profile','parent/teacher-profile','finance/search','finance/family-profile','teachers/directory','teachers/contact','teachers/contact-message'];
 function routeFile(root,request){
@@ -45,7 +51,8 @@ async function probe(root,hosted=false){
           const base=entry[area].split('?')[0];
           const targets=await page.locator('#portal-menu nav a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
           const menu=targets.filter(target=>target.startsWith(base)&&target!==`${contactPath}?from=${area}`).map(target=>target.slice(base.length).replace(/\/$/,''));
-          for(const target of targets)assert.ok(target==='/guide/'||target.startsWith(base)||target===`${contactPath}?from=${area}`,`Unexpected cross-role Menu link: ${area}/${target}`);
+          const openingHelp='/guide/'+helpByView[area][area==='finance'?'balances':'home'];
+          for(const target of targets)assert.ok(target===openingHelp||target.startsWith(base)||target===`${contactPath}?from=${area}`,`Unexpected cross-role Menu link: ${area}/${target}`);
           for(const target of menu)assert.ok(sharedRoutes[area].includes(target),`New Portal navigation item without an inventory entry: ${area}/${target}`);
           if(area==='office')availability['school-onboarding']=menu.includes('onboarding');
         }
@@ -68,6 +75,11 @@ async function probe(root,hosted=false){
             await page.locator('h2.pagetitle a.person-link').click();
             await page.locator('.family-profile h1').waitFor();
             assert.match(new URL(page.url()).pathname,/\/carers\//);
+          }
+          if(helpByView[area]) {
+            const visibleView=area==='parent' && ['reports','invoices'].includes(view)
+              && /^\/explore\/parents\/?$/.test(new URL(page.url()).pathname) ? 'home' : view;
+            assert.equal(await page.locator('#portal-menu a[data-portal-guide]').getAttribute('href'),'/guide/'+helpByView[area][visibleView],id+' contextual help');
           }
           if(area==='explore'){
             const links=await page.locator('.guest-roles a').evaluateAll(es=>es.map(e=>new URL(e.href).pathname));
