@@ -358,7 +358,7 @@ PAGES["teacher-register.html"] = dict(
 <h2>Mark everyone present at once</h2>
 {steps([
   "Choose <strong>All present for the day</strong> at the top right.",
-  "Only lessons that are not marked yet are set to Present &mdash; anything you already marked stays as it is.",
+  "Only unmarked lessons that are still going ahead are set to Present. Cancelled lessons and marks you already entered stay as they are. The button is hidden if there is nothing left to mark.",
 ])}
 <h2 id="add-or-cancel-a-lesson">Add or cancel a lesson</h2>
 <ul>

@@ -104,6 +104,13 @@ async function probe(root,hosted=false){
           }));
           const signedLinks=links.filter(link=>link.length>2).map(([text,...rest])=>[stableText(text),...rest]);
           (rendered[id]??=[]).push([width,height,theme,state.map(([text,...rest])=>[stableText(text),...rest]),...(signedLinks.length?[signedLinks]:[])]);
+          if (id === 'teacher/register') {
+            const cue=await page.locator('#bulk-register-count').evaluateAll(elements=>elements.map(e=>{
+              const box=e.getBoundingClientRect(),style=getComputedStyle(e);
+              return [e.innerText,Math.round(box.width),Math.round(box.height),style.fontSize,style.color];
+            }));
+            (rendered[id]??=[]).push([width,height,theme,'bulk-attendance-count',cue]);
+          }
         }
         if (area==='teacher') {
           await page.goto(origin+entry.teacher);
