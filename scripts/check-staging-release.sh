@@ -20,6 +20,7 @@ for host in colourstrings-portal-staging.pages.dev colourstrings-portal.pages.de
 done
 node qa/staging-visible-copy.cjs
 node qa/finance-routes.cjs
+node qa/teacher-sample-invoice.cjs
 node qa/mobile-menu-fit.cjs
 node qa/menu-search.cjs
 node qa/teacher-contacts.cjs

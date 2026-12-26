@@ -33,13 +33,13 @@ assert.ok([stage,prod].includes(target));
         const trueAt = await p.locator('.local-person-form').evaluate(f=>[...f.querySelectorAll('input,select,button')].every(e=>e.getBoundingClientRect().height>=44));
         assert.ok(trueAt); assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       };
-      await as('Teacher'); await by('Submit invoice').waitFor();
+      await as('Teacher'); await by('Add sample').waitFor();
       if (scale===200) {
         await p.addStyleTag({content:'html{font-size:200%}body,.local-person-form{font-size:1rem!important}.local-person-form button{font-size:inherit!important}'});
         assert.deepEqual(await p.locator('#teacherInvoicePeriod').evaluate(el=>[getComputedStyle(el).fontSize,parseFloat(getComputedStyle(el).paddingRight)>=38,el.getBoundingClientRect().right<=innerWidth]),['32px',true,true]);
         if(shots)fs.mkdirSync(shots,{recursive:true});
       }
-      await p.locator('#teacherInvoicePeriod').selectOption('Spring 2027, first half'); await p.locator('#teacherInvoicePeriodFull').getByText('Spring 2027, first half',{exact:true}).waitFor(); if(shots&&scale===200)await p.locator('.local-staff-invoice').screenshot({path:path.join(shots,`teacher-period-${width}-${scale}.png`)}); await by('Submit invoice').click();
+      await p.locator('#teacherInvoicePeriod').selectOption('Spring 2027, first half'); await p.locator('#teacherInvoicePeriodFull').getByText('Spring 2027, first half',{exact:true}).waitFor(); if(shots&&scale===200)await p.locator('.local-staff-invoice').screenshot({path:path.join(shots,`teacher-period-${width}-${scale}.png`)}); await by('Add sample').click();
       const receipt = await p.locator('#teacherInvoiceStatus').innerText();
       const queued = /^(SI-[0-9A-F]{8}) added to the review queue\. Not sent\.$/.exec(receipt);
       assert.ok(queued, 'The receipt identifies the invoice, confirms review-queue entry and says it was not sent');

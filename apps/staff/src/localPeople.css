@@ -83,6 +83,8 @@
 }
 .local-staff-invoice { margin-top: 12px; }
 .local-staff-invoice form { padding: 0 16px 16px; }
-.local-staff-invoice .bigbtn { min-height:48px; margin:4px 0; white-space:normal; }
+.local-staff-invoice .bigbtn { min-height:48px; width:fit-content; max-width:100%; margin:4px 0; padding-inline:12px; gap:8px; font-size:1rem; white-space:normal; }
+.local-staff-invoice .bigbtn .bi { flex:none; margin:0; }
+.local-staff-invoice #teacherInvoiceScope { margin:.35rem 0 .75rem; }
 .local-staff-invoice #teacherInvoicePeriod { padding-inline: 12px max(40px, 1.4em); background-position: right 14px center; }
 .local-staff-invoice .teacher-period-full { margin: 0 0 .35em; overflow-wrap: anywhere; }

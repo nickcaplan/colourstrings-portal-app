@@ -48,8 +48,8 @@ const mime = {'.html':'text/html','.js':'application/javascript','.css':'text/cs
    await cleanShot('message-composer',button('Save message'));
    await page.locator('[data-act=tcto]').click();await cleanShot('recipient-picker',page.getByRole('heading',{name:'Choose recipients'}));
    await goRole('Teacher');await page.getByText('Staff invoice',{exact:true}).first().scrollIntoViewIfNeeded();
-   await button('Submit invoice').evaluate(button=>button.closest('.card, section').scrollIntoView({block:'start',behavior:'instant'}));
-   await cleanShot('teacher-staff-invoice',button('Submit invoice'));
+   await button('Add sample').evaluate(button=>button.closest('.card, section').scrollIntoView({block:'start',behavior:'instant'}));
+   await cleanShot('teacher-staff-invoice',button('Add sample'));
    await goRole('Office');await cleanShot('office-home',page.locator('.hd-avatar'));
    for(const section of ['registers','people','rooms','activity']){
     await visit('/explore/staff/'+section);
