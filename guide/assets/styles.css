@@ -88,6 +88,9 @@ a { color: var(--accent); }
 .guide-panel-links a { justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; overflow-wrap: anywhere; }
 .guide-panel-links small, #search-status { color: var(--muted); }
 .guide-panel button:focus-visible, .guide-panel a:focus-visible, .topbar :focus-visible, .guide-chapter :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Keep the reading position and screen-reader focus on arrival. Only real
+   keyboard controls need a ring; these headings are not in the tab order. */
+:is(h1,h2,h3,h4,h5,h6):not([role],[contenteditable])[tabindex="-1"]:focus{outline:none}
 #guide-menu .guide-menu-controls { display: flex; flex: none; gap: 6px; }
 .guide-panel .guide-menu-control { display: grid; place-items: center; inline-size: 44px; min-block-size: 44px; padding: 0; border-radius: 12px; }
 .guide-panel .guide-menu-control:hover { background: var(--accent-soft); color: var(--accent); }
