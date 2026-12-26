@@ -13,6 +13,26 @@ const live=process.argv.includes('--live');const dist=path.resolve(process.env.P
   const fresh='/explore/';
   for(const [route,sel] of [['/explore/staff/timetable','[data-act="ttab"][data-tab="timetable"]'],['/explore/staff/people','[data-act="otab"][data-tab="people"]'],['/explore/parents/messages','[data-act="tab"][data-tab="messages"],.hd-msg.on']]){
    await goto(stage,fresh);await reset();await goto(stage,route);await p.locator('.hd-avatar').waitFor();a.ok(await p.locator(sel).count());a.equal(await p.getByRole('navigation',{name:'Choose a role'}).count(),0);a.ok(p.url().includes(route)); await p.reload();await p.locator('.hd-avatar').waitFor();a.ok(p.url().includes(route));
+   if(route==='/explore/staff/timetable'){
+     const dates=p.locator('.ttt-row'); await dates.first().waitFor();
+     const cards=await dates.evaluateAll(rows=>rows.map(row=>({iso:row.dataset.d, label:row.getAttribute('aria-label'), hidden:row.querySelector('.tt-date').getAttribute('aria-hidden'), date:[...row.querySelector('.tt-date').children].filter(el=>el.checkVisibility()).map(el=>el.textContent.trim())})));
+     a.ok(cards.length>=7);
+     for(const {iso,label,hidden,date} of cards){
+       const d=new Date(`${iso}T12:00:00Z`);
+       const weekday=d.toLocaleDateString('en-GB',{weekday:'short',timeZone:'UTC'});
+       const month=d.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'});
+       const day=d.getUTCDate();
+       const ordinal=`${day}${day%100>=11&&day%100<=13?'th':['th','st','nd','rd'][day%10]??'th'}`;
+       a.deepEqual(date,[weekday,ordinal,month],`Only one visible date for ${iso}`);
+       const longWeekday=d.toLocaleDateString('en-GB',{weekday:'long',timeZone:'UTC'});
+       const longMonth=d.toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'});
+       a.equal(label,`Open the register for ${longWeekday} ${ordinal} ${longMonth}`);
+       a.equal(hidden,'true');
+     }
+     await fit(); await dates.first().scrollIntoViewIfNeeded(); await save('teacher-timetable-dates');
+     await dates.first().click(); await p.waitForURL(`**/explore/staff/register/${cards[0].iso}`);
+     console.log(`PASS ${width}px: ${cards.length} timetable cards show each date once, with full Register button labels and dated navigation`);
+   }
   }
   await goto(stage,fresh);await reset();await goto(stage,'/explore/parents/invoices/FAM-204?role=parent');await p.getByRole('heading',{name:'Choose the Parent view to see invoices',exact:true}).waitFor();a.deepEqual(await p.evaluate(()=>Object.keys(localStorage)),[]);
   await goto(stage,'/explore/parents/messages');await p.locator('.hd-avatar').waitFor();await goto(stage,'/explore/parents/invoices/FAM-204');await p.getByRole('heading',{name:'Choose the Parent view to see invoices',exact:true}).waitFor();

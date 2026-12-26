@@ -278,7 +278,7 @@
     },
     "teacher-timetable": {
       "feature": "teacher/timetable",
-      "surface": "72b90f11de17526a1fb6e6640143750436b6a41f3a93a4429b0b5d126123f96a"
+      "surface": "7e849a079d9d03beede3fea454cc3b4c5f902fe2c947d32aa9ae14f732a84ab2"
     },
     "finance-controls": {
       "feature": "finance/balances",
@@ -325,5 +325,5 @@
       "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "234faf314ac751aa6a4c33c9916ce9d39447269345046ff21acc97f43148bacf"
+  "appSource": "5d039b301a2de9842ad0027a8dd691872c2925d4c63f6217006214ea4ca81867"
 }
