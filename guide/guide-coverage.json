@@ -222,7 +222,7 @@
     },
     "finance-sections": {
       "feature": "finance/balances",
-      "surface": "fade2348afdfa6dd0981511480abab33ed6309dfac73c05cf37a600c75a6b1fd"
+      "surface": "8a60fef413716639422e1387424b80ac484adcd48f2e6ad8a455880dc625e70e"
     },
     "office-people": {
       "feature": "office/people",
@@ -258,7 +258,7 @@
     },
     "teacher-staff-invoice": {
       "feature": "teacher/sample-invoice",
-      "surface": "72a4aef3a73ffd64cd16a1799c1aae0e3023aad0bead43891f291a44822a378f"
+      "surface": "29b20324ec39da9480adfebd98879fee9cebe7abba9ec185667649ee4d6ab2e6"
     },
     "message-composer": {
       "feature": "teacher/messages",
@@ -274,11 +274,11 @@
     },
     "register-status": {
       "feature": "teacher/register",
-      "surface": "ce408d3fd3551aa79b17a3ac6061f3b6852578e9b786338e62ec9b27845eddab"
+      "surface": "03b9d4027e66b9bc6a50ed4351e5038e34e055e537f90f13048ee4f82ccfcdba"
     },
     "teacher-register": {
       "feature": "teacher/register",
-      "surface": "ce408d3fd3551aa79b17a3ac6061f3b6852578e9b786338e62ec9b27845eddab"
+      "surface": "03b9d4027e66b9bc6a50ed4351e5038e34e055e537f90f13048ee4f82ccfcdba"
     },
     "teacher-timetable": {
       "feature": "teacher/timetable",
@@ -286,7 +286,7 @@
     },
     "finance-controls": {
       "feature": "finance/balances",
-      "surface": "fade2348afdfa6dd0981511480abab33ed6309dfac73c05cf37a600c75a6b1fd"
+      "surface": "8a60fef413716639422e1387424b80ac484adcd48f2e6ad8a455880dc625e70e"
     },
     "teacher-contact": {
       "feature": "teachers/contact",
@@ -314,20 +314,20 @@
     },
     "teacher-search-profile": {
       "feature": "teacher/search-profile",
-      "surface": "288a55a3a344969f73206a70c15cd0e559f9a77186f0d82b39852c07e8212ddb"
+      "surface": "bd599fdec3595127cf29c48917a32009e6a8afa9b9dfa9d152f0df58bdd80076"
     },
     "parent-teacher-profile": {
       "feature": "parent/teacher-profile",
-      "surface": "29f883cddfe7a447b1b351e7e0115e7f6167cda23032d610cc496437fab99dd4"
+      "surface": "d53310a4877d0775d5628c8df627049582099111a4d4029b8ab2d6927bf3bfac"
     },
     "register-cancel-review": {
       "feature": "teacher/register",
-      "surface": "ce408d3fd3551aa79b17a3ac6061f3b6852578e9b786338e62ec9b27845eddab"
+      "surface": "03b9d4027e66b9bc6a50ed4351e5038e34e055e537f90f13048ee4f82ccfcdba"
     },
     "finance-family-profile": {
       "feature": "finance/family-profile",
       "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "cda128960cd42595dcd938d8b8a8774b4e650c79a3efee29a63e231a3a804bcd"
+  "appSource": "aee11d2fdd494c9c153181e67c2e5e5f1102d67d5c13d03a1f612e31f0d8372f"
 }

@@ -213,7 +213,11 @@ async function probe(root,hosted=false){
           });
           const facts=await actions.evaluateAll(elements=>elements.map(e=>{
             const svg=e.querySelector('svg'), label=e.querySelector('span');
-            const r=e.getBoundingClientRect(),t=label.getBoundingClientRect(),i=svg.getBoundingClientRect();
+            const r=e.getBoundingClientRect(),i=svg.getBoundingClientRect();
+            // The icon now lives inside the label span, so measure the words, not the span box.
+            const walker=document.createTreeWalker(label,NodeFilter.SHOW_TEXT),rects=[];
+            for(let n=walker.nextNode();n;n=walker.nextNode()){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);rects.push(...rg.getClientRects());}
+            const t={right:Math.max(...rects.map(x=>x.right))};
             return [label.textContent.trim(),Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height),Math.round(i.x),Math.round(i.width),svg.getAttribute('aria-hidden'),svg.querySelector('path,rect').outerHTML,t.right<=i.left];
           }));
           assert.ok(facts.every(fact=>fact[7]==='true'&&fact[9]));

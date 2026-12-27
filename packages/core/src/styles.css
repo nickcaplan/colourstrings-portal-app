@@ -926,9 +926,14 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .notebtn .bi{vertical-align:-2px}
 .bigbtn .bi{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
 /* Action buttons: the icon follows the words with a small gap and the pair is centred. */
-.cta-r{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.cta-r{display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .cta-r>span{min-width:0;overflow-wrap:anywhere}
-.cta-r>.bi{flex:none;width:20px;height:20px;margin:0}
+.cta-r>span>.bi{display:inline-block;vertical-align:-4px;margin:0 0 0 4px;width:20px;height:20px}
+.cta-r>.bi{margin-left:8px}
+/* Single-word pills keep their label and icon on one line. */
+.notebtn.cta-r,.chg.cta-r,.sentbtn.cta-r{min-width:max-content}
+button.cta-r>span>svg.bi{margin-left:4px}
+.notebtn.cta-r>span>svg.bi{width:.82em;height:.82em;margin-left:3px}
 .chg .bi{vertical-align:-2px}
 /* Large text: tabs, date chips and group times grow instead of clipping */
 .ptabs{flex-wrap:wrap}
@@ -1597,3 +1602,9 @@ html.menu-document-open{overflow:visible;scroll-behavior:auto}
 .profile-columns>.pp-sec{min-width:0}
 .hm-absence-row{flex-wrap:wrap}
 .hm-absence-row .notebtn{min-height:44px}
+/* Icon spacing on buttons that carry their own .bi margins. */
+button.cta-r.cta-r>span>svg.bi{margin-left:4px}
+button.cta-r.cta-r>span>svg.bi{width:20px;height:20px;vertical-align:-4px}
+.notebtn.cta-r.cta-r>span>svg.bi{width:.82em;height:.82em;margin-left:3px}
+/* Keep the switch glyph centred in its circle. */
+.hd-switch .hd-init{display:inline-flex;align-items:center;justify-content:center}
