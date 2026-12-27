@@ -194,7 +194,7 @@
   "screenshots": {
     "account-menu": {
       "feature": "teacher/home",
-      "surface": "3897fd63623384950379d8d9c739dacbebf03507b1037b295db5efd3db69666d"
+      "surface": "628693620043fb98acadd3e80872b9d75c9fb0c7bc4648536428d33d6acf1e15"
     },
     "explore-colourstrings": {
       "feature": "explore/chooser",
@@ -202,111 +202,111 @@
     },
     "section-menu": {
       "feature": "teacher/home",
-      "surface": "3897fd63623384950379d8d9c739dacbebf03507b1037b295db5efd3db69666d"
+      "surface": "628693620043fb98acadd3e80872b9d75c9fb0c7bc4648536428d33d6acf1e15"
     },
     "office-activity": {
       "feature": "office/activity",
-      "surface": "d7fa0f1934e3a26be0c8f1d8dd834568960ffabd1ef3753b316cf96d09540d55"
+      "surface": "f681583a209442284ab6db9c05063fc00d2f8ff86232988a2fc05709af32f12a"
     },
     "office-home": {
       "feature": "office/home",
-      "surface": "f6dcbf8aa3d8ef614cae6e54380c9c543b29d4fcdca51d9e5315648961e9f572"
+      "surface": "8bc63a48495240cbdae2d467dff1d8b3cba7e882c887fd5e66c22716d31850ed"
     },
     "finance-exceptions": {
       "feature": "finance/exceptions",
-      "surface": "817079860a90a0f4d630dfe1d364e96db005122e58fc93642da556608c289cb9"
+      "surface": "a7d5a33859e49ce3cfa357c3312ef8453ac391a38fb1fa0a2fa81358dea221c0"
     },
     "finance-review": {
       "feature": "finance/staff",
-      "surface": "6930ac81b1fc18ba2d197d5b78c6a1f8619084e86843d497bcb0aeef9c6ca249"
+      "surface": "23568305cc1fb3485df385527c4e924bdb5234cbcddd6dc8e9bde99c78fdd8b1"
     },
     "finance-sections": {
       "feature": "finance/balances",
-      "surface": "8bfe8e4b83fcbaed1f627972a5b8ba2520a27ab9e5719eefa753c1eeef3b3abc"
+      "surface": "3b1e39c8aeccc0c64d072fd553cd597e01def7a26ac5312fe9045994701bc5e9"
     },
     "office-people": {
       "feature": "office/people",
-      "surface": "ae121bd8e482fb6a163c4c94aef9582f1d684d9a8713c1d6568eded4a53ad3ed"
+      "surface": "647aae18404247112ebf7b1c35c0c50c5a6e47c3096cc24f94551467de1e6ba7"
     },
     "office-registers": {
       "feature": "office/registers",
-      "surface": "11dea7ba0a45abefa2ff73f86dac76ab9342aaf753ce277339d6b9ff07f6b8c4"
+      "surface": "1741e3cc4fbb8db205817d7ff05a9c49223976f5d8cd350f8b442c4bec3653e2"
     },
     "office-rooms": {
       "feature": "office/rooms",
-      "surface": "c48681d944284290d074c20f7bc2f8a84884a78fbfc694bfe9ef28a8ab6fb6c9"
+      "surface": "2fece4c724c5f64e9827f9bd3070639a66d01e90f834a1bd45bd672e43d91425"
     },
     "absence-dialog": {
       "feature": "parent/home",
-      "surface": "a50bd12dbbfb50855b1e2cee20cf5d59760645f3e07ad80bf2ad498f1c932baf"
+      "surface": "b5a8aebe8ba228747a26701a9f515648b33ace94de2073efcbe4b05426ec60b7"
     },
     "parent-home": {
       "feature": "parent/home",
-      "surface": "a50bd12dbbfb50855b1e2cee20cf5d59760645f3e07ad80bf2ad498f1c932baf"
+      "surface": "b5a8aebe8ba228747a26701a9f515648b33ace94de2073efcbe4b05426ec60b7"
     },
     "parent-billing": {
       "feature": "parent/invoices",
-      "surface": "4218ab993de37c9ec31e4ad60b365162e213f4e07f9a26ee4778ab00d89748af"
+      "surface": "e6d08c3bcd7c8c210eedb3f64b0fb0567f37b69381fd5fb0a2f6fbc06677030c"
     },
     "parent-register": {
       "feature": "parent/register",
-      "surface": "757ed427eff92b64baec1cd94137287121042a30532f955f03b13874ebab4ad0"
+      "surface": "90584045f01f55510ad99cd6afb5ba9e37905ecfb37dd76a0b6a5fd0c87a2c5d"
     },
     "parent-timetable": {
       "feature": "parent/timetable",
-      "surface": "f8990822fffcf7a6d5ef9069bb8867fbe445a6cad8c3390398e1f778fa87b383"
+      "surface": "37a34b242760eba1b46e52f76bc8b964c8255aa669de0f481738ebf5f1c6d8d6"
     },
     "teacher-staff-invoice": {
       "feature": "teacher/sample-invoice",
-      "surface": "a65a5952b1891f3ec65ac74f4a5f57393babb4d6b61cfdc3a53d9d62f8f08f2c"
+      "surface": "2ca3de797cd30b68da1c8fe0dcb4a4c56546afb4aca67fe0d16701be3e3b7920"
     },
     "message-composer": {
       "feature": "teacher/messages",
-      "surface": "b4c8a2d12d5e7876b94e391ce1dc509ca30de85cc613964f5052de611d468ead"
+      "surface": "d843ac1e72df240be244aeef9f9aad77e2dfc7d48884227e535a56c34c2ffd97"
     },
     "recipient-picker": {
       "feature": "teacher/messages",
-      "surface": "b4c8a2d12d5e7876b94e391ce1dc509ca30de85cc613964f5052de611d468ead"
+      "surface": "d843ac1e72df240be244aeef9f9aad77e2dfc7d48884227e535a56c34c2ffd97"
     },
     "note-dialog": {
       "feature": "teacher/notes",
-      "surface": "2d2f95224236ffa0918cac993d8f5e554a7638e8c4de68b343fccb8c301da209"
+      "surface": "add7711dad4ef14d15cb81c058b6210ebfe6d8bcbaa8779b14061a7b78198202"
     },
     "register-status": {
       "feature": "teacher/register",
-      "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
+      "surface": "6215303a8a69c0f2a0e92fb7521d8ebccb37a05cdd6aab248e28a8c68dd87893"
     },
     "teacher-register": {
       "feature": "teacher/register",
-      "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
+      "surface": "6215303a8a69c0f2a0e92fb7521d8ebccb37a05cdd6aab248e28a8c68dd87893"
     },
     "teacher-timetable": {
       "feature": "teacher/timetable",
-      "surface": "7e849a079d9d03beede3fea454cc3b4c5f902fe2c947d32aa9ae14f732a84ab2"
+      "surface": "8646ebd9cf6fd99677189e320cd20014e67a056ba0660b4b0c4db9cc0ca67b03"
     },
     "finance-controls": {
       "feature": "finance/balances",
-      "surface": "8bfe8e4b83fcbaed1f627972a5b8ba2520a27ab9e5719eefa753c1eeef3b3abc"
+      "surface": "3b1e39c8aeccc0c64d072fd553cd597e01def7a26ac5312fe9045994701bc5e9"
     },
     "teacher-contact": {
       "feature": "teachers/contact",
-      "surface": "cb65b96ae5b62bd2ebd56ab420c95c906c0259bfa0319d76d0b8f2dc2c1f9c99"
+      "surface": "1d5b8c150d01bcada3a36334ec60c6cfa01bdb43ed81b03529fb6ae6b382bb29"
     },
     "teacher-contact-message": {
       "feature": "teachers/contact-message",
-      "surface": "2b21c3f6930d51b5f1a2238f1b9f6356a60219ac0dc3dc299ef998e57aab0cf5"
+      "surface": "1ba03e4874d5e8d51863c4f803b45b8bd877b3ed175f14d87eebaf15680f8088"
     },
     "teacher-directory": {
       "feature": "teachers/directory",
-      "surface": "95e60203883cbd50499afb3c217898ba2d674581e87528be3137d015d126c179"
+      "surface": "68abea0ace263ba623771294a84758c680817bbfc89a9a1132149742484ad1ca"
     },
     "office-teacher-profile": {
       "feature": "office/teacher-profile",
-      "surface": "9e218fc36b2cc89792371fbb7e51ed46984e97c9e545f73d47986bc67c7cfb2d"
+      "surface": "b044ea64d9c720caf22025570f7b702921eca271903516f74aaa1b963398ba6e"
     },
     "parent-profile": {
       "feature": "parent/carer-profile",
-      "surface": "cfe87897f8fd31b41c30b9b610558532fa7709ad26473f34198b3af4677e3c2c"
+      "surface": "b88b4abcc2d1e434475d7694d11f8c0db9573ad65e7992e4fe34d26bd7b4db22"
     },
     "teacher-people-search": {
       "feature": "teacher/people-search",
@@ -322,12 +322,12 @@
     },
     "register-cancel-review": {
       "feature": "teacher/register",
-      "surface": "0436c1e77a77cae45f35e931e664c21ce77ceb668d2abed471ae68ec34437fbb"
+      "surface": "6215303a8a69c0f2a0e92fb7521d8ebccb37a05cdd6aab248e28a8c68dd87893"
     },
     "finance-family-profile": {
       "feature": "finance/family-profile",
       "surface": "4a056fa254e3141f5f0d912807fa7c00d1016ab9f427067d66d8162a021cc117"
     }
   },
-  "appSource": "17638e958b8c63253c6915aab4b256d8340b9950ee33d76a174af912c0f8c168"
+  "appSource": "145b40b4421e818dd3c724fe3fa9e2e634a4e4fa250ac76da8c2b2f7aff2952d"
 }
