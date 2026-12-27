@@ -438,6 +438,14 @@ textarea{resize:none}
 .hd-caret{display:flex;color:var(--blue-ink);transition:transform .15s}.hd-caret svg{width:16px;height:16px}
 .hd-avatar[aria-expanded="true"] .hd-caret{transform:rotate(180deg)}
 .hd-avatar[aria-expanded="true"]{background:var(--blue-soft);color:var(--blue-ink)}
+/* Guest Switch view: the label is centred between the left edge and the right-hand switch icon.
+   Phones keep the icon-only circle from the shared-header rules. */
+@media (min-width:700px){
+  .hd-switch{display:inline-grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;padding:0 16px 0 12px}
+  .hd-switch .hd-first{grid-column:1;grid-row:1;min-width:0;margin:0}
+  .hd-switch .hd-init{grid-column:2;grid-row:1}
+  .hd-switch .hd-caret{display:none}
+}
 .hd-menu .hd-row{justify-content:flex-start;gap:12px;border:1px solid var(--line);background:var(--surface2);font-weight:600;margin:2px 0}
 .hd-menu .hd-row:hover{background:var(--surface3);border-color:var(--line2)}
 .hd-menu .hd-row:active{background:var(--blue-soft)}
@@ -917,6 +925,13 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .bi{width:14px;height:14px;flex:none;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .notebtn .bi{vertical-align:-2px}
 .bigbtn .bi{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+/* Important action buttons: the label is centred between the button's left edge and a fixed
+   right-hand icon slot, and the icon keeps its own space from the right edge. */
+.cta-r{--cta-in:15px;display:inline-grid;grid-template-columns:minmax(0,1fr) 20px;align-items:center;align-content:center;column-gap:var(--cta-in);padding-right:calc(var(--cta-in) + 4px);text-align:center}
+.cta-r>span{grid-column:1;min-width:0;overflow-wrap:anywhere}
+.cta-r>.bi{grid-column:2;width:20px;height:20px;margin:0}
+.absence.cta-r,.notebtn.cta-r{--cta-in:18px}
+@media (min-width:600px){.bigbtn.cta-r{--cta-in:28px}}
 .chg .bi{vertical-align:-2px}
 /* Large text: tabs, date chips and group times grow instead of clipping */
 .ptabs{flex-wrap:wrap}

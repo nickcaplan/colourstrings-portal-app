@@ -392,7 +392,7 @@ function homeView(day: TeacherDay, tt: TeacherTimetable, abs: { pupilName: strin
        <div class="hm-sub">${esc(day.room)} &middot; ${marked === day.slots.length ? `All ${day.slots.length} marked` : `${marked} of ${day.slots.length} marked`}</div>
        ${`<div class="hm-bar" role="img" aria-label="${marked} of ${day.slots.length} ${noun(2)} marked"><span style="width:${Math.round((marked / day.slots.length) * 100)}%"></span></div>`}`;
   const left = `<div class="hm-card"><div class="group-title" style="margin-top:0">${dayWord(day.date)}</div><div class="hm-date">${esc(longDate(day.date))}</div>${todayCard}
-      ${day.cancelled || day.slots.length === 0 ? "" : `<button type="button" class="bigbtn" style="margin:12px 0 0;width:100%" data-act="ttab" data-tab="day">${day.left === 0 ? "View this register" : marked ? "Continue this register" : "Open this register"}</button>`}</div>
+      ${day.cancelled || day.slots.length === 0 ? "" : `<button type="button" class="bigbtn cta-r" style="margin:12px 0 0;width:100%" data-act="ttab" data-tab="day"><span>${day.left === 0 ? "View this register" : marked ? "Continue this register" : "Open this register"}</span>${icon("register")}</button>`}</div>
     ${next.length ? `<div class="hm-card"><div class="group-title" style="margin-top:0">Coming up</div>${next.map((x) => `<button type="button" class="hm-row hm-upcoming-row" data-act="ttopen" data-d="${x.iso}" aria-label="Open the register for ${esc(x.label)}"><span class="hm-d">${esc(dlabel(x.iso))}</span><span class="hm-t">${x.state === "cancelled" ? "No lessons" : `${x.lessons} ${noun(x.lessons)}, <span class="nw">${esc(x.span)}</span>`}</span><span class="hm-r">${esc(x.room)}${x.roomKind === "usual" ? " (expected)" : ""}</span>${x.state === "cancelled" ? '<span class="chip Cancelled">Cancelled</span>' : x.state === "part" ? '<span class="chip Late">Part cancelled</span>' : ""}</button>${x.breakAfter ? `<div class="ttt-break">No lessons on ${esc(x.breakAfter)}</div>` : ""}`).join("")}</div>` : ""}`;
   const cx = tt.dates.filter((x) => x.when !== "past" && x.state !== "on");
   const right = [
@@ -449,7 +449,7 @@ function noteEditSheet(): string {
       <button type="button" role="switch" aria-checked="${n.shared ? "true" : "false"}" class="toggle${n.shared ? " on" : ""}" id="shareToggle" data-act="toggle"><span class="tk"></span><span>${n.kind === "class" ? "Visible to all parents in the class" : "Visible to parents in their portal"}</span></button>
       ${nDelAsk ? '<div class="note-meta dz">Delete this note for good? The office keeps a log that it was deleted, not the words.</div>' : ""}
       <button class="bigbtn" style="width:100%;margin:0 0 8px" data-act="noteeditsave" data-id="${esc(n.id)}">Save changes</button>
-      ${nDelAsk ? `<div class="del-row"><button class="bigbtn ghostbtn" data-act="notedelno" data-keep="1">Keep it</button><button class="bigbtn danger" data-act="notedelyes" data-id="${esc(n.id)}">Yes, delete it</button></div>` : `<button class="bigbtn ghostbtn" style="width:100%;margin:0" data-act="notedelask">${icon("trash")}Delete note</button>`}`}</div>`;
+      ${nDelAsk ? `<div class="del-row"><button class="bigbtn ghostbtn" data-act="notedelno" data-keep="1">Keep it</button><button class="bigbtn danger" data-act="notedelyes" data-id="${esc(n.id)}">Yes, delete it</button></div>` : `<button class="bigbtn ghostbtn cta-r" style="width:100%;margin:0" data-act="notedelask"><span>Delete note</span>${icon("trash")}</button>`}`}</div>`;
 }
 function rpListHtml(): string {
   const q = rpQ.trim().toLowerCase();
@@ -482,7 +482,7 @@ function reportsTeacherCard(): string {
   return `<div class="card" style="margin-top:4px">${head}<div style="padding:0 16px 8px"><div class="rp-prog"><strong>${done} of ${r.items.length}</strong> written</div></div>${rows}</div>`;
 }
 function notesView(): string {
-  return `<div class="wrap"><div class="content"><div class="phone">${staffTabs()}${reportsTeacherCard()}<div class="card" style="margin-top:12px"><div style="padding:12px 16px 4px"><h2 class="pagetitle">Notes</h2><button type="button" class="bigbtn" style="width:100%;margin:12px 0 0" data-act="noteadd">${icon("note")}Add note</button></div>${notesList(nItems, false)}</div></div></div></div>${noteEditSheet()}${noteAddSheet()}`;
+  return `<div class="wrap"><div class="content"><div class="phone">${staffTabs()}${reportsTeacherCard()}<div class="card" style="margin-top:12px"><div style="padding:12px 16px 4px"><h2 class="pagetitle">Notes</h2><button type="button" class="bigbtn cta-r" style="width:100%;margin:12px 0 0" data-act="noteadd"><span>Add note</span>${icon("note")}</button></div>${notesList(nItems, false)}</div></div></div></div>${noteEditSheet()}${noteAddSheet()}`;
 }
 let termOpen = false;
 let termInput: TermLessonChange | null = null;
@@ -933,7 +933,7 @@ function officeView(o: Overview): string {
   const done = o.rows.filter((r) => r.state === "ok").length, open = o.rows.filter((r) => r.state !== "ok");
   const tile = (n: string | number, l: string, tab: string, sub = "") => `<button type="button" class="oh-tile" data-act="otab" data-tab="${tab}"><span class="n">${n}</span><span class="l">${l}</span>${sub ? `<span class="s">${sub}</span>` : ""}</button>`;
   const homeTab = `<div class="oh-tiles">${tile(`${done}/${o.rows.length}`, "Registers done", "registers", esc(longDate(o.date)))}${tile(o.absences.length, o.absences.length === 1 ? "Absence reported" : "Absences reported", "home", "by parents, upcoming")}${tile(o.cancellations.length, o.cancellations.length === 1 ? "Cancelled date" : "Cancelled dates", "home", "by teachers")}${tile(o.emails.length, GUEST ? (o.emails.length === 1 ? "Message logged" : "Messages logged") : (o.emails.length === 1 ? "Email logged" : "Emails logged"), "activity", GUEST ? "" : "from teachers")}</div>
-    <div class="ogrid"><div class="card" style="margin-top:16px"><div class="sect-title">Registers still to finish</div>${open.length ? open.map((r) => `<div class="logrow nowrapx"><span style="flex:1 1 auto;min-width:0"><strong>${link("teacher",r.teacherId,r.teacher)}</strong> <span class="ghost">${esc(r.lessons).split(" + ").map((x) => `<span style="white-space:nowrap">${x}</span>`).join(" + ")}</span></span><span class="pill ${r.state}" style="margin-left:auto;flex:none;white-space:nowrap">${esc(r.stateText)}</span></div>`).join("") + `<div style="padding:10px 16px 14px"><button class="bigbtn" style="width:100%;margin:0" data-act="otab" data-tab="registers">Open registers</button></div>` : '<div class="logrow"><span class="ghost">All registers are done.</span></div>'}</div>
+    <div class="ogrid"><div class="card" style="margin-top:16px"><div class="sect-title">Registers still to finish</div>${open.length ? open.map((r) => `<div class="logrow nowrapx"><span style="flex:1 1 auto;min-width:0"><strong>${link("teacher",r.teacherId,r.teacher)}</strong> <span class="ghost">${esc(r.lessons).split(" + ").map((x) => `<span style="white-space:nowrap">${x}</span>`).join(" + ")}</span></span><span class="pill ${r.state}" style="margin-left:auto;flex:none;white-space:nowrap">${esc(r.stateText)}</span></div>`).join("") + `<div style="padding:10px 16px 14px"><button class="bigbtn cta-r" style="width:100%;margin:0" data-act="otab" data-tab="registers"><span>Open registers</span>${icon("register")}</button></div>` : '<div class="logrow"><span class="ghost">All registers are done.</span></div>'}</div>
     <div class="card" style="margin-top:16px"><div class="sect-title">Upcoming absences reported by parents</div>${abs}<div class="sect-title">Cancelled dates</div>${cx}</div></div>`;
   const regTab = `<div class="ogrid ogreg"><div style="margin-top:16px">${reg_card}</div><div class="ocol">${edit_card}</div></div>`;
   const actTab = `<div class="ogrid">${auditCard(o.audit)}<div class="card" style="margin-top:16px"><div class="sect-title">${GUEST ? "Message history" : "Emails"}</div>${composeCard()}${em}</div></div>`;
@@ -986,7 +986,7 @@ function cancellationSheet(day: TeacherDay, draft: CancelDraft): string {
     : `<p class="ghost cx-explainer">This applies to every lesson on this date.</p>`;
   return `<div class="scrim on" data-act="close"></div><div class="sheet on sheet-md cancellation-sheet" role="dialog"><button type="button" class="sheetx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     ${review ? `<h3 tabindex="-1" data-cx-focus>Confirm cancellation</h3><div class="cx-summary" id="cxSummary"><div><strong>${esc(review.label)}</strong></div><div>${when}</div>${draft.reason.trim() ? `<div>Reason: ${esc(draft.reason.trim())}</div>` : ""}<div>${draft.email ? (GUEST ? "Parent email requested. No email will be sent." : "The parents will be marked for an email.") : "No email requested."}</div></div>${failure}
-      <div class="cx-buttons"><button type="button" class="bigbtn ghostbtn" data-act="cxedit"${draft.saving ? " disabled" : ""}>Back to edit</button><button type="button" class="bigbtn dangerfill" data-act="cancelgo" aria-describedby="cxSummary"${draft.saving ? " disabled" : ""}>${icon("cancel")}Cancel ${action}</button></div>`
+      <div class="cx-buttons"><button type="button" class="bigbtn ghostbtn" data-act="cxedit"${draft.saving ? " disabled" : ""}>Back to edit</button><button type="button" class="bigbtn dangerfill cta-r" data-act="cancelgo" aria-describedby="cxSummary"${draft.saving ? " disabled" : ""}><span>Cancel ${action}</span>${icon("cancel")}</button></div>`
     : `<h3>Cancel lessons</h3><p class="cx-date">${when}</p>${options}${subject}
       <label class="addlbl">Reason (optional)<textarea id="cxReason">${esc(draft.reason)}</textarea></label>
       <label class="chk cx-email"><input type="checkbox" id="cxEmail"${draft.email ? " checked" : ""}> Email the parents</label>${failure}
@@ -999,7 +999,7 @@ function sheetView(): string {
       <label class="addlbl">Pupil (your own pupils) <select class="subj" id="addPupil">${teacher.pupils.map((x) => `<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("")}</select></label>
       <div class="addrow"><label>Starts <input class="subj" id="addStart" type="time" value="09:00"></label>
         <label>Length <select class="subj" id="addLen"><option value="30">30 min</option><option value="45" selected>45 min</option><option value="60">60 min</option></select></label></div>
-      <button class="bigbtn" style="width:100%;margin:0" data-act="addgo">${icon("plus")}Add lesson</button></div>`;
+      <button class="bigbtn cta-r" style="width:100%;margin:0" data-act="addgo"><span>Add lesson</span>${icon("plus")}</button></div>`;
   const sl = teacher.slots.find((s) => s.slotId === sheet!.slotId);
   if (!sl) return "";
   let body = "";
@@ -1013,7 +1013,7 @@ function sheetView(): string {
       <button type="button" role="switch" aria-checked="${on ? "true" : "false"}" class="toggle${on ? " on" : ""}" id="shareToggle" data-act="toggle"><span class="tk"></span><span>${cls ? "Visible to all parents in the class" : "Visible to parents in their portal"}</span></button>
       ${nDelAsk ? '<div class="note-meta dz">Delete this note for good? The office keeps a log that it was deleted, not the words.</div>' : ""}
       <button class="bigbtn" style="width:100%;margin:0 0 8px" data-act="savenote" data-id="${sl.slotId}"${cls ? ' data-whole="1"' : ""}>${ex ? "Save changes" : "Save note"}</button>
-      ${ex ? (nDelAsk ? `<div class="del-row"><button class="bigbtn ghostbtn" data-act="notedelno" data-keep="1">Keep it</button><button class="bigbtn danger" data-act="notedelyes" data-id="${esc(ex.id)}">Yes, delete it</button></div>` : `<button class="bigbtn ghostbtn" style="width:100%;margin:0" data-act="notedelask">${icon("trash")}Delete note</button>`) : ""}`;
+      ${ex ? (nDelAsk ? `<div class="del-row"><button class="bigbtn ghostbtn" data-act="notedelno" data-keep="1">Keep it</button><button class="bigbtn danger" data-act="notedelyes" data-id="${esc(ex.id)}">Yes, delete it</button></div>` : `<button class="bigbtn ghostbtn cta-r" style="width:100%;margin:0" data-act="notedelask"><span>Delete note</span>${icon("trash")}</button>`) : ""}`;
   } else {
     const to = sheet.group ? `${(sl.group ?? "").replace(/ \(.*\)$/, "")} parents (whole class)` : `${sl.title}'s parents`;
     body = `<h3>${GUEST ? "Message parents" : "Email parents"} &middot; ${esc(sheet.group ? (sl.group ?? "") : sl.title)}</h3>
@@ -1023,7 +1023,7 @@ function sheetView(): string {
       ${GUEST ? "" : `<div class="attach"><input type="file" id="attInput" multiple hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"><button type="button" class="attbtn" data-att="pick"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9-9a3.7 3.7 0 015.2 5.2l-9 9a1.8 1.8 0 01-2.6-2.6l8.3-8.3"/></svg>Attach files</button><span class="atthint">PDF, Word, Excel, JPG or PNG. Up to 5 files, 10 MB in total.</span></div>
       <div id="attList">${attListHtml()}</div><div class="linkerr" id="attErr" role="alert"></div>`}
       <div class="emailmeta">${GUEST ? "Saving does not send an email." : "The office can see every email you send to parents."}</div>
-      <button class="bigbtn" style="width:100%;margin:0" data-act="sendemail" data-id="${sl.slotId}">${icon("mail")}${GUEST ? "Save message" : "Send email"}</button>`;
+      <button class="bigbtn cta-r" style="width:100%;margin:0" data-act="sendemail" data-id="${sl.slotId}"><span>${GUEST ? "Save message" : "Send email"}</span>${icon("mail")}</button>`;
   }
   return `<div class="scrim on" data-act="close"></div><div class="sheet on${sheet.kind === "email" ? " sheet-lg" : ""}" role="dialog"><button type="button" class="sheetx" data-act="close" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${body}</div>`;
 }
