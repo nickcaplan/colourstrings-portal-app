@@ -58,7 +58,11 @@ const mime = {'.html':'text/html','.css':'text/css','.js':'application/javascrip
           const info=await locator.evaluate(el=>{
             const label=el.querySelector('span'), svg=el.querySelector('svg');
             if(!label||!svg)return null;
-            const a=el.getBoundingClientRect(),t=label.getBoundingClientRect(),i=svg.getBoundingClientRect();
+            // The icon may sit inside the label span, so measure the words themselves.
+            const walker=document.createTreeWalker(label,NodeFilter.SHOW_TEXT),rects=[];
+            for(let n=walker.nextNode();n;n=walker.nextNode()){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);rects.push(...rg.getClientRects());}
+            if(!rects.length)return null;
+            const a=el.getBoundingClientRect(),t={right:Math.max(...rects.map(r=>r.right))},i=svg.getBoundingClientRect();
             return {width:a.width,height:a.height,labelEnd:t.right,iconStart:i.left,iconEnd:i.right,edge:a.right,iconWidth:i.width,hidden:svg.getAttribute('aria-hidden'),path:svg.querySelector('path').getAttribute('d')};
           });
           assert.ok(info && info.width>=44 && info.height>=44 && info.labelEnd<=info.iconStart && info.iconEnd<=info.edge && info.iconWidth>=18);
