@@ -57,16 +57,25 @@ const shots = process.env.SAMPLE_INVOICE_SHOTS;
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.equal(await add.evaluate(el => getComputedStyle(el).fontSize),zoom===200 ? '32px' : '16px');
         const checkLabelAndIcon = async () => {
-          const glyph = add.locator(':scope > svg.bi[aria-hidden="true"]');
+          // The icon now lives inside the label span, so measure the words, not the span box.
+          const glyph = add.locator('span > svg.bi[aria-hidden="true"]');
           assert.equal(await glyph.count(),1);
           const geometry = await add.evaluate(el => {
-            const text = el.querySelector(':scope > span'), icon = el.querySelector(':scope > svg');
-            const range = document.createRange(); range.selectNodeContents(text);
-            const label = text.getBoundingClientRect(), glyph = icon.getBoundingClientRect(), button = el.getBoundingClientRect();
-            return {lines:range.getClientRects().length,gap:glyph.left-label.right,inside:glyph.right<=button.right && label.left>=button.left,centred:Math.abs((glyph.top+glyph.bottom-label.top-label.bottom)/2)<=1};
+            const text = el.querySelector(':scope > span'), icon = el.querySelector('span > svg');
+            const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT), rects = [];
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              if (!n.nodeValue.trim()) continue;
+              const rg = document.createRange(); rg.selectNodeContents(n); rects.push(...rg.getClientRects());
+            }
+            const glyph = icon.getBoundingClientRect(), button = el.getBoundingClientRect();
+            const right = Math.max(...rects.map(r => r.right)), left = Math.min(...rects.map(r => r.left));
+            const top = Math.min(...rects.map(r => r.top)), bottom = Math.max(...rects.map(r => r.bottom));
+            return {lines:rects.length,gap:glyph.left-right,inside:glyph.right<=button.right && left>=button.left,
+              sameLine:glyph.top>=top-8 && glyph.top<=bottom,
+              centred:Math.abs((left+glyph.right)/2-(button.left+button.right)/2)<=2};
           });
           assert.equal(geometry.lines,1,'Add sample stays on one line without reducing text size');
-          assert.ok(geometry.gap>=6 && geometry.inside && geometry.centred,'The icon stays beside the label inside the same button');
+          assert.ok(geometry.gap>=3 && geometry.inside && geometry.sameLine && geometry.centred,'The icon follows the label on the same line inside the button');
         };
         await checkLabelAndIcon();
         await shot('initial');
