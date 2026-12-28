@@ -1,0 +1,177 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { audit, CHECKS } from './screen-rules.mjs';
+
+// Two pages served by the test: one with every fault the checks exist for, and
+// the same page with all of them fixed. The checks must find all of them on the
+// first and none on the second.
+const FAULTS = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: faults</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  header { padding: .5rem 0 1rem; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+  #empty { min-height: 90px; }
+  .button { display: inline-block; padding: .5rem 1rem; border: 1px solid #333; border-radius: 6px; text-decoration: none; color: inherit; }
+  .menu { position: absolute; background: #fff; border: 1px solid #999; padding: .5rem; }
+  a.focusable { display: inline-block; padding: .25rem; text-decoration: underline; }
+  button:focus, a:focus { outline: 2px solid red; }
+</style>
+</head>
+<body>
+<header>
+  <span>Friends of Ashley</span>
+  <p>Sunday 27 December 2026</p>
+</header>
+<main>
+  <h1>Coming up</h1>
+  <p>21 to 27 December</p>
+
+  <div class="filters">
+    <button type="button" aria-expanded="false" id="filter">All events</button>
+  </div>
+
+  <div class="row">
+    <button type="button" id="close">Close</button>
+    <button type="button" id="filters-label">Filters</button>
+  </div>
+
+  <p>Last checked 12:00</p>
+
+  <h2>Week highlights</h2>
+  <p>Christmas Holidays starts on Monday and runs all week for every class.</p>
+  <h2>Week highlights</h2>
+  <p>Christmas Holidays starts on Monday and runs all week for every class.</p>
+
+  <div class="card" id="empty"></div>
+
+  <p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="WhatsApp" width="16" height="16"> WhatsApp</p>
+
+  <div><a class="focusable" href="https://example.com/other">Other site</a></div>
+  <p><a href="/about">About the group</a></p>
+  <p><a class="button" href="/open">Open event</a></p>
+
+  <p>This is demo data for the review.</p>
+</main>
+<footer>
+  <p>Last updated: time unavailable</p>
+</footer>
+<script>
+  document.getElementById('filter').addEventListener('click', (event) => {
+    const menu = document.createElement('div');
+    menu.textContent = 'All events, Grotto, Christmas Fayre';
+    menu.style.cssText = 'border:1px solid #999;padding:.5rem;margin:.5rem 0';
+    document.querySelector('main').insertBefore(menu, document.querySelector('.filters'));
+    event.currentTarget.setAttribute('aria-expanded', 'true');
+  });
+</script>
+</body>
+</html>
+`;
+
+const CLEAN = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: clean</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  header { padding: .5rem 0 1rem; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+  .button { display: inline-block; padding: .5rem 1rem; border: 1px solid #333; border-radius: 6px; text-decoration: none; color: inherit; }
+  .menu { position: absolute; background: #fff; border: 1px solid #999; padding: .5rem; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<header>
+  <span>Friends of Ashley</span>
+  <p>Sunday 27th December 2026</p>
+</header>
+<main>
+  <h1>Coming up</h1>
+
+  <div class="toolbar">
+    <button type="button" aria-expanded="false" id="filter">All events</button>
+    <button type="button" id="search">Search</button>
+    <button type="button" id="apps">Apps</button>
+  </div>
+
+  <div class="card">
+    <h2>Christmas Fayre</h2>
+    <p>Saturday 10th January, 10am to 2pm in the school hall.</p>
+    <p><a class="button" href="/open">Open</a></p>
+  </div>
+
+  <div class="card">
+    <h2>Quiz Night</h2>
+    <p>Friday 23rd January, 7pm at the Beaver's Lodge.</p>
+    <p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="WhatsApp" width="16" height="16"></p>
+    <p><a href="https://example.com/other" target="_blank" rel="noopener">Other site</a></p>
+  </div>
+
+  <p><a href="/about">About the group</a></p>
+</main>
+<footer>
+  <button type="button" aria-label="Close photo" id="close">×</button>
+  <p>Last updated 27th December, 12:00</p>
+</footer>
+<script>
+  document.getElementById('filter').addEventListener('click', (event) => {
+    const menu = document.createElement('div');
+    menu.className = 'menu';
+    menu.textContent = 'All events, Grotto, Christmas Fayre';
+    document.body.appendChild(menu);
+    event.currentTarget.setAttribute('aria-expanded', 'true');
+  });
+</script>
+</body>
+</html>
+`;
+
+const pages = { '/faults': FAULTS, '/clean': CLEAN };
+let server;
+let base;
+
+test.before(async () => {
+  server = http.createServer((req, res) => {
+    const body = pages[req.url];
+    if (!body) { res.statusCode = 404; res.end('not found'); return; }
+    res.setHeader('content-type', 'text/html; charset=utf-8');
+    res.end(body);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+const options = (route) => ({
+  base,
+  routes: [route],
+  widths: [390],
+  browser: process.env.SCREEN_RULES_BROWSER || 'chromium',
+  executable: process.env.SCREEN_RULES_BROWSER_PATH || undefined,
+});
+
+test('the faulty page trips every check', async () => {
+  const { findings } = await audit(options('/faults'));
+  const hit = new Set(findings.map((f) => f.check));
+  const missing = Object.keys(CHECKS).filter((name) => !hit.has(name));
+  assert.deepEqual(missing, [], `checks that did not fire: ${missing.join(', ')}`);
+});
+
+test('the clean page has no findings', async () => {
+  const { findings } = await audit(options('/clean'));
+  assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+});
