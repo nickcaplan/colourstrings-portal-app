@@ -1,5 +1,5 @@
 // Button icons: one place, one style (24px grid, 2px round line, current colour).
-// To add one: add a name and its path markup below, then use icon("name") before the button label.
+// To add one: add its name and SVG path below, then place icon("name") after the button label.
 const PATHS = {
   guide: '<path d="M12 6.5c-3-2-5.5-2-9-1v13c3.5-1 6-1 9 1 3-2 5.5-2 9-1v-13c-3.5-1-6-1-9 1zm0 0v13"/>',
   arrow: '<path d="m10 6 6 6-6 6"/>',
@@ -14,6 +14,7 @@ const PATHS = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18m-13 5h2m4 0h2"/>',
   report: '<path d="M6 3h8l4 4v14H6zM14 3v5h4m-9 5h6m-6 4h6"/>',
   invoice: '<path d="M5 3h14v18l-3-2-4 2-4-2-3 2zm4 6h6m-6 4h6"/>',
+  table: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 9v11"/>',
   invite: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m3-13v6m-3-3h6"/>',
   note: '<path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 8.5l3 3"/>',
   message: '<path d="M20 4H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4l4 3v-3h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/>',

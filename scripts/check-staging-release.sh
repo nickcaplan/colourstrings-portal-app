@@ -27,6 +27,7 @@ node qa/teacher-contacts.cjs
 node qa/person-profiles.cjs
 node qa/cosmetic-fixes.cjs
 node qa/explore-heading-focus.cjs
+node qa/cta-icon-side.cjs deploy
 CSP_MODE=staging node qa/desktop-header-search.cjs
 bash release/contract/seal-shared-prelaunch.sh check "$proof/after"
 cmp "$proof/before" "$proof/after"

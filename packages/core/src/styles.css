@@ -438,6 +438,14 @@ textarea{resize:none}
 .hd-caret{display:flex;color:var(--blue-ink);transition:transform .15s}.hd-caret svg{width:16px;height:16px}
 .hd-avatar[aria-expanded="true"] .hd-caret{transform:rotate(180deg)}
 .hd-avatar[aria-expanded="true"]{background:var(--blue-soft);color:var(--blue-ink)}
+/* Guest Switch view: the label is centred between the left edge and the right-hand switch icon.
+   Phones keep the icon-only circle from the shared-header rules. */
+@media (min-width:700px){
+  .hd-switch{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 12px}
+  .hd-switch .hd-first{order:1;min-width:0;margin:0}
+  .hd-switch .hd-init{order:2;flex:none}
+  .hd-switch .hd-caret{display:none}
+}
 .hd-menu .hd-row{justify-content:flex-start;gap:12px;border:1px solid var(--line);background:var(--surface2);font-weight:600;margin:2px 0}
 .hd-menu .hd-row:hover{background:var(--surface3);border-color:var(--line2)}
 .hd-menu .hd-row:active{background:var(--blue-soft)}
@@ -917,6 +925,15 @@ button.toggle:focus-visible{outline:2px solid var(--blue-ink);outline-offset:2px
 .bi{width:14px;height:14px;flex:none;margin-right:5px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .notebtn .bi{vertical-align:-2px}
 .bigbtn .bi{width:18px;height:18px;margin-right:8px;vertical-align:-3px}
+/* Action buttons: the icon follows the words with a small gap and the pair is centred. */
+.cta-r{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.cta-r>span{min-width:0;overflow-wrap:anywhere}
+.cta-r>span>.bi{display:inline-block;vertical-align:-4px;margin:0 0 0 4px;width:20px;height:20px}
+.cta-r>.bi{margin-left:8px}
+/* Single-word pills keep their label and icon on one line. */
+.notebtn.cta-r,.chg.cta-r,.sentbtn.cta-r{min-width:max-content}
+button.cta-r>span>svg.bi{margin-left:4px}
+.notebtn.cta-r>span>svg.bi{width:.82em;height:.82em;margin-left:3px}
 .chg .bi{vertical-align:-2px}
 /* Large text: tabs, date chips and group times grow instead of clipping */
 .ptabs{flex-wrap:wrap}
@@ -1160,9 +1177,9 @@ a.person-link-aligned::after{display:none}
 .person-selector-link{display:block;margin-block:2px 0;min-width:0}
 [data-person-heading]:focus{outline:none}
 .person-actions{display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 10px}
-.person-actions .profile-action-icon{box-sizing:border-box;max-width:100%;gap:8px;padding:6px 10px;justify-content:space-between;text-decoration:none}
+.person-actions .profile-action-icon{box-sizing:border-box;max-width:100%;gap:8px;padding:6px 16px;justify-content:center;text-decoration:none}
 .person-actions .profile-action-icon .bi{width:18px;height:18px;margin:0}
-.teacher-profile-message a.bigbtn.profile-action-icon{display:grid;grid-template-columns:18px minmax(0,1fr) 18px;width:100%;min-width:0;margin:0;text-align:center}
+.teacher-profile-message a.bigbtn.profile-action-icon{display:flex;justify-content:center;gap:8px;width:100%;min-width:0;margin:0;text-align:center}
 .teacher-profile-message .profile-action-icon span{grid-column:2}
 .pp-sec{border-top:1px solid var(--line);padding-bottom:10px}
 .pp-row{display:flex;align-items:center;gap:10px;padding:8px 16px;font-size:14px}
@@ -1585,3 +1602,9 @@ html.menu-document-open{overflow:visible;scroll-behavior:auto}
 .profile-columns>.pp-sec{min-width:0}
 .hm-absence-row{flex-wrap:wrap}
 .hm-absence-row .notebtn{min-height:44px}
+/* Icon spacing on buttons that carry their own .bi margins. */
+button.cta-r.cta-r>span>svg.bi{margin-left:4px}
+button.cta-r.cta-r>span>svg.bi{width:20px;height:20px;vertical-align:-4px}
+.notebtn.cta-r.cta-r>span>svg.bi{width:.82em;height:.82em;margin-left:3px}
+/* Keep the switch glyph centred in its circle. */
+.hd-switch .hd-init{display:inline-flex;align-items:center;justify-content:center}
