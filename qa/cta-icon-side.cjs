@@ -98,6 +98,7 @@ const inspect = (allowed) => {
       await ctx.close();
     }
   } finally { await browser.close(); }
+  assert.ok(checked > 0, `No visible button icons were measured across ${routes.length} routes at the configured viewport sizes; failing closed because the candidate UI may not have rendered.`);
   assert.deepEqual(problems, []);
   console.log(`PASS every button icon follows its words with a small gap, centred with the label and as strong: ${checked} icons across ${routes.length} routes at 390 and 1440, and at 320 with 200% text`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
