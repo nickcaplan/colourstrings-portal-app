@@ -1608,3 +1608,8 @@ button.cta-r.cta-r>span>svg.bi{width:20px;height:20px;vertical-align:-4px}
 .notebtn.cta-r.cta-r>span>svg.bi{width:.82em;height:.82em;margin-left:3px}
 /* Keep the switch glyph centred in its circle. */
 .hd-switch .hd-init{display:inline-flex;align-items:center;justify-content:center}
+
+/* A view whose code could not be loaded: one clear line and a way back. */
+.view-unavailable{display:grid;justify-items:center;gap:16px;max-width:32rem;margin:15vh auto 0;padding:0 20px;text-align:center}
+.view-unavailable h1{margin:0;font-size:1.25rem;line-height:1.3}
+.view-unavailable .bigbtn{width:auto;min-height:44px;min-width:44px;padding:0 24px}
