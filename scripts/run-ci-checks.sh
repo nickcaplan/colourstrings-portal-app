@@ -14,6 +14,11 @@ fingerprint > "$work/after"
 cmp "$work/before" "$work/after"
 echo 'PASS exact assembled artifact unchanged after browser checks (checks only; no deploy).'
 
+# The shared design rules (qa/design-rules.md) on the same assembled artifact.
+# Its own test first, so a broken copy of the checks fails loudly.
+node --test qa/screen-rules.test.mjs
+node qa/screen-rules-portal.mjs
+
 # Exercise the optional Staging-only build and prove it leaves the ordinary
 # release artifacts unchanged. The fictional data comes from this checkout.
 sh scripts/assemble-guest.sh "$work/demo-data.js"
