@@ -9,7 +9,8 @@ const root = path.resolve(process.argv[2] || 'deploy');
 const mime = {'.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.webp': 'image/webp'};
 const routes = ['/explore/', '/explore/staff/', '/explore/staff/register/2026-12-12', '/explore/staff/timetable', '/explore/staff/notes', '/explore/staff/registers', '/explore/staff/people', '/explore/finance/', '/explore/finance/staff/', '/explore/parents/', '/explore/parents/messages', '/explore/parents/timetable', '/explore/admissions/'];
 // Back controls keep the established left arrow; icon-only buttons have no label to sit beside.
-const allowedLeft = ['.finance-profile-back', '.ad-back', '.ad-paused-back', '.hd-back', '.hd-icon', '.hd-avatar', '.overlay-close', '.dd-close', '.portal-menu-control', '.sheetx'];
+// Guest role choices are navigation rows, not buttons covered by the CTA placement rule.
+const allowedLeft = ['.finance-profile-back', '.ad-back', '.ad-paused-back', '.hd-back', '.hd-icon', '.hd-avatar', '.overlay-close', '.dd-close', '.portal-menu-control', '.sheetx', '.guest-roles > a.chg'];
 function fileFor(p) {
   const pathname = /^\/explore\/finance\/[^/]+\/?$/.test(p) ? '/explore/finance/' : p;
   let file = path.join(root, pathname, pathname.endsWith('/') ? 'index.html' : '');
