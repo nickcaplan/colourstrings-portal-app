@@ -1,5 +1,5 @@
 // Button icons: one place, one style (24px grid, 2px round line, current colour).
-// To add one: add a name and its path markup below, then use icon("name") before the button label.
+// To add one: add its name and SVG path below, then place icon("name") after the button label.
 const PATHS = {
   guide: '<path d="M12 6.5c-3-2-5.5-2-9-1v13c3.5-1 6-1 9 1 3-2 5.5-2 9-1v-13c-3.5-1-6-1-9 1zm0 0v13"/>',
   arrow: '<path d="m10 6 6 6-6 6"/>',
