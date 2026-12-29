@@ -1,0 +1,116 @@
+name: Verdict gate
+
+# Merging needs two passes on the exact current commit: one from QA and one from an
+# independent code review. Each is a pull request comment whose first two lines are
+# exactly these, with nothing before them:
+#
+#   Verdict: QA PASS
+#   Head: <full 40-character commit SHA>
+#
+# Use "Verdict: CODE REVIEW PASS" for the review, and HOLD instead of PASS to block.
+# Only the newest verdict for each role counts, and only if it names the current head
+# and was posted after that commit was made, so any new commit needs both verdicts
+# again and editing an old verdict cannot carry it forward. Comments from anyone other
+# than the repository owner are ignored.
+#
+# The status this reports, and the one branch protection requires, is "QA + code review".
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+  issue_comment:
+    types: [created, edited, deleted]
+  # Manual refresh. Comment-triggered runs only exist once this file is on the
+  # default branch, so a pull request that adds or changes this workflow uses this
+  # input to refresh its status, and so can anyone re-check a pull request without
+  # pushing a commit.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to evaluate
+        required: true
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: verdict-gate-${{ inputs.pr || github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  verdict-gate:
+    name: Verdict gate
+    runs-on: ubuntu-24.04
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request' || github.event.issue.pull_request }}
+    steps:
+      - name: Report the QA and code review verdicts for this commit
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const dispatched = context.payload.inputs && context.payload.inputs.pr;
+            const number = dispatched
+              ? Number(dispatched)
+              : context.payload.pull_request
+                ? context.payload.pull_request.number
+                : context.payload.issue.number;
+
+            const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+            const head = pr.head.sha;
+
+            // A verdict only counts if it was posted after the commit it names was made.
+            const { data: headCommit } = await github.rest.repos.getCommit({ owner, repo, ref: head });
+            const headTime = Date.parse(headCommit.commit.committer.date);
+
+            // The verdict must be the comment's first line and the head its second line,
+            // with no quoting, list marker or indentation, so a quoted example cannot count.
+            const verdictLine = /^Verdict: (QA|Code review) (PASS|HOLD)$/i;
+            const headLine = /^Head: ([0-9a-f]{40})$/i;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner, repo, issue_number: number, per_page: 100,
+            });
+
+            const latest = {};
+            for (const comment of comments) {
+              if (!comment.user || comment.user.login !== owner || comment.user.type !== 'User') continue;
+              const lines = (comment.body || '').replace(/\r/g, '').split('\n');
+              if (lines.length < 2) continue;
+              const verdict = lines[0].replace(/\s+$/, '').match(verdictLine);
+              const named = lines[1].replace(/\s+$/, '').match(headLine);
+              if (!verdict || !named) continue;
+              // created_at only: editing an old verdict must not make it newer.
+              const at = Date.parse(comment.created_at);
+              if (!(at > headTime)) continue;
+              const role = verdict[1].toUpperCase().replace(/\s+/g, ' ');
+              if (!latest[role] || at >= latest[role].at) {
+                latest[role] = { verdict: verdict[2].toUpperCase(), sha: named[1].toLowerCase(), at };
+              }
+            }
+
+            const problems = [];
+            for (const role of ['QA', 'CODE REVIEW']) {
+              const found = latest[role];
+              if (!found) problems.push(`${role}: no verdict`);
+              else if (found.sha !== head) problems.push(`${role}: verdict is for ${found.sha.slice(0, 7)}`);
+              else if (found.verdict !== 'PASS') problems.push(`${role}: HOLD on this commit`);
+            }
+
+            const passed = problems.length === 0;
+            const description = passed
+              ? `QA and code review passed ${head.slice(0, 7)}`
+              : problems.join('; ').slice(0, 140);
+
+            await github.rest.repos.createCommitStatus({
+              owner, repo, sha: head,
+              state: passed ? 'success' : 'failure',
+              context: 'QA + code review',
+              description,
+              target_url: pr.html_url,
+            });
+
+            core.info(`${passed ? 'PASS' : 'BLOCKED'}: ${description}`);
