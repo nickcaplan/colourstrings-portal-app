@@ -371,6 +371,18 @@ async function interactionFindings(page, name, browserPage) {
 
   if (name === 'filter-shift') {
     const triggers = page.data.controls.filter((c) => c.ariaExpanded === 'false' && c.tag === 'button' && !c.href).slice(0, 3);
+    // Wait for the page to stop moving before marking anything. A heading that
+    // is still settling would otherwise be marked mid-reflow and its own
+    // reflow reported as a shift caused by the click.
+    for (let i = 0, previous = null; i < 15; i += 1) {
+      const height = await browserPage.evaluate(() => {
+        const root = document.querySelector('main') || document.body;
+        return Math.round(root.getBoundingClientRect().height);
+      }).catch(() => null);
+      if (height !== null && height === previous) break;
+      previous = height;
+      await browserPage.waitForTimeout(100);
+    }
     for (const trigger of triggers) {
       const before = await browserPage.evaluate((sel) => {
         const trigger = document.querySelector(sel);
