@@ -35,6 +35,7 @@ The feedback is recorded as a paraphrase with its date and screen, not as a quot
 | 15 | X, not "Close". | 23 Dec 2026: X rather than Close, the same on every site. | Every screen | `close-label` |
 | 16 | One filter icon, no "Filters" label; the chosen value says what is filtered. | 23 Dec 2026: one standard filter icon everywhere, and never label a filter as a filter. | Every screen | `filter-label` |
 | 17 | No "demo" or "test" wording in any UI, outside a product's own staging build. | 11 Dec 2026: no app should say test or demo in its interface. | Every screen; a product's staging build is exempt | `demo-wording` |
+| 18 | No decorative pulsing, blinking or status dots; a countdown or status is stated in words. | 29 Dec 2026: a pulsing dot beside a countdown, which reads as decoration rather than information. | Every screen | Review only: decoration rubric |
 
 Already covered by existing gates, so not repeated here: stable controls between states, wrapping and mid-word breaks, no em dashes, the 17-item Slopstrap checklist, past events shown as upcoming, and before-and-after PR screenshots.
 
@@ -79,6 +80,10 @@ A control may be alone only where it is the row's whole purpose: a form's single
 - The desktop layout is designed, not the phone layout stretched: it uses the width for more information (columns, side-by-side detail, visible metadata), not wider empty margins.
 - Body text stays within a readable measure (about 75 characters).
 - Compare the first screen at 1440 with the first screen at 390: desktop shows more, not the same list wider.
+
+### 11. No decorative motion
+Pass: nothing on the screen pulses, blinks or carries a status dot to draw the eye. A countdown, an open or closed state and a live status are written in words or shown with a static marker; motion is reserved for something the reader caused, such as a transition after a tap.
+A dot that only repeats a word already beside it is a finding; so is a pulse used to make a quiet element look alive.
 
 ### 10. Focus rings
 Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that needs an exception records it in its own overlay; the exception is not applied to public sites.
