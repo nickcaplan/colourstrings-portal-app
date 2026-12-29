@@ -18,6 +18,8 @@
  *   --browser    chromium (default), webkit or firefox
  *   --executable path to a browser binary, when the bundled one is not installed
  *   --allow      repeatable text that may legitimately repeat on a screen
+ *   --same-site  repeatable public origin of this site, treated as internal when the
+ *                page is served from a local origin (a self-link is not external)
  *   --fail-on    error (default), advisory or never
  *   --json       machine-readable output
  *
@@ -297,11 +299,12 @@ function findingsFor(page, name) {
 
   if (name === 'external-new-tab') {
     const origin = page.data.origin;
+    const own = new Set([origin, ...(page.sameSite || [])]);
     for (const c of page.data.controls) {
       if (c.tag !== 'a' || !/^https?:/i.test(c.href)) continue;
       let url;
       try { url = new URL(c.href, origin); } catch { continue; }
-      if (url.origin === origin) continue;
+      if (own.has(url.origin)) continue;
       if (c.target === '_blank') continue;
       add(`external link "${(c.text || c.label).slice(0, 40)}" opens in the same tab`, { elements: [c.path] });
     }
@@ -374,14 +377,21 @@ async function interactionFindings(page, name, browserPage) {
     // Wait for the page to stop moving before marking anything. A heading that
     // is still settling would otherwise be marked mid-reflow and its own
     // reflow reported as a shift caused by the click.
+    let settled = false;
     for (let i = 0, previous = null; i < 15; i += 1) {
       const height = await browserPage.evaluate(() => {
         const root = document.querySelector('main') || document.body;
         return Math.round(root.getBoundingClientRect().height);
       }).catch(() => null);
-      if (height !== null && height === previous) break;
+      if (height !== null && height === previous) { settled = true; break; }
       previous = height;
       await browserPage.waitForTimeout(100);
+    }
+    if (!settled) {
+      // Never measure a page that is still moving: the movement would be
+      // blamed on the click.
+      add('the page was still settling after 1.5s, so opening a filter could not be measured');
+      return out;
     }
     for (const trigger of triggers) {
       const before = await browserPage.evaluate((sel) => {
@@ -398,11 +408,33 @@ async function interactionFindings(page, name, browserPage) {
       try {
         await browserPage.click(trigger.path, { timeout: 2000 });
       } catch { continue; }
-      await browserPage.waitForTimeout(250);
-      const after = await browserPage.evaluate(() => {
-        const marked = document.querySelector('[data-screen-rules-mark]');
-        return marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null;
-      });
+      let after = null;
+      let previous;
+      let stableAfter = false;
+      for (let i = 0; i < 12; i += 1) {
+        await browserPage.waitForTimeout(100);
+        const current = await browserPage.evaluate(() => {
+          const marked = document.querySelector('[data-screen-rules-mark]');
+          return marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null;
+        });
+        after = current;
+        if (current === previous) { stableAfter = true; break; }
+        previous = current;
+      }
+      if (!stableAfter) {
+        add(`the content was still moving 1.2s after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
+        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
+        await browserPage.keyboard.press('Escape').catch(() => {});
+        continue;
+      }
+      if (after === null || before === null) {
+        // The marked node went away (or was never marked): that is a failed
+        // measurement, never a clean result.
+        add(`the marked content could not be measured after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
+        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
+        await browserPage.keyboard.press('Escape').catch(() => {});
+        continue;
+      }
       if (before !== null && after !== null && Math.abs(after - before) > 1) {
         add(`opening "${trigger.label.slice(0, 40)}" moved the content ${after - before}px`, { elements: [trigger.path] });
       }
@@ -475,6 +507,7 @@ export async function audit(options) {
     browser: browserName = 'chromium',
     executable,
     allow = [],
+    sameSite = [],
     log = () => {},
   } = options;
   const playwright = await loadPlaywright();
@@ -497,7 +530,7 @@ export async function audit(options) {
           }
           await page.evaluate(() => document.fonts.ready).catch(() => {});
           const data = await page.evaluate(collect);
-          const record = { route, width, url, data, allow };
+          const record = { route, width, url, data, allow, sameSite };
           pages.push({ route, width, title: data.title });
           for (const check of checks) {
             if (INTERACTION_CHECKS.has(check)) continue;
@@ -544,6 +577,7 @@ async function main() {
         browser: { type: 'string', default: 'chromium' },
         executable: { type: 'string' },
         allow: { type: 'string', multiple: true },
+        'same-site': { type: 'string', multiple: true },
         'fail-on': { type: 'string', default: 'error' },
         json: { type: 'boolean', default: false },
         help: { type: 'boolean', default: false },
@@ -575,6 +609,7 @@ async function main() {
       browser: parsed.browser,
       executable: parsed.executable,
       allow: parsed.allow || [],
+      sameSite: parsed['same-site'] || [],
       log: parsed.json ? () => {} : (line) => console.log(line),
     });
   } catch (error) {

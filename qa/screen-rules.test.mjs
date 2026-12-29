@@ -137,7 +137,30 @@ const CLEAN = `<!doctype html>
 </html>
 `;
 
-const pages = { '/faults': FAULTS, '/clean': CLEAN };
+// A page where the click removes the content below the trigger: the marked
+// element goes away, so the shift cannot be measured and must be reported.
+const VANISHING = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: vanishing</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <section id="list"><p>First event</p><p>Second event</p></section>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      document.getElementById('list').remove();
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING };
 let server;
 let base;
 
@@ -174,4 +197,11 @@ test('the faulty page trips every check', async () => {
 test('the clean page has no findings', async () => {
   const { findings } = await audit(options('/clean'));
   assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+});
+
+test('a click that removes the marked content is a failed measurement, not a pass', async () => {
+  const { findings } = await audit({ ...options('/vanishing'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /could not be measured/);
+  assert.equal(findings[0].severity, 'error');
 });
