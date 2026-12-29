@@ -27,7 +27,7 @@ The feedback is recorded as a paraphrase with its date and screen, not as a quot
 | 7 | One style and position per control type, across pages and sites. | 18 Dec 2026: apps should share the same principles rather than one having fat cards and another sleek ones. 24 Dec 2026: filter icons and drop-downs identical everywhere. | Every screen | Review only: consistency rubric |
 | 8 | Phone density: more content, less card. No fat cards, no outlined boxes round quiet controls. | 18 Dec 2026: cards too fat with white space; on a phone he wants to see as much as possible. 21 Dec 2026: the page read as cramped. 23 Dec 2026: too boxed. | Every screen | Review only: density rubric |
 | 9 | Desktop is its own layout and uses the width. | 22 Dec 2026: desktop had not been thought through. 24 Nov 2026: always check desktop. 24 Dec 2026: do a desktop pass. | Every screen | Review only: desktop rubric |
-| 10 | Focus ring for keyboard navigation only, never after a pointer click. | 23 Dec 2026: one product needed different focus behaviour; product-specific exceptions live in that product's overlay, not here. | Public sites; product-specific exceptions belong in the product overlay | `focus-pointer` |
+| 10 | Focus ring for keyboard navigation only, never after a pointer click. | 23 Dec 2026: a product-specific exception was recorded; product-specific exceptions live in that product's overlay, not here. | Public sites; product-specific exceptions belong in the product overlay | `focus-pointer` |
 | 11 | External links open in a new tab. | 19 Dec 2026 and 22 Dec 2026: a site-wide rule, raised twice. | Every screen | `external-new-tab` |
 | 12 | A favicon on every site. | 16 Dec 2026: standing rule. | Every site | `favicon` |
 | 13 | One-word CTAs. | 21 Dec 2026: keep CTAs to one word, as with Status or Maps. | Every screen | `cta-word-count` (advisory) |
@@ -81,7 +81,7 @@ A control may be alone only where it is the row's whole purpose: a form's single
 - Compare the first screen at 1440 with the first screen at 390: desktop shows more, not the same list wider.
 
 ### 10. Focus rings
-Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that needs different focus behaviour records it as an exception in its own overlay; it is not applied to public sites.
+Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that needs an exception records it in its own overlay; the exception is not applied to public sites.
 
 ## Running the checks
 
