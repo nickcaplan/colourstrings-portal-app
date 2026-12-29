@@ -2,7 +2,7 @@
 
 Every piece of Nick's design feedback becomes a row here. New feedback is not finished until it has a row, and the row says where the rule is enforced and what proves it: a named automated check, an existing gate, or review only with the rubric.
 
-Nick, 27 December 2026: "Every time I give this sort of feedback I want you to be thinking about how we embed this so it doesn't happen again."
+The feedback is recorded as a paraphrase with its date and screen, not as a quotation: these repositories are public and the conversations are private.
 
 ## How to use this
 
@@ -10,32 +10,34 @@ Nick, 27 December 2026: "Every time I give this sort of feedback I want you to b
 - **Test** means an automated check fails when the rule is broken. The check name is the `--check` name in `screen-rules.mjs`.
 - **Review** means a person looks at the rendered page. The rubric is given, so two reviewers reach the same verdict.
 - A row with neither a test nor a rubric is a gap. Add one before claiming the rule.
-- Scope is per row. Where a row and a product overlay disagree, the stricter applicable rule wins. If two cannot both be followed, hold the work and settle it (see [README](README.md)).
+- The "Enforced" column describes the scope of the rule, not the coverage of this repository's gate. What the gate actually covers today is stated under "Running the checks" below.
+- Where a row and a product overlay disagree, the stricter applicable rule wins. If two cannot both be followed, hold the work and settle it (see the shared QA checklist).
 - These rules add to the existing gates (stable controls, wrapping, Slopstrap, stale dates, PR screenshots). They do not replace them.
 
 ## Register
 
-| # | Rule | Nick's words | Enforced | Check |
-|---|------|--------------|----------|-------|
-| 1 | One fact once per screen: a date, title, summary card or name appears once. Expanding shows only what was hidden. | "It's just a lot of repetition of the date. We see it in the top then we see 21st, 27th." (27 Dec 2026, Coming up). "You don't need to repeat Martin Flashman after his logo" (19 Nov 2026). "expanding must not repeat the line" (23 Dec 2026). | Every site, every screen | `duplicate-fact` + review |
-| 2 | One freshness line: "Last updated", and it is the last thing on the page. No real time, no line. | "I don't like this 'last checked' thing. I mentioned that a few times." (27 Dec 2026). "No warning banners for stale data; just 'last updated' at the bottom" (22 Dec 2026). | Every site | `last-updated` |
-| 3 | Nothing to show, nothing rendered: no empty panel, no expand control for content that does not exist. | "no expand control when there is nothing more to show ('This is pointless')" (23 Dec 2026). "a section with nothing to show takes little space" (24 Dec 2026). | Every site | `empty-panel` (advisory) + review |
-| 4 | UI dates use ordinals: 27th Dec, not 27 December. | "use ordinal... 8th... 1st. At the moment it just says like 1 December, which I think is a bit American" (12 Dec 2026). | Every site | `ordinal-dates` |
-| 5 | No control alone on a row; filters sit with the title; opening a menu or filter never moves the content. | "'Filter: All events' is just sort of hanging there" (27 Dec 2026). "I don't like all these filters like this... breaks my rule about pushing all the content down" (22 Dec 2026). "Opening a filter must not shift the page" (24 Dec 2026). | Every site | `single-control-row` (advisory), `filter-shift`, + review |
-| 6 | One dominant element per screen, and the hierarchy is consistent below it. | "It's the hierarchy thing again. Just doesn't look good" (27 Dec 2026). "one of the most important parts of like good UX is the hierarchy... that should be like a very built-in basic rule that you always follow" (18 Dec 2026). | Every site | Review only: hierarchy rubric |
-| 7 | One style and position per control type, across pages and sites. | "I don't want like one app to have really fat cards and another app to be really sleek... they should all have the same principles behind them" (18 Dec 2026). "filter icons and drop-downs identical everywhere" (24 Dec 2026). | Every site | Review only: consistency rubric |
-| 8 | Phone density: more content, less card. No fat cards, no outlined boxes round quiet controls. | "all the cards are really fat and have loads of white space... on mobile, you want to be able to see as much as possible" (18 Dec 2026). "It all looks really squished" (21 Dec 2026). "It's all too boxey" (23 Dec 2026). | Every site | Review only: density rubric |
-| 9 | Desktop is its own layout and uses the width. | "Feels like you haven't given desktop enough thought" (22 Dec 2026). "Always check Desktop" (24 Nov 2026). "Do a pass over the desktop site" (24 Dec 2026). | Every site | Review only: desktop rubric |
-| 10 | Focus ring for keyboard navigation only, never after a pointer click. | "I don't want any keyboard focus" (23 Dec 2026, private Dashboard filters; see scope note). Public sites keep the keyboard ring and lose it after a pointer, as the FOA gallery fix did (27 Dec 2026). | Public sites; Dashboard has no keyboard focus at all | `focus-pointer` |
-| 11 | External links open in a new tab. | "These should open new tabs" (19 Dec 2026). "This is a rule that applies across all websites" (22 Dec 2026). | Every site | `external-new-tab` |
-| 12 | A favicon on every site. | "Standing rule - always include a favicon" (16 Dec 2026). | Every site | `favicon` |
-| 13 | One-word CTAs. | "Let's try and keep all CTAs to one word. Status / Maps / Etc." (21 Dec 2026). | Every site | `cta-word-count` (advisory) |
-| 14 | No underlined text links; use an icon, an arrow or a proper CTA. | "I want an icon or an arrow or a proper CTA" (21 Dec 2026). "I don't really like lots of words that are underlined as links. It just looks really old to me" (20 Dec 2026). | Every site | `underlined-links` (advisory) |
-| 15 | X, not "Close". | "I want X, not close. Same across all sites." (23 Dec 2026). | Every site | `close-label` |
-| 16 | One filter icon, no "Filters" label; the chosen value says what is filtered. | "pick a standard filter icon and stick to it everywhere"; "You never need to specify filter on a filter - just indicate what is the filter" (23 Dec 2026). | Every site | `filter-label` |
-| 17 | No "demo" or "test" wording in any UI, outside the portal's staging build. | "I don't want any app I make with you to say things like 'test' or 'demo'" (11 Dec 2026). | Every site; portal staging exempt | `demo-wording` |
+| # | Rule | Where it came from | Enforced | Check |
+|---|------|--------------------|----------|-------|
+| 1 | One fact once per screen: a date, title, summary card or name appears once. Expanding shows only what was hidden. | 27 Dec 2026, a dated list screen: the date repeated in the header and again on every row. 19 Nov 2026: a name repeated next to its logo. 23 Dec 2026: expanding repeated the line it expanded. | Every screen | `duplicate-fact` + review |
+| 2 | One freshness line: "Last updated", and it is the last thing on the page. No real time, no line. | 27 Dec 2026: a "last checked" label was rejected, and had been raised before. 22 Dec 2026: no warning banner for stale data, just "last updated" at the bottom. | Every screen | `last-updated` |
+| 3 | Nothing to show, nothing rendered: no empty panel, no expand control for content that does not exist. | 23 Dec 2026: an expand control with nothing behind it. 24 Dec 2026: an empty section should take little space. | Every screen | `empty-panel` (advisory) + review |
+| 4 | UI dates use ordinals: 27th Dec, not 27 December. | 12 Dec 2026: dates read "1 December", which he reads as an American convention; he asked for 1st, 8th. | Every screen | `ordinal-dates` |
+| 5 | No control alone on a row; filters sit with the title; opening a menu or filter never moves the content. | 27 Dec 2026: a lone "Filter: All events" control. 22 Dec 2026: filters pushed the content down. 24 Dec 2026: opening a filter must not shift the page. | Every screen | `single-control-row` (advisory), `filter-shift`, + review |
+| 6 | One dominant element per screen, and the hierarchy is consistent below it. | 27 Dec 2026: hierarchy again, the screen did not read well. 18 Dec 2026: hierarchy is a basic rule he expects every time. | Every screen | Review only: hierarchy rubric |
+| 7 | One style and position per control type, across pages and sites. | 18 Dec 2026: apps should share the same principles rather than one having fat cards and another sleek ones. 24 Dec 2026: filter icons and drop-downs identical everywhere. | Every screen | Review only: consistency rubric |
+| 8 | Phone density: more content, less card. No fat cards, no outlined boxes round quiet controls. | 18 Dec 2026: cards too fat with white space; on a phone he wants to see as much as possible. 21 Dec 2026: the page read as cramped. 23 Dec 2026: too boxed. | Every screen | Review only: density rubric |
+| 9 | Desktop is its own layout and uses the width. | 22 Dec 2026: desktop had not been thought through. 24 Nov 2026: always check desktop. 24 Dec 2026: do a desktop pass. | Every screen | Review only: desktop rubric |
+| 10 | Focus ring for keyboard navigation only, never after a pointer click. | 23 Dec 2026: a product-specific exception was recorded; product-specific exceptions live in that product's overlay, not here. | Public sites; product-specific exceptions belong in the product overlay | `focus-pointer` |
+| 11 | External links open in a new tab. | 19 Dec 2026 and 22 Dec 2026: a site-wide rule, raised twice. | Every screen | `external-new-tab` |
+| 12 | A favicon on every site. | 16 Dec 2026: standing rule. | Every site | `favicon` |
+| 13 | One-word CTAs. | 21 Dec 2026: keep CTAs to one word, as with Status or Maps. | Every screen | `cta-word-count` (advisory) |
+| 14 | No underlined text links; use an icon, an arrow or a proper CTA. | 21 Dec 2026: an icon, an arrow or a proper CTA. 20 Dec 2026: underlined words read as old-fashioned. | Every screen | `underlined-links` (advisory) |
+| 15 | X, not "Close". | 23 Dec 2026: X rather than Close, the same on every site. | Every screen | `close-label` |
+| 16 | One filter icon, no "Filters" label; the chosen value says what is filtered. | 23 Dec 2026: one standard filter icon everywhere, and never label a filter as a filter. | Every screen | `filter-label` |
+| 17 | No "demo" or "test" wording in any UI, outside a product's own staging build. | 11 Dec 2026: no app should say test or demo in its interface. | Every screen; a product's staging build is exempt | `demo-wording` |
+| 18 | No decorative pulsing, blinking or status dots; a countdown or status is stated in words. | 29 Dec 2026: a pulsing dot beside a countdown, which reads as decoration rather than information. | Every screen | Review only: decoration rubric |
 
-Already covered by existing gates, so not repeated here: stable controls between states, wrapping and mid-word breaks, no em dashes, the 17-item Slopstrap checklist, past events shown as upcoming, and before-and-after PR screenshots. See [checks.md](checks.md), [slopstrap.md](slopstrap.md) and each product overlay.
+Already covered by existing gates, so not repeated here: stable controls between states, wrapping and mid-word breaks, no em dashes, the 17-item Slopstrap checklist, past events shown as upcoming, and before-and-after PR screenshots.
 
 ## Rule detail
 
@@ -79,8 +81,12 @@ A control may be alone only where it is the row's whole purpose: a form's single
 - Body text stays within a readable measure (about 75 characters).
 - Compare the first screen at 1440 with the first screen at 390: desktop shows more, not the same list wider.
 
+### 11. No decorative motion
+Pass: nothing on the screen pulses, blinks or carries a status dot to draw the eye. A countdown, an open or closed state and a live status are written in words or shown with a static marker; motion is reserved for something the reader caused, such as a transition after a tap.
+A dot that only repeats a word already beside it is a finding; so is a pulse used to make a quiet element look alive.
+
 ### 10. Focus rings
-Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. The private Dashboard has no keyboard focus by Nick's 21 and 23 December instructions; do not apply that to public sites.
+Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that needs an exception records it in its own overlay; the exception is not applied to public sites.
 
 ## Running the checks
 
@@ -93,12 +99,17 @@ node qa/screen-rules.mjs --base https://www.example.org --routes / --json --fail
 
 - Exit code 0 when nothing at or above `--fail-on` was found, 1 when something was, 2 when the run could not happen.
 - `--check` runs one check; `--allow` names text that may legitimately repeat.
+- `--same-site` names this site's own public origin, so a link to it is not treated as external when the page is served from a local origin.
 - `filter-shift` and `focus-pointer` interact with the page (click, Tab) and restore it afterwards.
 - Its own test is `screen-rules.test.mjs`: a faulty fixture must trip every check, and a clean fixture must produce none.
 
+## What this repository's gate covers
+
+The routes listed in `qa/screen-rules-site.mjs` (`ROUTES`), at 390 and 1440, run against the built site on every pull request. Screens behind a sign-in or an in-page state are not covered yet; widening the route list is follow-up work, and needs a decision about how those states are produced.
+
 ## Adding a row
 
-1. Add the row with Nick's words, the date and the scope. Quote him; do not paraphrase into something stronger or weaker.
+1. Add the row with a paraphrase of the feedback, its date and the screen. Keep the rule's strength; do not make it stricter or weaker than what was said, and do not quote the conversation.
 2. Write the test first where the rule can be checked mechanically. Prove it fails on the faulty fixture and passes on the clean one.
 3. Where it cannot, write the rubric so the verdict does not depend on taste.
 4. Name the row in the PR or review that introduces it, and say which rows the change was checked against.

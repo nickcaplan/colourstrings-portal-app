@@ -47,15 +47,56 @@ const types = {
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
 };
 
-const server = http.createServer((request, response) => {
-  let pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
-  if (pathname.endsWith('/')) pathname += 'index.html';
-  let file = path.join(root, pathname);
-  const app = /^\/(staff|parents)\//.exec(pathname);
-  if (app && !path.extname(pathname.replace(/\/index\.html$/, '')) && !fs.existsSync(file)) {
-    file = path.join(root, app[1], 'index.html');
+// Resolve a request path to a regular file inside root, or null. realpath
+// resolves symlinks as well as "..", so a link under the artifact that points
+// outside it is refused; the boundary is compared against root plus a
+// separator, so a sibling whose name starts the same way cannot be reached.
+let rootReal;
+try {
+  rootReal = fs.realpathSync(path.resolve(root));
+} catch {
+  rootReal = path.resolve(root);
+}
+const inside = (candidate) => {
+  let real;
+  try {
+    real = fs.realpathSync(candidate);
+    if (!fs.statSync(real).isFile()) return null;
+  } catch {
+    return null;
   }
-  if (!file.startsWith(root) || !fs.existsSync(file)) {
+  if (real !== rootReal && !real.startsWith(rootReal + path.sep)) return null;
+  return real;
+};
+const resolveFile = (candidate) => {
+  const direct = inside(candidate);
+  if (direct) return direct;
+  if (!path.extname(candidate)) {
+    const html = inside(`${candidate}.html`);
+    if (html) return html;
+  }
+  try {
+    if (fs.statSync(candidate).isDirectory()) return inside(path.join(candidate, 'index.html'));
+  } catch { /* not there */ }
+  return null;
+};
+
+const server = http.createServer((request, response) => {
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+  } catch {
+    response.writeHead(400);
+    response.end('bad request');
+    return;
+  }
+  if (pathname.endsWith('/')) pathname += 'index.html';
+  let file = resolveFile(path.join(root, pathname));
+  const app = /^\/(staff|parents)\//.exec(pathname);
+  if (app && !path.extname(pathname.replace(/\/index\.html$/, '')) && !file) {
+    file = inside(path.join(root, app[1], 'index.html'));
+  }
+  if (!file) {
     response.writeHead(404);
     response.end('not found');
     return;

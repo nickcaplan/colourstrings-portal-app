@@ -137,7 +137,127 @@ const CLEAN = `<!doctype html>
 </html>
 `;
 
-const pages = { '/faults': FAULTS, '/clean': CLEAN };
+// A page where the click removes the content below the trigger: the marked
+// element goes away, so the shift cannot be measured and must be reported.
+const VANISHING = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: vanishing</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <section id="list"><p>First event</p><p>Second event</p></section>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      document.getElementById('list').remove();
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+// A page whose content height never stops changing: the pre-click settle can
+// never succeed, so the check must report that rather than measure anyway.
+const RESTLESS = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: restless</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="grow" style="height: 10px"></div>
+  <p>First event</p>
+  <script>
+    let height = 10;
+    setInterval(() => {
+      height += 1;
+      document.getElementById('grow').style.height = height + 'px';
+    }, 40);
+  </script>
+</main>
+</body>
+</html>
+`;
+
+// Content that keeps moving for longer than the post-click budget.
+const DRIFTING = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: drifting</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="move" style="margin-top: 0">First event</div>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      let margin = 0;
+      const id = setInterval(() => {
+        margin += 3;
+        document.getElementById('move').style.marginTop = margin + 'px';
+        if (margin > 90) clearInterval(id);
+      }, 80);
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const FAQ_SHIFT = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>FAQ disclosure fixture</title></head>
+<body>
+<main>
+  <h1>Questions</h1>
+  <button class="faq-q" type="button" aria-expanded="false" id="faq-1">How much will it cost?</button>
+  <div class="faq-a" id="faq-a-1" hidden><p>The answer is shown below.</p></div>
+  <p id="following-content">Next section</p>
+  <script>
+    const button = document.getElementById('faq-1');
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-expanded', 'true');
+      document.getElementById('faq-a-1').hidden = false;
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const SLOW_TRANSITION_SHIFT = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Slow filter shift fixture</title>
+<style>
+  @keyframes delayed-filter-shift { from { transform: translateY(0); } to { transform: translateY(6px); } }
+  #list.moving { animation: delayed-filter-shift 250ms linear 350ms forwards; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Events</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="list"><p>First event</p></div>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      document.getElementById('list').classList.add('moving');
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT };
 let server;
 let base;
 
@@ -174,4 +294,44 @@ test('the faulty page trips every check', async () => {
 test('the clean page has no findings', async () => {
   const { findings } = await audit(options('/clean'));
   assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+});
+
+test('a real filter shift is detected', async () => {
+  const { findings } = await audit({ ...options('/faults'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected the filter shift to be found, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /opening "All events" moved the content/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('FAQ disclosures are not treated as filter or menu controls', async () => {
+  const { findings } = await audit({ ...options('/faq-shift'), checks: ['filter-shift'] });
+  assert.deepEqual(findings, []);
+});
+
+test('a delayed filter shift is measured after its animation settles', async () => {
+  const { findings } = await audit({ ...options('/slow-transition-shift'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected the final filter shift to be found, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /opening "All events" moved the content/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('a page that never settles is a failed measurement, not a pass', async () => {
+  const { findings } = await audit({ ...options('/restless'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /still settling/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('content that keeps moving after the click is a finding', async () => {
+  const { findings } = await audit({ ...options('/drifting'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /still moving/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('a click that removes the marked content is a failed measurement, not a pass', async () => {
+  const { findings } = await audit({ ...options('/vanishing'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /could not be measured/);
+  assert.equal(findings[0].severity, 'error');
 });
