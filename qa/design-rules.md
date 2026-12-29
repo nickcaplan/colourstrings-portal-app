@@ -18,7 +18,7 @@ The feedback is recorded as a paraphrase with its date and screen, not as a quot
 
 | # | Rule | Where it came from | Enforced | Check |
 |---|------|--------------------|----------|-------|
-| 1 | One fact once per screen: a date, title, summary card or name appears once. Expanding shows only what was hidden. | 27 Dec 2026, Coming up: the date repeated in the header and again on every row. 19 Nov 2026: a name repeated next to its logo. 23 Dec 2026: expanding repeated the line it expanded. | Every screen | `duplicate-fact` + review |
+| 1 | One fact once per screen: a date, title, summary card or name appears once. Expanding shows only what was hidden. | 27 Dec 2026, a dated list screen: the date repeated in the header and again on every row. 19 Nov 2026: a name repeated next to its logo. 23 Dec 2026: expanding repeated the line it expanded. | Every screen | `duplicate-fact` + review |
 | 2 | One freshness line: "Last updated", and it is the last thing on the page. No real time, no line. | 27 Dec 2026: a "last checked" label was rejected, and had been raised before. 22 Dec 2026: no warning banner for stale data, just "last updated" at the bottom. | Every screen | `last-updated` |
 | 3 | Nothing to show, nothing rendered: no empty panel, no expand control for content that does not exist. | 23 Dec 2026: an expand control with nothing behind it. 24 Dec 2026: an empty section should take little space. | Every screen | `empty-panel` (advisory) + review |
 | 4 | UI dates use ordinals: 27th Dec, not 27 December. | 12 Dec 2026: dates read "1 December", which he reads as an American convention; he asked for 1st, 8th. | Every screen | `ordinal-dates` |
@@ -27,14 +27,14 @@ The feedback is recorded as a paraphrase with its date and screen, not as a quot
 | 7 | One style and position per control type, across pages and sites. | 18 Dec 2026: apps should share the same principles rather than one having fat cards and another sleek ones. 24 Dec 2026: filter icons and drop-downs identical everywhere. | Every screen | Review only: consistency rubric |
 | 8 | Phone density: more content, less card. No fat cards, no outlined boxes round quiet controls. | 18 Dec 2026: cards too fat with white space; on a phone he wants to see as much as possible. 21 Dec 2026: the page read as cramped. 23 Dec 2026: too boxed. | Every screen | Review only: density rubric |
 | 9 | Desktop is its own layout and uses the width. | 22 Dec 2026: desktop had not been thought through. 24 Nov 2026: always check desktop. 24 Dec 2026: do a desktop pass. | Every screen | Review only: desktop rubric |
-| 10 | Focus ring for keyboard navigation only, never after a pointer click. | 23 Dec 2026, the private Dashboard's filters. Public sites keep the keyboard ring and lose it after a pointer click. | Public sites; the Dashboard has no keyboard focus at all | `focus-pointer` |
+| 10 | Focus ring for keyboard navigation only, never after a pointer click. | 23 Dec 2026: a product-specific request to remove keyboard focus entirely, which belongs in that product's overlay. Public sites keep the keyboard ring and lose it after a pointer click. | Public sites; a product that wants no keyboard focus records that in its own overlay | `focus-pointer` |
 | 11 | External links open in a new tab. | 19 Dec 2026 and 22 Dec 2026: a site-wide rule, raised twice. | Every screen | `external-new-tab` |
 | 12 | A favicon on every site. | 16 Dec 2026: standing rule. | Every site | `favicon` |
 | 13 | One-word CTAs. | 21 Dec 2026: keep CTAs to one word, as with Status or Maps. | Every screen | `cta-word-count` (advisory) |
 | 14 | No underlined text links; use an icon, an arrow or a proper CTA. | 21 Dec 2026: an icon, an arrow or a proper CTA. 20 Dec 2026: underlined words read as old-fashioned. | Every screen | `underlined-links` (advisory) |
 | 15 | X, not "Close". | 23 Dec 2026: X rather than Close, the same on every site. | Every screen | `close-label` |
 | 16 | One filter icon, no "Filters" label; the chosen value says what is filtered. | 23 Dec 2026: one standard filter icon everywhere, and never label a filter as a filter. | Every screen | `filter-label` |
-| 17 | No "demo" or "test" wording in any UI, outside the portal's staging build. | 11 Dec 2026: no app should say test or demo in its interface. | Every screen; portal staging exempt | `demo-wording` |
+| 17 | No "demo" or "test" wording in any UI, outside a product's own staging build. | 11 Dec 2026: no app should say test or demo in its interface. | Every screen; a product's staging build is exempt | `demo-wording` |
 
 Already covered by existing gates, so not repeated here: stable controls between states, wrapping and mid-word breaks, no em dashes, the 17-item Slopstrap checklist, past events shown as upcoming, and before-and-after PR screenshots.
 
@@ -81,7 +81,7 @@ A control may be alone only where it is the row's whole purpose: a form's single
 - Compare the first screen at 1440 with the first screen at 390: desktop shows more, not the same list wider.
 
 ### 10. Focus rings
-Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. The private Dashboard has no keyboard focus, on Nick's 21 and 23 December instructions; do not apply that to public sites.
+Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that wants no keyboard focus at all records that as an exception in its own overlay; it is not applied to public sites.
 
 ## Running the checks
 

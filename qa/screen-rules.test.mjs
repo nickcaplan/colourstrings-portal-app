@@ -160,7 +160,59 @@ const VANISHING = `<!doctype html>
 </html>
 `;
 
-const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING };
+// A page whose content height never stops changing: the pre-click settle can
+// never succeed, so the check must report that rather than measure anyway.
+const RESTLESS = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: restless</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="grow" style="height: 10px"></div>
+  <p>First event</p>
+  <script>
+    let height = 10;
+    setInterval(() => {
+      height += 1;
+      document.getElementById('grow').style.height = height + 'px';
+    }, 40);
+  </script>
+</main>
+</body>
+</html>
+`;
+
+// Content that keeps moving for longer than the post-click budget.
+const DRIFTING = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: drifting</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="move" style="margin-top: 0">First event</div>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      let margin = 0;
+      const id = setInterval(() => {
+        margin += 3;
+        document.getElementById('move').style.marginTop = margin + 'px';
+        if (margin > 90) clearInterval(id);
+      }, 80);
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING };
 let server;
 let base;
 
@@ -197,6 +249,20 @@ test('the faulty page trips every check', async () => {
 test('the clean page has no findings', async () => {
   const { findings } = await audit(options('/clean'));
   assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+});
+
+test('a page that never settles is a failed measurement, not a pass', async () => {
+  const { findings } = await audit({ ...options('/restless'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /still settling/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('content that keeps moving after the click is a finding', async () => {
+  const { findings } = await audit({ ...options('/drifting'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /still moving/);
+  assert.equal(findings[0].severity, 'error');
 });
 
 test('a click that removes the marked content is a failed measurement, not a pass', async () => {
