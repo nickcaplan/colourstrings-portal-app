@@ -47,15 +47,32 @@ const types = {
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2',
 };
 
+// Resolve a request path to a file inside root, or null. The boundary is
+// compared after resolving, against root plus a separator, so a sibling
+// directory whose name starts with the same characters cannot be reached.
+const inside = (candidate) => {
+  const real = path.resolve(candidate);
+  const base = path.resolve(root);
+  if (real !== base && !real.startsWith(base + path.sep)) return null;
+  return real;
+};
+
 const server = http.createServer((request, response) => {
-  let pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
-  if (pathname.endsWith('/')) pathname += 'index.html';
-  let file = path.join(root, pathname);
-  const app = /^\/(staff|parents)\//.exec(pathname);
-  if (app && !path.extname(pathname.replace(/\/index\.html$/, '')) && !fs.existsSync(file)) {
-    file = path.join(root, app[1], 'index.html');
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+  } catch {
+    response.writeHead(400);
+    response.end('bad request');
+    return;
   }
-  if (!file.startsWith(root) || !fs.existsSync(file)) {
+  if (pathname.endsWith('/')) pathname += 'index.html';
+  let file = inside(path.join(root, pathname));
+  const app = /^\/(staff|parents)\//.exec(pathname);
+  if (app && !path.extname(pathname.replace(/\/index\.html$/, '')) && (!file || !fs.existsSync(file))) {
+    file = inside(path.join(root, app[1], 'index.html'));
+  }
+  if (!file || !fs.existsSync(file)) {
     response.writeHead(404);
     response.end('not found');
     return;
