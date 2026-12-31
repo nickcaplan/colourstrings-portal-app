@@ -604,7 +604,14 @@ async function interactionFindings(page, name, browserPage) {
           if (r.width > 0 && r.height > 0) window.__screenRulesVisible.add(el);
         });
       });
-      try { await browserPage.click(opener.sel, { timeout: 2000 }); } catch { continue; }
+      try {
+        await browserPage.click(opener.sel, { timeout: 2000 });
+      } catch (error) {
+        // A control that will not click leaves its open state unreviewed, so the
+        // rule cannot pass on it: report the failed click instead of skipping it.
+        add(`could not click "${opener.label}" to open it: ${String(error?.message ?? error).split('\n')[0].trim()}`, { elements: [opener.sel] });
+        continue;
+      }
       await browserPage.waitForTimeout(250);
       const state = await browserPage.evaluate((sel) => {
         const trigger = document.querySelector(sel);
