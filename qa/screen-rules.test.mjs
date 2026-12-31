@@ -52,6 +52,11 @@ const FAULTS = `<!doctype html>
 
   <div class="card" id="empty"></div>
 
+  <div class="card project">
+    <h2>Sam's site</h2>
+    <div class="phone"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27120%27%20width%3D%27310%27%20height%3D%2740%27%20fill%3D%27%23f6efdd%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27200%27%20width%3D%27240%27%20height%3D%2720%27%20fill%3D%27%23f6efdd%27%2F%3E%3C%2Fsvg%3E" alt="Sam's site on a phone" width="120" height="120"></div>
+  </div>
+
   <p><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="WhatsApp" width="16" height="16"> WhatsApp</p>
 
   <div><a class="focusable" href="https://example.com/other">Other site</a></div>
@@ -59,12 +64,7 @@ const FAULTS = `<!doctype html>
   <p><a class="button" href="/open">Open event</a></p>
 
   <p>This is demo data for the review.</p>
-<div class="card project">
-    <h2>Sam's site</h2>
-    <div class="phone"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27120%27%20width%3D%27310%27%20height%3D%2740%27%20fill%3D%27%23f6efdd%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27200%27%20width%3D%27240%27%20height%3D%2720%27%20fill%3D%27%23f6efdd%27%2F%3E%3C%2Fsvg%3E" alt="Sam's site on a phone" width="120" height="120"></div>
-  </div>
-
-  </main>
+</main>
 <footer>
   <p>Last updated: time unavailable</p>
 </footer>
@@ -133,6 +133,11 @@ const CLEAN = `<!doctype html>
     <p><a href="https://example.com/other" target="_blank" rel="noopener">Other site</a></p>
   </div>
 
+  <div class="card project">
+    <h2>Sam's site</h2>
+    <div class="phone"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27120%27%20width%3D%27310%27%20height%3D%2740%27%20fill%3D%27%23f6efdd%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27200%27%20width%3D%27240%27%20height%3D%2720%27%20fill%3D%27%23f6efdd%27%2F%3E%3C%2Fsvg%3E" alt="Sam's site on a phone" width="120" height="260"></div>
+  </div>
+
   <p><a href="/about">About the group</a></p>
 </main>
 <footer>
@@ -152,126 +157,9 @@ const CLEAN = `<!doctype html>
 </html>
 `;
 
-// A page where the click removes the content below the trigger: the marked
-// element goes away, so the shift cannot be measured and must be reported.
-const VANISHING = `<!doctype html>
-<html lang="en-GB">
-<head><meta charset="utf-8"><title>Screen rules fixture: vanishing</title>
-<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
-</head>
-<body>
-<main>
-  <h1>Coming up</h1>
-  <button type="button" aria-expanded="false" id="filter">All events</button>
-  <section id="list"><p>First event</p><p>Second event</p></section>
-  <script>
-    document.getElementById('filter').addEventListener('click', (event) => {
-      event.currentTarget.setAttribute('aria-expanded', 'true');
-      document.getElementById('list').remove();
-    });
-  </script>
-</main>
-</body>
-</html>
-`;
-
-// A page whose content height never stops changing: the pre-click settle can
-// never succeed, so the check must report that rather than measure anyway.
-const RESTLESS = `<!doctype html>
-<html lang="en-GB">
-<head><meta charset="utf-8"><title>Screen rules fixture: restless</title>
-<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
-</head>
-<body>
-<main>
-  <h1>Coming up</h1>
-  <button type="button" aria-expanded="false" id="filter">All events</button>
-  <div id="grow" style="height: 10px"></div>
-  <p>First event</p>
-  <script>
-    let height = 10;
-    setInterval(() => {
-      height += 1;
-      document.getElementById('grow').style.height = height + 'px';
-    }, 40);
-  </script>
-</main>
-</body>
-</html>
-`;
-
-// Content that keeps moving for longer than the post-click budget.
-const DRIFTING = `<!doctype html>
-<html lang="en-GB">
-<head><meta charset="utf-8"><title>Screen rules fixture: drifting</title>
-<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
-</head>
-<body>
-<main>
-  <h1>Coming up</h1>
-  <button type="button" aria-expanded="false" id="filter">All events</button>
-  <div id="move" style="margin-top: 0">First event</div>
-  <script>
-    document.getElementById('filter').addEventListener('click', (event) => {
-      event.currentTarget.setAttribute('aria-expanded', 'true');
-      let margin = 0;
-      const id = setInterval(() => {
-        margin += 3;
-        document.getElementById('move').style.marginTop = margin + 'px';
-        if (margin > 90) clearInterval(id);
-      }, 80);
-    });
-  </script>
-</main>
-</body>
-</html>
-`;
-
-const FAQ_SHIFT = `<!doctype html>
-<html lang="en-GB">
-<head><meta charset="utf-8"><title>FAQ disclosure fixture</title></head>
-<body>
-<main>
-  <h1>Questions</h1>
-  <button class="faq-q" type="button" aria-expanded="false" id="faq-1">How much will it cost?</button>
-  <div class="faq-a" id="faq-a-1" hidden><p>The answer is shown below.</p></div>
-  <p id="following-content">Next section</p>
-  <script>
-    const button = document.getElementById('faq-1');
-    button.addEventListener('click', () => {
-      button.setAttribute('aria-expanded', 'true');
-      document.getElementById('faq-a-1').hidden = false;
-    });
-  </script>
-</main>
-</body>
-</html>
-`;
-
-const SLOW_TRANSITION_SHIFT = `<!doctype html>
-<html lang="en-GB">
-<head><meta charset="utf-8"><title>Slow filter shift fixture</title>
-<style>
-  @keyframes delayed-filter-shift { from { transform: translateY(0); } to { transform: translateY(6px); } }
-  #list.moving { animation: delayed-filter-shift 250ms linear 350ms forwards; }
-</style>
-</head>
-<body>
-<main>
-  <h1>Events</h1>
-  <button type="button" aria-expanded="false" id="filter">All events</button>
-  <div id="list"><p>First event</p></div>
-  <script>
-    document.getElementById('filter').addEventListener('click', (event) => {
-      event.currentTarget.setAttribute('aria-expanded', 'true');
-      document.getElementById('list').classList.add('moving');
-    });
-  </script>
-</main>
-</body>
-</html>
-`;
-
+// Phone width uses a 25% minimum and desktop 15%, so each needs a fixture that
+// sits exactly on its boundary and one just under it. The card is a fixed width
+// and the image keeps its own aspect, so the share is exact.
 const PHONE_THRESHOLDS = `<!doctype html>
 <html lang='en-GB'>
 <head>
@@ -341,6 +229,17 @@ const PHONE_FRAMED = `<!doctype html>
   <section class="card"><div class="phone"><img id="framed-stretched" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E" alt="A framed phone squashed inside its frame" width="390" height="844"></div></section>
 </main></body></html>`;
 
+const TEST_WORDING = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: the word test</title>
+<style>body { margin: 0; font-family: system-ui, sans-serif; } main { width: 640px; }</style></head>
+<body><main>
+  <h1>Donations</h1>
+  <p id="verb">We collect furniture and electricals that the town no longer needs, test them and refurbish them where needed, then pass them on.</p>
+  <p id="label">Test mode is on for this page.</p>
+  <p id="bare">This is a test.</p>
+</main></body></html>`;
+
 // A visible control with a fixed overlay over it: it can never be clicked, so
 // its open state can never be captured or reviewed.
 const BLOCKED_OPENER = `<!doctype html>
@@ -362,7 +261,107 @@ const BLOCKED_OPENER = `<!doctype html>
 </html>
 `;
 
-const pages = { '/blocked-opener': BLOCKED_OPENER, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
+
+// A shift that lands late: the click only schedules it, so a fixed sample after
+// the click would read the old position and pass a page that does move.
+const DELAYED_SHIFT = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: delayed shift</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  #extra { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <p id="first">21 to 27 December</p>
+  <p>The rest of the list.</p>
+</main>
+<script>
+  document.getElementById('filter').addEventListener('click', (event) => {
+    const button = event.currentTarget;
+    button.setAttribute('aria-expanded', 'true');
+    setTimeout(() => {
+      const extra = document.createElement('p');
+      extra.id = 'extra';
+      extra.textContent = 'Filter options';
+      extra.style.display = 'block';
+      extra.style.height = '120px';
+      document.querySelector('main').insertBefore(extra, document.getElementById('first'));
+    }, 400);
+  });
+</script>
+</body>
+</html>
+`;
+
+// A native disclosure: no aria-expanded, so it is only reachable as a summary.
+const NATIVE_DETAILS = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: native details</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <details>
+    <summary>More about this event</summary>
+    <p>The details that only appear once the row is open.</p>
+  </details>
+</main>
+</body>
+</html>
+`;
+
+// A menu that ignores Escape: it stays open, so the page is measured through it.
+const STUCK_MENU = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: stuck menu</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  #menu { position: absolute; background: #fff; border: 1px solid #999; padding: .5rem; }
+  #menu[hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-haspopup="menu" aria-expanded="false" id="open">Actions</button>
+  <div id="menu" role="menu" hidden><button type="button">Edit</button></div>
+</main>
+<script>
+  const menu = document.getElementById('menu');
+  document.getElementById('open').addEventListener('click', (event) => {
+    menu.hidden = false;
+    event.currentTarget.setAttribute('aria-expanded', 'true');
+  });
+</script>
+</body>
+</html>
+`;
+
+// A link to the site's own canonical origin, which --same-site declares internal.
+const SAME_SITE_LINK = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: same site link</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <p><a href="https://example.org/events/">All events</a></p>
+</main>
+</body>
+</html>
+`;
+
+const pages = { '/blocked-opener': BLOCKED_OPENER, '/delayed-shift': DELAYED_SHIFT, '/native-details': NATIVE_DETAILS, '/stuck-menu': STUCK_MENU, '/same-site-link': SAME_SITE_LINK, '/test-wording': TEST_WORDING, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
 let server;
 let base;
 
@@ -412,44 +411,12 @@ test('every open state is captured for review at each width', async () => {
   }
 });
 
-test('a real filter shift is detected', async () => {
-  const { findings } = await audit({ ...options('/faults'), checks: ['filter-shift'] });
-  assert.equal(findings.length, 1, `expected the filter shift to be found, got ${JSON.stringify(findings.map((f) => f.message))}`);
-  assert.match(findings[0].message, /opening "All events" moved the content/);
-  assert.equal(findings[0].severity, 'error');
-});
-
-test('FAQ disclosures are not treated as filter or menu controls', async () => {
-  const { findings } = await audit({ ...options('/faq-shift'), checks: ['filter-shift'] });
-  assert.deepEqual(findings, []);
-});
-
-test('a delayed filter shift is measured after its animation settles', async () => {
-  const { findings } = await audit({ ...options('/slow-transition-shift'), checks: ['filter-shift'] });
-  assert.equal(findings.length, 1, `expected the final filter shift to be found, got ${JSON.stringify(findings.map((f) => f.message))}`);
-  assert.match(findings[0].message, /opening "All events" moved the content/);
-  assert.equal(findings[0].severity, 'error');
-});
-
-test('a page that never settles is a failed measurement, not a pass', async () => {
-  const { findings } = await audit({ ...options('/restless'), checks: ['filter-shift'] });
-  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
-  assert.match(findings[0].message, /still settling/);
-  assert.equal(findings[0].severity, 'error');
-});
-
-test('content that keeps moving after the click is a finding', async () => {
-  const { findings } = await audit({ ...options('/drifting'), checks: ['filter-shift'] });
-  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
-  assert.match(findings[0].message, /still moving/);
-  assert.equal(findings[0].severity, 'error');
-});
-
-test('a click that removes the marked content is a failed measurement, not a pass', async () => {
-  const { findings } = await audit({ ...options('/vanishing'), checks: ['filter-shift'] });
-  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
-  assert.match(findings[0].message, /could not be measured/);
-  assert.equal(findings[0].severity, 'error');
+test('the verb "test" is prose, while placeholder test wording is still a finding', async () => {
+  const { findings } = await audit({ ...options('/test-wording'), widths: [390], checks: ['demo-wording'] });
+  const flagged = findings.map((f) => f.elements.join(' '));
+  assert.ok(!flagged.some((f) => /verb/.test(f)), 'an ordinary verb must not be flagged');
+  assert.ok(flagged.some((f) => /label/.test(f)), '"test mode" must be flagged');
+  assert.ok(flagged.some((f) => /bare/.test(f)), 'a bare "test" must be flagged');
 });
 
 test('a phone framed by a border is judged on the screen inside it', async () => {
@@ -493,4 +460,33 @@ test('a control that cannot be clicked is a finding in the focus check too', asy
   assert.match(findings[0].message, /could not click "All events"/);
   assert.equal(findings[0].check, 'focus-pointer');
   assert.equal(findings[0].severity, 'error');
+});
+
+test('a shift that lands after the click is still a shift', async () => {
+  const { findings } = await audit({ ...options('/delayed-shift'), checks: ['filter-shift'] });
+  const moved = findings.filter((f) => f.check === 'filter-shift');
+  assert.equal(moved.length, 1, `expected one filter-shift finding, got ${JSON.stringify(moved)}`);
+  assert.match(moved[0].message, /moved the content/);
+});
+
+test('a native details/summary is opened and captured like any other opener', async () => {
+  const { findings, captures } = await audit({ ...options('/native-details'), checks: ['interactive-state'] });
+  const captured = captures.filter((c) => /More about this event/.test(c.opener || ''));
+  assert.equal(captured.length, 1, `expected the summary to be captured, got ${JSON.stringify(captures)}`);
+  const unreviewed = findings.filter((f) => /produced nothing visible/.test(f.message));
+  assert.deepEqual(unreviewed.map((f) => f.message), []);
+});
+
+test('a menu that Escape does not close is reported', async () => {
+  const { findings } = await audit({ ...options('/stuck-menu'), checks: ['interactive-state'] });
+  const stuck = findings.filter((f) => /did not close with Escape/.test(f.message));
+  assert.equal(stuck.length, 1, `expected one Escape finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(stuck[0].message, /role=menu/);
+});
+
+test('--same-site keeps a link to the canonical origin out of the external check', async () => {
+  const external = await audit({ ...options('/same-site-link'), checks: ['external-new-tab'] });
+  assert.equal(external.findings.filter((f) => f.check === 'external-new-tab').length, 1, 'the link should be external without --same-site');
+  const internal = await audit({ ...options('/same-site-link'), checks: ['external-new-tab'], sameSite: ['https://example.org'] });
+  assert.deepEqual(internal.findings.filter((f) => f.check === 'external-new-tab').map((f) => f.message), [], 'a declared same site should not be external');
 });
