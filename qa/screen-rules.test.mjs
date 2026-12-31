@@ -484,3 +484,13 @@ test('an opener that cannot be clicked is a finding, not a silent skip', async (
   assert.equal(findings[0].check, 'interactive-state');
   assert.equal(findings[0].severity, 'error');
 });
+
+// The first control on the page cannot be clicked, so its pointer focus state is
+// never measured. The rule must fail on it rather than pass it unmeasured.
+test('a control that cannot be clicked is a finding in the focus check too', async () => {
+  const { findings } = await audit({ ...options('/blocked-opener'), checks: ['focus-pointer'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /could not click "All events"/);
+  assert.equal(findings[0].check, 'focus-pointer');
+  assert.equal(findings[0].severity, 'error');
+});
