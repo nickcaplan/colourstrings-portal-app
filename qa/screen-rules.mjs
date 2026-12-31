@@ -18,6 +18,7 @@
  *   --browser    chromium (default), webkit or firefox
  *   --executable path to a browser binary, when the bundled one is not installed
  *   --allow      repeatable text that may legitimately repeat on a screen
+ *   --shots      directory for open-state captures, default /tmp/screen-rules-shots
  *   --same-site  repeatable public origin of this site, treated as internal when the
  *                page is served from a local origin (a self-link is not external)
  *   --fail-on    error (default), advisory or never
@@ -32,6 +33,8 @@
  */
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 const DATE_MONTHS = 'jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?';
 const DAY_MONTH = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(${DATE_MONTHS})\\b`, 'gi');
@@ -55,9 +58,11 @@ export const CHECKS = {
   'close-label': { severity: 'error', rule: 15, summary: 'A dismiss control is labelled "Close" rather than an X' },
   'filter-label': { severity: 'error', rule: 16, summary: 'A filter control is labelled "Filter"' },
   'demo-wording': { severity: 'error', rule: 17, summary: 'UI copy says "test" or "demo"' },
+  'phone-inset': { severity: 'error', rule: 20, summary: 'A phone view on a card is cropped, stretched, in the wrong theme or too small' },
+  'interactive-state': { severity: 'error', rule: 22, summary: 'An opened menu, dialog or expanded row overflows the viewport, cannot be dismissed, or was not captured for review' },
 };
 const DEFAULT_CHECKS = Object.keys(CHECKS);
-const INTERACTION_CHECKS = new Set(['filter-shift', 'focus-pointer']);
+const INTERACTION_CHECKS = new Set(['filter-shift', 'focus-pointer', 'interactive-state']);
 
 function normalise(text) {
   return String(text)
@@ -197,7 +202,32 @@ function collect() {
 
   const favicon = [...document.querySelectorAll('link[rel]')].some((l) => /(^|\s)icon(\s|$)/i.test(l.getAttribute('rel') || '') && l.getAttribute('href'));
 
-  return { blocks, controls, images, panels, favicon, origin: location.origin, title: document.title };
+  const phones = [...document.querySelectorAll('img')]
+    .filter((el) => {
+      if (!visible(el)) return false;
+      const nw = el.naturalWidth;
+      const nh = el.naturalHeight;
+      if (!nw || !nh || nh <= nw * 1.5) return false;
+      let node = el;
+      for (let i = 0; i < 4 && node; i += 1, node = node.parentElement) {
+        if (/phone|device|mock-?up|mobile/i.test(`${typeof node.className === 'string' ? node.className : ''} ${node.id || ''}`)) return true;
+      }
+      return false;
+    })
+    .map((el) => {
+      const b = box(el);
+      const card = el.closest('[class*="project"], [class*="card"], article, section, li') || el.parentElement;
+      return {
+        path: pathOf(el),
+        width: Math.round(b.width),
+        height: Math.round(b.height),
+        naturalWidth: el.naturalWidth,
+        naturalHeight: el.naturalHeight,
+        containerWidth: card ? Math.round(card.getBoundingClientRect().width) : 0,
+      };
+    });
+
+  return { blocks, controls, images, panels, phones, favicon, origin: location.origin, title: document.title };
 }
 
 function findingsFor(page, name) {
@@ -366,6 +396,19 @@ function findingsFor(page, name) {
     }
   }
 
+  if (name === 'phone-inset') {
+    const minShare = page.width <= 500 ? 0.25 : 0.15;
+    for (const ph of page.data.phones) {
+      const natural = ph.naturalWidth / ph.naturalHeight;
+      const shown = ph.width / ph.height;
+      if (Math.abs(shown - natural) / natural > 0.02) {
+        add(`phone view shows ${shown.toFixed(3)} against its own ${natural.toFixed(3)}: cropped or stretched`, { elements: [ph.path] });
+      }
+      if (ph.containerWidth && ph.width / ph.containerWidth < minShare) {
+        add(`phone view is ${Math.round((100 * ph.width) / ph.containerWidth)}% of its card, under the ${Math.round(minShare * 100)}% minimum`, { elements: [ph.path] });
+      }
+    }
+  }
   return out;
 }
 
@@ -506,6 +549,119 @@ async function interactionFindings(page, name, browserPage) {
     }
   }
 
+  if (name === 'interactive-state') {
+    // Every menu, dialog and expanded row gets opened, measured and captured at
+    // this width. A passing rule cannot stand in for looking at the open state.
+    const dir = page.shots || '/tmp/screen-rules-shots';
+    try { mkdirSync(dir, { recursive: true }); } catch { /* reported by the capture failing */ }
+    const slug = (page.route.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root').slice(0, 40);
+    const openers = await browserPage.evaluate(() => {
+      const out = [];
+      const order = ['[data-item-actions-open]', '[aria-haspopup="dialog"]', '[aria-haspopup="menu"]', '[aria-haspopup]', 'button[aria-expanded]'];
+      const seen = new Set();
+      const candidates = [];
+      for (const sel of order) {
+        for (const el of document.querySelectorAll(sel)) {
+          if (seen.has(el)) continue;
+          seen.add(el);
+          candidates.push(el);
+        }
+      }
+      for (const el of candidates) {
+        const r = el.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8) continue;
+        if (out.some((o) => document.querySelector(o.sel)?.contains(el))) continue;
+        const id = `sr-open-${out.length}`;
+        el.setAttribute('data-screen-rules-open', id);
+        out.push({
+          sel: `[data-screen-rules-open="${id}"]`,
+          label: (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+        });
+        if (out.length >= 6) break;
+      }
+      return out;
+    });
+    const nothingVisible = [];
+    for (const [index, opener] of openers.entries()) {
+      await browserPage.keyboard.press('Escape').catch(() => {});
+      await browserPage.evaluate(() => {
+        window.__screenRulesSeen = new WeakSet();
+        window.__screenRulesVisible = new WeakSet();
+        document.querySelectorAll('*').forEach((el) => {
+          window.__screenRulesSeen.add(el);
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) window.__screenRulesVisible.add(el);
+        });
+      });
+      try { await browserPage.click(opener.sel, { timeout: 2000 }); } catch { continue; }
+      await browserPage.waitForTimeout(250);
+      const state = await browserPage.evaluate((sel) => {
+        const trigger = document.querySelector(sel);
+        const size = (el) => {
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0 ? r : null;
+        };
+        let el = null;
+        for (const named of ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open']) {
+          const found = [...document.querySelectorAll(named)].find((n) => size(n));
+          if (found) { el = found; break; }
+        }
+        if (!el) {
+          const fresh = [...document.querySelectorAll('body *')].filter((n) => !window.__screenRulesSeen?.has(n) && size(n) && !trigger?.contains(n));
+          if (fresh.length) el = fresh.sort((a, b) => size(b).width * size(b).height - size(a).width * size(a).height)[0];
+        }
+        if (!el) {
+          const shown = [...document.querySelectorAll('body *')].filter((n) => size(n) && !window.__screenRulesVisible?.has(n) && !trigger?.contains(n));
+          if (shown.length) el = shown.sort((a, b) => size(b).width * size(b).height - size(a).width * size(a).height)[0];
+        }
+        if (!el && trigger?.getAttribute('aria-expanded') === 'true') el = trigger;
+        const r = el ? size(el) : null;
+        const expanded = trigger?.getAttribute('aria-expanded') === 'true';
+        if (!el || !r) return { open: false, expanded };
+        return {
+          open: true,
+          tag: el.tagName.toLowerCase(),
+          modal: el.tagName.toLowerCase() === 'dialog',
+          rect: { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) },
+          viewport: { width: innerWidth, height: innerHeight },
+          docScrollWidth: document.documentElement.scrollWidth,
+        };
+      }, opener.sel);
+      let capture = null;
+      try {
+        capture = join(dir, `${slug}-${page.width}-${index + 1}.png`);
+        await browserPage.screenshot({ path: capture });
+        if (page.captures) page.captures.push({ route: page.route, width: page.width, opener: opener.label, state: state.open ? state.tag : 'none', path: capture });
+      } catch { capture = null; }
+      if (!state.open) {
+        if (!state.expanded) nothingVisible.push(opener.label);
+      } else {
+        const { rect, viewport } = state;
+        if (rect.left < -1 || rect.right > viewport.width + 1) {
+          add(`open state of "${opener.label}" extends past the ${viewport.width}px viewport (${rect.left} to ${rect.right})`, { elements: [opener.sel], capture });
+        }
+        if (state.docScrollWidth > viewport.width + 1) {
+          add(`opening "${opener.label}" added horizontal scroll: the page is ${state.docScrollWidth}px wide at ${viewport.width}px`, { elements: [opener.sel], capture });
+        }
+        if (state.modal && (rect.top < -1 || rect.bottom > viewport.height + 1)) {
+          add(`the dialog for "${opener.label}" is clipped by the viewport (${rect.top} to ${rect.bottom} of ${viewport.height}px)`, { elements: [opener.sel], capture });
+        }
+        if (!capture) add(`could not capture the open state of "${opener.label}" for review`, { elements: [opener.sel] });
+      }
+      await browserPage.keyboard.press('Escape').catch(() => {});
+      await browserPage.waitForTimeout(120);
+      const stillOpen = await browserPage.evaluate(() => [...document.querySelectorAll('dialog[open]')].some((d) => d.getBoundingClientRect().width > 0));
+      if (stillOpen) {
+        add(`open state of "${opener.label}" did not close with Escape`, { severity: 'advisory', elements: [opener.sel] });
+        await browserPage.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close?.())).catch(() => {});
+      }
+    }
+    await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-open]').forEach((el) => el.removeAttribute('data-screen-rules-open'))).catch(() => {});
+    if (nothingVisible.length) {
+      add(`opening ${nothingVisible.length} control(s) produced nothing visible to review: ${[...new Set(nothingVisible)].join(', ')} - capture the open state with the fixture harness that forces the dialog and name that capture in the release evidence`, { severity: 'advisory', elements: [] });
+    }
+  }
+
   return out;
 }
 
@@ -528,12 +684,14 @@ export async function audit(options) {
     executable,
     allow = [],
     sameSite = [],
+    shots = '/tmp/screen-rules-shots',
     log = () => {},
   } = options;
   const playwright = await loadPlaywright();
   const browser = await playwright[browserName].launch(executable ? { executablePath: executable } : {});
   const findings = [];
   const pages = [];
+  const captures = [];
   try {
     for (const width of widths) {
       for (const route of routes) {
@@ -550,7 +708,7 @@ export async function audit(options) {
           }
           await page.evaluate(() => document.fonts.ready).catch(() => {});
           const data = await page.evaluate(collect);
-          const record = { route, width, url, data, allow, sameSite };
+          const record = { route, width, url, data, allow, sameSite, shots, captures };
           pages.push({ route, width, title: data.title });
           for (const check of checks) {
             if (INTERACTION_CHECKS.has(check)) continue;
@@ -569,12 +727,12 @@ export async function audit(options) {
   } finally {
     await browser.close();
   }
-  return { findings, pages };
+  return { findings, pages, captures };
 }
 
 function printHuman(result, checks) {
-  const { findings, pages } = result;
-  console.log(`screen-rules: ${pages.length} page load(s), ${findings.length} finding(s)`);
+  const { findings, pages, captures = [] } = result;
+  console.log(`screen-rules: ${pages.length} page load(s), ${findings.length} finding(s), ${captures.length} open-state capture(s)`);
   for (const f of findings) {
     const mark = f.severity === 'error' ? 'FAIL' : 'note';
     console.log(`  [${mark}] rule ${f.rule} ${f.check} ${f.route} @${f.width}: ${f.message}`);
@@ -598,6 +756,7 @@ async function main() {
         executable: { type: 'string' },
         allow: { type: 'string', multiple: true },
         'same-site': { type: 'string', multiple: true },
+        shots: { type: 'string' },
         'fail-on': { type: 'string', default: 'error' },
         json: { type: 'boolean', default: false },
         help: { type: 'boolean', default: false },
@@ -630,6 +789,7 @@ async function main() {
       executable: parsed.executable,
       allow: parsed.allow || [],
       sameSite: parsed['same-site'] || [],
+      shots: parsed.shots || '/tmp/screen-rules-shots',
       log: parsed.json ? () => {} : (line) => console.log(line),
     });
   } catch (error) {

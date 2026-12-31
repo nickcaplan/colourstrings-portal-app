@@ -36,6 +36,10 @@ The feedback is recorded as a paraphrase with its date and screen, not as a quot
 | 16 | One filter icon, no "Filters" label; the chosen value says what is filtered. | 23 Dec 2026: one standard filter icon everywhere, and never label a filter as a filter. | Every screen | `filter-label` |
 | 17 | No "demo" or "test" wording in any UI, outside a product's own staging build. | 11 Dec 2026: no app should say test or demo in its interface. | Every screen; a product's staging build is exempt | `demo-wording` |
 | 18 | No decorative pulsing, blinking or status dots; a countdown or status is stated in words. | 29 Dec 2026: a pulsing dot beside a countdown, which reads as decoration rather than information. | Every screen | Review only: decoration rubric |
+| 19 | A button's icon follows its words: the icon sits immediately after the label and the two are centred together, the icon is never left of the label, never wraps onto a line of its own, and never crowds the right-hand edge. | 27 Dec 2026, two mock-ups of the same button: the second was chosen, replacing the earlier lane rule that centred the label between the left edge and a far-right icon, and it was restated the same day as a standing rule with a sweep across the sites. | Every screen; the exceptions are text links, list rows and cards whose arrow sits at the far edge, and cookie banners | Review only: button icon rubric, plus each site's regression test |
+| 20 | A phone view on a project card shows the whole phone screen at its own proportions, big enough to read, in the same theme as that card's desktop shot, and clear of the card's headline and name. | 27 Dec 2026, project cards on a portfolio site: the phone view was too small to read, one card showed its phone in the opposite theme to its desktop shot, and only one card had a phone view at all. | Every site with project cards | `phone-inset` + review |
+| 21 | A card image is a capture of a working page and shows what the card is meant to show: no broken images, no cookie banner, no wrong crop. Loading is not enough. | 27 Dec 2026, a card image shipped showing a failed page with broken-image icons and a cookie banner over the content. | Every site | Review, plus each site's own card-image parity test |
+| 22 | Every menu, dropdown, dialog, expanded row and filter panel is opened and captured at 320, 390 and desktop before a release passes, and the capture paths go in the release evidence. | 31 Dec 2026: a menu shipped detached from its trigger and overlapping the card below, after the page-level checks had passed it. | Every site | `interactive-state` + review |
 
 Already covered by existing gates, so not repeated here: stable controls between states, wrapping and mid-word breaks, no em dashes, the 17-item Slopstrap checklist, past events shown as upcoming, and before-and-after PR screenshots.
 
@@ -81,12 +85,33 @@ A control may be alone only where it is the row's whole purpose: a form's single
 - Body text stays within a readable measure (about 75 characters).
 - Compare the first screen at 1440 with the first screen at 390: desktop shows more, not the same list wider.
 
-### 11. No decorative motion
+### 10. Focus rings
+Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that needs an exception records it in its own overlay; the exception is not applied to public sites.
+
+### 18. No decorative motion
 Pass: nothing on the screen pulses, blinks or carries a status dot to draw the eye. A countdown, an open or closed state and a live status are written in words or shown with a static marker; motion is reserved for something the reader caused, such as a transition after a tap.
 A dot that only repeats a word already beside it is a finding; so is a pulse used to make a quiet element look alive.
 
-### 10. Focus rings
-Public sites: the ring appears when a control is reached by keyboard and not after a pointer click. A product that needs an exception records it in its own overlay; the exception is not applied to public sites.
+### 19. Button icon
+Pass: the icon follows the label on the same line, separated by about a word space, and the label-plus-icon group is what reads as centred in the button. The icon is never to the left of the label, never on a line of its own, and never so close to the right-hand edge that a pill's rounded end touches it.
+
+Review it on the rendered button at 320, 390 and 1440, in every theme the site supports, in idle, hover, focus and pressed states. Compare the gap from the icon to the button's right-hand edge with the button's own padding: an icon closer to the edge than the padding fails. At enlarged text the label wraps and the icon stays with its last line. A faint or muted icon fails even when the geometry passes.
+
+Exceptions: text links, list rows and cards whose arrow sits at the far edge, and cookie banners.
+
+### 20. Phone views on cards
+Pass: the phone screen is shown whole, in its own proportions, at a size where its content can be read, in the same theme as that card's desktop shot, and it does not cover the card's headline or its name. A cropped or stretched phone is a finding, and so is a phone inset smaller than 25% of its card at phone width or 15% of it on desktop.
+The `phone-inset` check measures the rendered proportions against the image's own (a 2% tolerance) and the phone's share of its card against those two minimums. Theme and what the phone actually shows are review.
+
+### 21. Card images
+Pass: every card image has been opened and looked at, not merely loaded. No broken-image icon, no cookie banner, no half-loaded page, and the crop shows what the card is meant to show. Each site pins this with its own card-image parity test, which compares the rendered card against a committed reference and fails when the image drifts from it.
+
+### 22. Interactive states
+Pass: every control that opens something, whether a menu, dropdown, dialog, expanded row or filter panel, is opened and looked at at 320, 390 and desktop. The open state stays inside the viewport, adds no horizontal scroll, is not clipped, and a dialog closes with Escape.
+
+The `interactive-state` check opens up to six of them per route in priority order, captures one screenshot per state per width into `--shots` (default `/tmp/screen-rules-shots`), and fails when an open state runs past the viewport, adds horizontal scroll, is a clipped dialog, or cannot be captured. A control that opens nothing visible is a note, not a pass: capture it with whatever harness forces the state and name that capture in the evidence.
+
+What the open state looks like is review. The captures are the evidence; a passing static check, a unit test or a design intention is not.
 
 ## Running the checks
 
