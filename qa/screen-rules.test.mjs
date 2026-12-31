@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import { existsSync } from 'node:fs';
 import { audit, CHECKS } from './screen-rules.mjs';
 
 // Two pages served by the test: one with every fault the checks exist for, and
@@ -39,6 +40,7 @@ const FAULTS = `<!doctype html>
   <div class="row">
     <button type="button" id="close">Close</button>
     <button type="button" id="filters-label">Filters</button>
+    <button type="button" id="wide" aria-haspopup="menu">Actions</button>
   </div>
 
   <p>Last checked 12:00</p>
@@ -57,7 +59,12 @@ const FAULTS = `<!doctype html>
   <p><a class="button" href="/open">Open event</a></p>
 
   <p>This is demo data for the review.</p>
-</main>
+<div class="card project">
+    <h2>Sam's site</h2>
+    <div class="phone"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27120%27%20width%3D%27310%27%20height%3D%2740%27%20fill%3D%27%23f6efdd%27%2F%3E%3Crect%20x%3D%2740%27%20y%3D%27200%27%20width%3D%27240%27%20height%3D%2720%27%20fill%3D%27%23f6efdd%27%2F%3E%3C%2Fsvg%3E" alt="Sam's site on a phone" width="120" height="120"></div>
+  </div>
+
+  </main>
 <footer>
   <p>Last updated: time unavailable</p>
 </footer>
@@ -67,6 +74,14 @@ const FAULTS = `<!doctype html>
     menu.textContent = 'All events, Grotto, Christmas Fayre';
     menu.style.cssText = 'border:1px solid #999;padding:.5rem;margin:.5rem 0';
     document.querySelector('main').insertBefore(menu, document.querySelector('.filters'));
+    event.currentTarget.setAttribute('aria-expanded', 'true');
+  });
+  document.getElementById('wide').addEventListener('click', (event) => {
+    const panel = document.createElement('div');
+    panel.setAttribute('role', 'menu');
+    panel.textContent = 'Wide actions';
+    panel.style.cssText = 'width:1200px;height:40px;background:#fff;border:1px solid #999';
+    document.body.appendChild(panel);
     event.currentTarget.setAttribute('aria-expanded', 'true');
   });
 </script>
@@ -257,7 +272,60 @@ const SLOW_TRANSITION_SHIFT = `<!doctype html>
 </html>
 `;
 
-const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT };
+const PHONE_THRESHOLDS = `<!doctype html>
+<html lang='en-GB'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Screen rules fixture: phone inset thresholds</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  .card { box-sizing: border-box; width: 200px; border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thresholds</h1>
+  <div class='card project'>
+    <h2>At the minimum</h2>
+    <div class='phone'><img id='phone-at' src='data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E' alt='At the minimum' style='width:50px;height:auto' width='50'></div>
+  </div>
+  <div class='card project'>
+    <h2>Under the minimum</h2>
+    <div class='phone'><img id='phone-under' src='data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E' alt='Under the minimum' style='width:49px;height:auto' width='49'></div>
+  </div>
+</main>
+</body>
+</html>
+`;
+const DESKTOP_THRESHOLDS = `<!doctype html>
+<html lang='en-GB'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Screen rules fixture: phone inset thresholds</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  .card { box-sizing: border-box; width: 800px; border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Thresholds</h1>
+  <div class='card project'>
+    <h2>At the minimum</h2>
+    <div class='phone'><img id='desk-at' src='data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E' alt='At the minimum' style='width:120px;height:auto' width='120'></div>
+  </div>
+  <div class='card project'>
+    <h2>Under the minimum</h2>
+    <div class='phone'><img id='desk-under' src='data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E' alt='Under the minimum' style='width:119px;height:auto' width='119'></div>
+  </div>
+</main>
+</body>
+</html>
+`;
+
+const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
 let server;
 let base;
 
@@ -294,6 +362,17 @@ test('the faulty page trips every check', async () => {
 test('the clean page has no findings', async () => {
   const { findings } = await audit(options('/clean'));
   assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+});
+
+test('every open state is captured for review at each width', async () => {
+  const shots = '/tmp/screen-rules-test-shots';
+  const { findings, captures } = await audit({ ...options('/clean'), shots });
+  assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+  assert.ok(captures.length >= 1, 'no open-state capture was made');
+  for (const capture of captures) {
+    assert.ok(existsSync(capture.path), `capture missing: ${capture.path}`);
+    assert.match(capture.path, /-\d+\.png$/);
+  }
 });
 
 test('a real filter shift is detected', async () => {
@@ -334,4 +413,20 @@ test('a click that removes the marked content is a failed measurement, not a pas
   assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
   assert.match(findings[0].message, /could not be measured/);
   assert.equal(findings[0].severity, 'error');
+});
+
+test('the phone minimum is 25% of the card, inclusive', async () => {
+  const { findings } = await audit({ ...options('/phone-thresholds'), widths: [390], checks: ['phone-inset'] });
+  const flagged = findings.map((f) => f.elements.join(' '));
+  assert.equal(findings.length, 1, `expected one finding, got: ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(flagged[0], /phone-under/, 'the phone just under 25% must be the one flagged');
+  assert.doesNotMatch(flagged[0], /phone-at/, 'a phone exactly at 25% must pass');
+});
+
+test('the desktop minimum is 15% of the card, inclusive', async () => {
+  const { findings } = await audit({ ...options('/desktop-thresholds'), widths: [1440], checks: ['phone-inset'] });
+  const flagged = findings.map((f) => f.elements.join(' '));
+  assert.equal(findings.length, 1, `expected one finding, got: ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(flagged[0], /desk-under/, 'the phone just under 15% must be the one flagged');
+  assert.doesNotMatch(flagged[0], /desk-at/, 'a phone exactly at 15% must pass');
 });
