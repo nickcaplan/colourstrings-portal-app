@@ -2,6 +2,10 @@
 
 Release rules live in [docs/shared-release-contract.md](docs/shared-release-contract.md), [docs/production-release.md](docs/production-release.md), [docs/staging-release.md](docs/staging-release.md) and [guide/AGENTS.md](guide/AGENTS.md). This file records the merge gate that applies to every pull request.
 
+## Sign-ins (every agent, every site)
+
+No sign-in to Nick's accounts, no app or extension authorisation, and no access change without his own yes, in a message from him, for that account and occasion. Cite it before signing in: channel, date and time, and his words. No citation, no sign-in: stop at the login screen, leave the session alone, and ask through the main agent with the site, the account, what it would do there and why. A yes for a task never covers the login it triggers; each Authorise / Allow / Continue with screen and each app permission is its own ask. Standing exceptions, with sources: read-only Colourstrings admin sign-ins (18 Dec 2026); github.com as nickcaplan with the saved login and his tokens, not app authorisations (27 Oct 2026, 11 Dec 2026); Cloudflare sign-in (15 Dec 2026, restated 24 Dec 2026); Formspree (7 Nov 2026). The UK-connection check applies on top, except GitHub and Cloudflare as recorded. Report every sign-in with the cited yes; a sign-in with no citation is a miss and is said at the time.
+
 ## Merging: QA and code review verdicts
 
 A pull request merges only when the current commit carries a QA pass and an independent code review pass. Each is a pull request comment whose first two lines are exactly (no quoting, list marker or indentation):
