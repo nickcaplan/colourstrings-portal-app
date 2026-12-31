@@ -216,11 +216,20 @@ function collect() {
     })
     .map((el) => {
       const b = box(el);
+      const rect = el.getBoundingClientRect();
+      const frame = getComputedStyle(el);
+      // The device frame is a border around the screen, not part of it, so the
+      // screen's own proportions are measured inside the border. Measuring the
+      // border box would report every framed phone as distorted.
+      const frameX = (parseFloat(frame.borderLeftWidth) || 0) + (parseFloat(frame.borderRightWidth) || 0);
+      const frameY = (parseFloat(frame.borderTopWidth) || 0) + (parseFloat(frame.borderBottomWidth) || 0);
       const card = el.closest('[class*="project"], [class*="card"], article, section, li') || el.parentElement;
       return {
         path: pathOf(el),
         width: Math.round(b.width),
         height: Math.round(b.height),
+        screenWidth: Math.max(rect.width - frameX, 0),
+        screenHeight: Math.max(rect.height - frameY, 0),
         naturalWidth: el.naturalWidth,
         naturalHeight: el.naturalHeight,
         containerWidth: card ? Math.round(card.getBoundingClientRect().width) : 0,
@@ -400,7 +409,9 @@ function findingsFor(page, name) {
     const minShare = page.width <= 500 ? 0.25 : 0.15;
     for (const ph of page.data.phones) {
       const natural = ph.naturalWidth / ph.naturalHeight;
-      const shown = ph.width / ph.height;
+      // Proportions of the screen inside the frame; the share below is the
+      // visible phone, frame included.
+      const shown = ph.screenHeight > 0 ? ph.screenWidth / ph.screenHeight : ph.width / ph.height;
       if (Math.abs(shown - natural) / natural > 0.02) {
         add(`phone view shows ${shown.toFixed(3)} against its own ${natural.toFixed(3)}: cropped or stretched`, { elements: [ph.path] });
       }
