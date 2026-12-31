@@ -109,7 +109,7 @@ Pass: every card image has been opened and looked at, not merely loaded. No brok
 ### 22. Interactive states
 Pass: every control that opens something, whether a menu, dropdown, dialog, expanded row or filter panel, is opened and looked at at 320, 390 and desktop. The open state stays inside the viewport, adds no horizontal scroll, is not clipped, and a dialog closes with Escape.
 
-The `interactive-state` check opens up to six of them per route in priority order, captures one screenshot per state per width into `--shots` (default `/tmp/screen-rules-shots`), and fails when an open state runs past the viewport, adds horizontal scroll, is a clipped dialog, or cannot be captured. A control that opens nothing visible is a note, not a pass: capture it with whatever harness forces the state and name that capture in the evidence.
+The `interactive-state` check opens up to six of them per route in priority order, captures one screenshot per state per width into `--shots` (default `/tmp/screen-rules-shots`), and fails when a control will not click, when an open state runs past the viewport, adds horizontal scroll, is a clipped dialog, or cannot be captured. A control that opens nothing visible is a note, not a pass: capture it with whatever harness forces the state and name that capture in the evidence.
 
 What the open state looks like is review. The captures are the evidence; a passing static check, a unit test or a design intention is not.
 
