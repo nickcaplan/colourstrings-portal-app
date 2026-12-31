@@ -325,7 +325,23 @@ const DESKTOP_THRESHOLDS = `<!doctype html>
 </html>
 `;
 
-const pages = { '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
+const PHONE_FRAMED = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: a framed phone</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  main { width: 320px; }
+  .card { width: 320px; }
+  .card .phone img { display: block; border: 2px solid #22312a; border-radius: 8px; }
+  #framed-true { height: 200px; width: auto; }
+  #framed-stretched { width: 80px; height: 200px; }
+</style></head>
+<body><main>
+  <section class="card"><div class="phone"><img id="framed-true" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E" alt="A framed phone in its own proportions" width="390" height="844"></div></section>
+  <section class="card"><div class="phone"><img id="framed-stretched" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E" alt="A framed phone squashed inside its frame" width="390" height="844"></div></section>
+</main></body></html>`;
+
+const pages = { '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
 let server;
 let base;
 
@@ -413,6 +429,13 @@ test('a click that removes the marked content is a failed measurement, not a pas
   assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
   assert.match(findings[0].message, /could not be measured/);
   assert.equal(findings[0].severity, 'error');
+});
+
+test('a phone framed by a border is judged on the screen inside it', async () => {
+  const { findings } = await audit({ ...options('/phone-framed'), widths: [390], checks: ['phone-inset'] });
+  const flagged = findings.map((f) => f.elements.join(' '));
+  assert.ok(flagged.some((f) => /framed-stretched/.test(f)), 'a screen squashed inside its frame must be flagged');
+  assert.ok(!flagged.some((f) => /framed-true/.test(f)), 'a frame border must not be read as distortion');
 });
 
 test('the phone minimum is 25% of the card, inclusive', async () => {
