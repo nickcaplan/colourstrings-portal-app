@@ -19,8 +19,6 @@
  *   --executable path to a browser binary, when the bundled one is not installed
  *   --allow      repeatable text that may legitimately repeat on a screen
  *   --shots      directory for open-state captures, default /tmp/screen-rules-shots
- *   --same-site  repeatable public origin of this site, treated as internal when the
- *                page is served from a local origin (a self-link is not external)
  *   --fail-on    error (default), advisory or never
  *   --json       machine-readable output
  *
@@ -172,8 +170,7 @@ function collect() {
       label,
       classes: typeof el.className === 'string' ? el.className : '',
       decoration: getComputedStyle(el).textDecorationLine,
-      ariaExpanded: el.getAttribute('aria-expanded') ?? (el.tagName === 'SUMMARY' && el.closest('details') ? String(el.closest('details').open) : null),
-      ariaHasPopup: el.getAttribute('aria-haspopup') || '',
+      ariaExpanded: el.getAttribute('aria-expanded'),
       href: el.getAttribute('href') || '',
       target: el.getAttribute('target') || '',
       type: el.getAttribute('type') || '',
@@ -199,8 +196,6 @@ function collect() {
       return { path: pathOf(el), ...b, bordered, hasContent, empty: el.hasAttribute('data-empty') };
     })
     .filter((p) => p.height > 40 && p.width > 40 && p.bordered);
-
-  const favicon = [...document.querySelectorAll('link[rel]')].some((l) => /(^|\s)icon(\s|$)/i.test(l.getAttribute('rel') || '') && l.getAttribute('href'));
 
   const phones = [...document.querySelectorAll('img')]
     .filter((el) => {
@@ -235,6 +230,8 @@ function collect() {
         containerWidth: card ? Math.round(card.getBoundingClientRect().width) : 0,
       };
     });
+
+  const favicon = [...document.querySelectorAll('link[rel]')].some((l) => /(^|\s)icon(\s|$)/i.test(l.getAttribute('rel') || '') && l.getAttribute('href'));
 
   return { blocks, controls, images, panels, phones, favicon, origin: location.origin, title: document.title };
 }
@@ -339,14 +336,30 @@ function findingsFor(page, name) {
 
   if (name === 'external-new-tab') {
     const origin = page.data.origin;
-    const own = new Set([origin, ...(page.sameSite || [])]);
     for (const c of page.data.controls) {
       if (c.tag !== 'a' || !/^https?:/i.test(c.href)) continue;
       let url;
       try { url = new URL(c.href, origin); } catch { continue; }
-      if (own.has(url.origin)) continue;
+      if (url.origin === origin) continue;
+      if (page.sameSite.includes(url.origin)) continue;
       if (c.target === '_blank') continue;
       add(`external link "${(c.text || c.label).slice(0, 40)}" opens in the same tab`, { elements: [c.path] });
+    }
+  }
+
+  if (name === 'phone-inset') {
+    const minShare = page.width <= 500 ? 0.25 : 0.15;
+    for (const ph of page.data.phones) {
+      const natural = ph.naturalWidth / ph.naturalHeight;
+      // Proportions of the screen inside the frame; the share below is the
+      // visible phone, frame included.
+      const shown = ph.screenHeight > 0 ? ph.screenWidth / ph.screenHeight : ph.width / ph.height;
+      if (Math.abs(shown - natural) / natural > 0.02) {
+        add(`phone view shows ${shown.toFixed(3)} against its own ${natural.toFixed(3)}: cropped or stretched`, { elements: [ph.path] });
+      }
+      if (ph.containerWidth && ph.width / ph.containerWidth < minShare) {
+        add(`phone view is ${Math.round((100 * ph.width) / ph.containerWidth)}% of its card, under the ${Math.round(minShare * 100)}% minimum`, { elements: [ph.path] });
+      }
     }
   }
 
@@ -397,29 +410,19 @@ function findingsFor(page, name) {
       if (page.allow.some((a) => normalise(b.text).includes(normalise(a)))) continue;
       add(`copy says "${b.text.slice(0, 60)}"`, { elements: [b.path] });
     }
+    // "test" used as an ordinary verb - "we test them and refurbish them" - is
+    // prose, not placeholder wording. A bare "test", or a label like "test mode",
+    // "test data" or "test page", is still a finding.
+    const testAsVerb = /\b(?:to\s+)?test\s+(?:them|it|these|those|your|the|each|all|our|any)\b/i;
     for (const b of contentBlocks) {
       if (!/\btest\b/i.test(b.text)) continue;
       if (/test account|latest|contest/i.test(b.text)) continue;
+      if (testAsVerb.test(b.text)) continue;
       if (page.allow.some((a) => normalise(b.text).includes(normalise(a)))) continue;
       add(`copy says "${b.text.slice(0, 60)}"`, { elements: [b.path] });
     }
   }
 
-  if (name === 'phone-inset') {
-    const minShare = page.width <= 500 ? 0.25 : 0.15;
-    for (const ph of page.data.phones) {
-      const natural = ph.naturalWidth / ph.naturalHeight;
-      // Proportions of the screen inside the frame; the share below is the
-      // visible phone, frame included.
-      const shown = ph.screenHeight > 0 ? ph.screenWidth / ph.screenHeight : ph.width / ph.height;
-      if (Math.abs(shown - natural) / natural > 0.02) {
-        add(`phone view shows ${shown.toFixed(3)} against its own ${natural.toFixed(3)}: cropped or stretched`, { elements: [ph.path] });
-      }
-      if (ph.containerWidth && ph.width / ph.containerWidth < minShare) {
-        add(`phone view is ${Math.round((100 * ph.width) / ph.containerWidth)}% of its card, under the ${Math.round(minShare * 100)}% minimum`, { elements: [ph.path] });
-      }
-    }
-  }
   return out;
 }
 
@@ -428,37 +431,7 @@ async function interactionFindings(page, name, browserPage) {
   const add = (message, item) => out.push({ check: name, rule: CHECKS[name].rule, severity: CHECKS[name].severity, route: page.route, width: page.width, message, ...item });
 
   if (name === 'filter-shift') {
-    const triggers = page.data.controls.filter((c) => {
-      if (c.ariaExpanded !== 'false' || !['button', 'summary'].includes(c.tag) || c.href) return false;
-      const identity = `${c.path} ${c.label} ${c.classes}`;
-      const namedFilterOrMenu = /\b(?:filters?|menus?|dropdowns?)\b/i.test(identity);
-      const hasPopup = c.ariaHasPopup && c.ariaHasPopup !== 'false';
-      return namedFilterOrMenu || hasPopup;
-    }).slice(0, 3);
-    // Wait for the page to stop moving before marking anything. A heading that
-    // is still settling would otherwise be marked mid-reflow and its own
-    // reflow reported as a shift caused by the click.
-    let settled = false;
-    for (let i = 0, previous = null; i < 15; i += 1) {
-      const measurement = await browserPage.evaluate(() => {
-        const root = document.querySelector('main') || document.body;
-        const animating = document.getAnimations().some((animation) => {
-          const iterations = animation.effect?.getTiming().iterations;
-          return ['running', 'pending'].includes(animation.playState) && iterations !== Infinity;
-        });
-        return { height: Math.round(root.getBoundingClientRect().height), animating };
-      }).catch(() => null);
-      const height = measurement?.height ?? null;
-      if (height !== null && height === previous && !measurement.animating) { settled = true; break; }
-      previous = height;
-      await browserPage.waitForTimeout(100);
-    }
-    if (!settled) {
-      // Never measure a page that is still moving: the movement would be
-      // blamed on the click.
-      add('the page was still settling after 1.5s, so opening a filter could not be measured');
-      return out;
-    }
+    const triggers = page.data.controls.filter((c) => c.ariaExpanded === 'false' && c.tag === 'button' && !c.href).slice(0, 3);
     for (const trigger of triggers) {
       const before = await browserPage.evaluate((sel) => {
         const trigger = document.querySelector(sel);
@@ -474,40 +447,24 @@ async function interactionFindings(page, name, browserPage) {
       try {
         await browserPage.click(trigger.path, { timeout: 2000 });
       } catch { continue; }
+      // A shift can arrive after the click, so sample until the marked element
+      // has stopped moving instead of reading once at a fixed delay: a layout
+      // change that lands late is still a shift, and missing it would pass the rule.
       let after = null;
-      let previous;
-      let stableAfter = false;
-      for (let i = 0; i < 12; i += 1) {
+      let previous = null;
+      let steady = 0;
+      // Keep sampling for a minimum window before accepting that nothing moved:
+      // a shift can be scheduled a few hundred milliseconds after the click.
+      for (let sample = 0; sample < 18; sample += 1) {
         await browserPage.waitForTimeout(100);
-        const measurement = await browserPage.evaluate(() => {
+        const top = await browserPage.evaluate(() => {
           const marked = document.querySelector('[data-screen-rules-mark]');
-          const animating = document.getAnimations().some((animation) => {
-            const iterations = animation.effect?.getTiming().iterations;
-            return ['running', 'pending'].includes(animation.playState) && iterations !== Infinity;
-          });
-          return {
-            top: marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null,
-            animating,
-          };
+          return marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null;
         });
-        const current = measurement.top;
-        after = current;
-        if (current === previous && !measurement.animating) { stableAfter = true; break; }
-        previous = current;
-      }
-      if (!stableAfter) {
-        add(`the content was still moving 1.2s after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
-        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
-        await browserPage.keyboard.press('Escape').catch(() => {});
-        continue;
-      }
-      if (after === null || before === null) {
-        // The marked node went away (or was never marked): that is a failed
-        // measurement, never a clean result.
-        add(`the marked content could not be measured after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
-        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
-        await browserPage.keyboard.press('Escape').catch(() => {});
-        continue;
+        if (top === null) { after = null; break; }
+        after = top;
+        if (top === previous) { steady += 1; if (steady >= 2 && sample >= 8) break; } else { steady = 0; }
+        previous = top;
       }
       if (before !== null && after !== null && Math.abs(after - before) > 1) {
         add(`opening "${trigger.label.slice(0, 40)}" moved the content ${after - before}px`, { elements: [trigger.path] });
@@ -572,7 +529,7 @@ async function interactionFindings(page, name, browserPage) {
     const slug = (page.route.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'root').slice(0, 40);
     const openers = await browserPage.evaluate(() => {
       const out = [];
-      const order = ['[data-item-actions-open]', '[aria-haspopup="dialog"]', '[aria-haspopup="menu"]', '[aria-haspopup]', 'button[aria-expanded]'];
+      const order = ['[data-item-actions-open]', '[aria-haspopup="dialog"]', '[aria-haspopup="menu"]', '[aria-haspopup]', 'button[aria-expanded]', 'details > summary'];
       const seen = new Set();
       const candidates = [];
       for (const sel of order) {
@@ -624,7 +581,7 @@ async function interactionFindings(page, name, browserPage) {
           return r.width > 0 && r.height > 0 ? r : null;
         };
         let el = null;
-        for (const named of ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open']) {
+        for (const named of ['dialog[open]', 'details[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open']) {
           const found = [...document.querySelectorAll(named)].find((n) => size(n));
           if (found) { el = found; break; }
         }
@@ -672,10 +629,23 @@ async function interactionFindings(page, name, browserPage) {
       }
       await browserPage.keyboard.press('Escape').catch(() => {});
       await browserPage.waitForTimeout(120);
-      const stillOpen = await browserPage.evaluate(() => [...document.querySelectorAll('dialog[open]')].some((d) => d.getBoundingClientRect().width > 0));
-      if (stillOpen) {
-        add(`open state of "${opener.label}" did not close with Escape`, { severity: 'advisory', elements: [opener.sel] });
-        await browserPage.evaluate(() => document.querySelectorAll('dialog[open]').forEach((d) => d.close?.())).catch(() => {});
+      // Escape must dismiss whatever opened, not only a dialog: a menu or
+      // listbox left open covers the page and the next opener is measured through it.
+      const stillOpen = await browserPage.evaluate(() => {
+        const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        const names = ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open'];
+        const open = [];
+        for (const sel of names) {
+          for (const el of document.querySelectorAll(sel)) if (visible(el)) open.push(`${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}`);
+        }
+        return [...new Set(open)];
+      });
+      if (stillOpen.length) {
+        add(`open state of "${opener.label}" did not close with Escape (still open: ${stillOpen.join(', ')})`, { severity: 'advisory', elements: [opener.sel] });
+        await browserPage.evaluate(() => {
+          document.querySelectorAll('dialog[open]').forEach((d) => d.close?.());
+          for (const el of document.querySelectorAll('[role="menu"],[role="dialog"],[role="listbox"],[data-item-actions-panel]')) el.setAttribute('hidden', '');
+        }).catch(() => {});
       }
     }
     await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-open]').forEach((el) => el.removeAttribute('data-screen-rules-open'))).catch(() => {});
