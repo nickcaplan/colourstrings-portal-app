@@ -11,3 +11,7 @@ Write findings on the PR, marked serious or minor. Say what was not checked.
 7. Tests: new behaviour is covered. No fixed waits.
 8. Docs: decisions and brief updated. For user-facing changes, follow the [user guide release gate](../CONTRIBUTING.md#user-guide-release-gate) against the exact app candidate. No em dashes. No tool or assistant references.
 9. Clashes with other open PRs.
+
+## Before a merge (the merger checks this, not the author)
+
+Nick asked for the QA plus code-review gate on every site. A private project cannot hard-block a merge on the free plan, so the agent doing the merge carries the gate itself: read this pull request's comments and confirm both a `Verdict: QA PASS` and a separate `Verdict: CODE REVIEW PASS`, each naming the full 40-character head SHA of the current head. A verdict for an older head, a HOLD posted after a PASS, or a missing verdict refuses the merge; report it and stop instead of merging. `verdict-gate.yml` runs as a required check where the repository can have one, but the read still happens, because a check that reports without a saved required-check rule blocks nothing.
