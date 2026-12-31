@@ -341,7 +341,28 @@ const PHONE_FRAMED = `<!doctype html>
   <section class="card"><div class="phone"><img id="framed-stretched" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27390%27%20height%3D%27844%27%3E%3Crect%20width%3D%27390%27%20height%3D%27844%27%20fill%3D%27%230b3920%27%2F%3E%3C%2Fsvg%3E" alt="A framed phone squashed inside its frame" width="390" height="844"></div></section>
 </main></body></html>`;
 
-const pages = { '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
+// A visible control with a fixed overlay over it: it can never be clicked, so
+// its open state can never be captured or reviewed.
+const BLOCKED_OPENER = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: blocked opener</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  #cover { position: fixed; inset: 0; z-index: 99; background: rgba(0, 0, 0, .02); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="blocked">All events</button>
+</main>
+<div id="cover"></div>
+</body>
+</html>
+`;
+
+const pages = { '/blocked-opener': BLOCKED_OPENER, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/slow-transition-shift': SLOW_TRANSITION_SHIFT, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
 let server;
 let base;
 
@@ -452,4 +473,24 @@ test('the desktop minimum is 15% of the card, inclusive', async () => {
   assert.equal(findings.length, 1, `expected one finding, got: ${JSON.stringify(findings.map((f) => f.message))}`);
   assert.match(flagged[0], /desk-under/, 'the phone just under 15% must be the one flagged');
   assert.doesNotMatch(flagged[0], /desk-at/, 'a phone exactly at 15% must pass');
+});
+
+// A visible control that cannot be clicked leaves its open state unreviewed.
+// The rule must fail on it: skipping it would let a release pass unopened.
+test('an opener that cannot be clicked is a finding, not a silent skip', async () => {
+  const { findings } = await audit({ ...options('/blocked-opener'), checks: ['interactive-state'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /could not click "All events"/);
+  assert.equal(findings[0].check, 'interactive-state');
+  assert.equal(findings[0].severity, 'error');
+});
+
+// The first control on the page cannot be clicked, so its pointer focus state is
+// never measured. The rule must fail on it rather than pass it unmeasured.
+test('a control that cannot be clicked is a finding in the focus check too', async () => {
+  const { findings } = await audit({ ...options('/blocked-opener'), checks: ['focus-pointer'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /could not click "All events"/);
+  assert.equal(findings[0].check, 'focus-pointer');
+  assert.equal(findings[0].severity, 'error');
 });
