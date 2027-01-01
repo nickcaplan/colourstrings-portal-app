@@ -57,10 +57,11 @@ export const CHECKS = {
   'filter-label': { severity: 'error', rule: 16, summary: 'A filter control is labelled "Filter"' },
   'demo-wording': { severity: 'error', rule: 17, summary: 'UI copy says "test" or "demo"' },
   'phone-inset': { severity: 'error', rule: 20, summary: 'A phone view on a card is cropped, stretched, in the wrong theme or too small' },
+  'reveal-all-in-view': { severity: 'error', rule: 23, summary: 'Revealing everything leaves the new content below the fold or scrolls the page' },
   'interactive-state': { severity: 'error', rule: 22, summary: 'An opened menu, dialog or expanded row overflows the viewport, cannot be dismissed, or was not captured for review' },
 };
 const DEFAULT_CHECKS = Object.keys(CHECKS);
-const INTERACTION_CHECKS = new Set(['filter-shift', 'focus-pointer', 'interactive-state']);
+const INTERACTION_CHECKS = new Set(['filter-shift', 'focus-pointer', 'interactive-state', 'reveal-all-in-view']);
 
 function normalise(text) {
   return String(text)
@@ -151,6 +152,7 @@ function collect() {
     blocks.push({
       text,
       path: pathOf(el),
+      record: el.closest('li, article, tr, figure') ? pathOf(el.closest('li, article, tr, figure')) : '',
       tag: el.tagName.toLowerCase(),
       heading: /^h[1-4]$/.test(el.tagName.toLowerCase()),
       inHeader: !!el.closest('header'),
@@ -171,6 +173,17 @@ function collect() {
       classes: typeof el.className === 'string' ? el.className : '',
       decoration: getComputedStyle(el).textDecorationLine,
       ariaExpanded: el.getAttribute('aria-expanded'),
+      ariaHasPopup: el.getAttribute('aria-haspopup') || '',
+      // What aria-controls points at. A disclosure whose region is a menu,
+      // listbox or dialog is a menu opener even without aria-haspopup; one whose
+      // region is plain content (an FAQ answer) is not.
+      controlsRole: (() => {
+        const id = el.getAttribute('aria-controls');
+        if (!id) return '';
+        const target = document.getElementById(id);
+        if (!target) return '';
+        return (target.getAttribute('role') || target.tagName.toLowerCase());
+      })(),
       href: el.getAttribute('href') || '',
       target: el.getAttribute('target') || '',
       type: el.getAttribute('type') || '',
@@ -236,6 +249,21 @@ function collect() {
   return { blocks, controls, images, panels, phones, favicon, origin: location.origin, title: document.title };
 }
 
+// Blocks that sit in different records of a list are separate entries, so a
+// value they share is data rather than a repeated fact: two clubs running the
+// same term, or two events on the same date, must not fail. A repeat inside one
+// record, or in the page's own copy, is still a finding.
+function repeatWithinRecord(list) {
+  const byRecord = new Map();
+  for (const b of list) {
+    const key = b.record || '~page';
+    if (!byRecord.has(key)) byRecord.set(key, []);
+    byRecord.get(key).push(b);
+  }
+  for (const group of byRecord.values()) if (group.length > 1) return group;
+  return [];
+}
+
 function findingsFor(page, name) {
   const out = [];
   const add = (message, item) => out.push({ check: name, rule: CHECKS[name].rule, severity: CHECKS[name].severity, route: page.route, width: page.width, message, ...item });
@@ -256,7 +284,9 @@ function findingsFor(page, name) {
       const isHeading = list.every((b) => b.heading);
       const longEnough = key.length >= 25;
       if (!isHeading && !longEnough) continue;
-      add(`"${list[0].text.slice(0, 80)}" appears ${list.length} times`, { elements: list.map((b) => b.path) });
+      const repeated = repeatWithinRecord(list);
+      if (!repeated.length) continue;
+      add(`"${list[0].text.slice(0, 80)}" appears ${repeated.length} times`, { elements: repeated.map((b) => b.path) });
     }
     const dates = new Map();
     for (const b of contentBlocks) {
@@ -270,7 +300,9 @@ function findingsFor(page, name) {
     for (const [key, list] of dates) {
       if (list.length < 2) continue;
       if (page.allow.some((a) => normalise(a) === key)) continue;
-      add(`the date ${key.replace(' ', ' ')} appears in ${list.length} places`, { elements: [...new Set(list.map((b) => b.path))] });
+      const repeated = repeatWithinRecord(list);
+      if (!repeated.length) continue;
+      add(`the date ${key.replace(' ', ' ')} appears in ${repeated.length} places`, { elements: [...new Set(repeated.map((b) => b.path))] });
     }
     for (const image of page.data.images) {
       const text = normalise(image.parentText);
@@ -431,7 +463,38 @@ async function interactionFindings(page, name, browserPage) {
   const add = (message, item) => out.push({ check: name, rule: CHECKS[name].rule, severity: CHECKS[name].severity, route: page.route, width: page.width, message, ...item });
 
   if (name === 'filter-shift') {
-    const triggers = page.data.controls.filter((c) => c.ariaExpanded === 'false' && c.tag === 'button' && !c.href).slice(0, 3);
+    const triggers = page.data.controls.filter((c) => {
+      if (c.ariaExpanded !== 'false' || !['button', 'summary'].includes(c.tag) || c.href) return false;
+      const identity = `${c.path} ${c.label} ${c.classes}`;
+      const namedFilterOrMenu = /\b(?:filters?|menus?|dropdowns?)\b/i.test(identity);
+      const hasPopup = c.ariaHasPopup && c.ariaHasPopup !== 'false';
+      const controlsMenu = /^(menu|menubar|listbox|dialog|alertdialog|grid|tree)$/.test(c.controlsRole || '');
+      return namedFilterOrMenu || hasPopup || controlsMenu;
+    }).slice(0, 3);
+    // Wait for the page to stop moving before marking anything. A heading that
+    // is still settling would otherwise be marked mid-reflow and its own
+    // reflow reported as a shift caused by the click.
+    let settled = false;
+    for (let i = 0, previous = null; i < 15; i += 1) {
+      const measurement = await browserPage.evaluate(() => {
+        const root = document.querySelector('main') || document.body;
+        const animating = document.getAnimations().some((animation) => {
+          const iterations = animation.effect?.getTiming().iterations;
+          return ['running', 'pending'].includes(animation.playState) && iterations !== Infinity;
+        });
+        return { height: Math.round(root.getBoundingClientRect().height), animating };
+      }).catch(() => null);
+      const height = measurement?.height ?? null;
+      if (height !== null && height === previous && !measurement.animating) { settled = true; break; }
+      previous = height;
+      await browserPage.waitForTimeout(100);
+    }
+    if (!settled) {
+      // Never measure a page that is still moving: the movement would be
+      // blamed on the click.
+      add('the page was still settling after 1.5s, so opening a filter could not be measured');
+      return out;
+    }
     for (const trigger of triggers) {
       const before = await browserPage.evaluate((sel) => {
         const trigger = document.querySelector(sel);
@@ -447,30 +510,165 @@ async function interactionFindings(page, name, browserPage) {
       try {
         await browserPage.click(trigger.path, { timeout: 2000 });
       } catch { continue; }
-      // A shift can arrive after the click, so sample until the marked element
-      // has stopped moving instead of reading once at a fixed delay: a layout
-      // change that lands late is still a shift, and missing it would pass the rule.
+      // Read the marked element until it stops moving, so a transition still in
+      // flight is not reported as a shift. Two identical reads 100ms apart, or
+      // 1.2s at most.
       let after = null;
-      let previous = null;
+      let previous;
+      let stableAfter = false;
       let steady = 0;
-      // Keep sampling for a minimum window before accepting that nothing moved:
-      // a shift can be scheduled a few hundred milliseconds after the click.
-      for (let sample = 0; sample < 18; sample += 1) {
+      for (let i = 0; i < 18; i += 1) {
         await browserPage.waitForTimeout(100);
-        const top = await browserPage.evaluate(() => {
+        const measurement = await browserPage.evaluate(() => {
           const marked = document.querySelector('[data-screen-rules-mark]');
-          return marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null;
+          const animating = document.getAnimations().some((animation) => {
+            const iterations = animation.effect?.getTiming().iterations;
+            return ['running', 'pending'].includes(animation.playState) && iterations !== Infinity;
+          });
+          return {
+            top: marked ? Math.round(marked.getBoundingClientRect().top + scrollY) : null,
+            animating,
+          };
         });
-        if (top === null) { after = null; break; }
-        after = top;
-        if (top === previous) { steady += 1; if (steady >= 2 && sample >= 8) break; } else { steady = 0; }
-        previous = top;
+        const current = measurement.top;
+        after = current;
+        if (current === previous && !measurement.animating) {
+          steady += 1;
+          if (steady >= 2 && i >= 8) { stableAfter = true; break; }
+        } else { steady = 0; }
+        previous = current;
+      }
+      if (!stableAfter) {
+        add(`the content was still moving 1.2s after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
+        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
+        await browserPage.keyboard.press('Escape').catch(() => {});
+        continue;
+      }
+      if (after === null || before === null) {
+        // The marked node went away (or was never marked): that is a failed
+        // measurement, never a clean result.
+        add(`the marked content could not be measured after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
+        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
+        await browserPage.keyboard.press('Escape').catch(() => {});
+        continue;
       }
       if (before !== null && after !== null && Math.abs(after - before) > 1) {
         add(`opening "${trigger.label.slice(0, 40)}" moved the content ${after - before}px`, { elements: [trigger.path] });
       }
       await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
       await browserPage.keyboard.press('Escape').catch(() => {});
+    }
+  }
+
+  if (name === 'reveal-all-in-view') {
+    // 31 Dec 2026 (Nick): "Reveal all 5 shouldn't involve scrolling down". A
+    // control that reveals everything at once has to leave what it revealed on
+    // screen, without moving the reader or making them scroll, and a control
+    // that shows nothing at all is broken.
+    // A control that is already expanded would collapse on a click, so it is not
+    // a reveal to measure; a page that expands everything first must not make its
+    // own per-section reveals look broken.
+    const triggers = page.data.controls.filter((c) => c.tag === 'button' && !c.href && c.ariaExpanded !== 'true'
+      && /(reveal|show|expand|open)\s+(all|everything|every|the\s+rest)|all\s+(answers|responses)/i.test(c.label));
+
+    // Condition waits, not fixed sleeps: settle until the scroll position and the
+    // visible-block count have both stopped changing.
+    const settle = async () => {
+      const started = Date.now();
+      let last = null;
+      while (Date.now() - started < 3000) {
+        const now = await browserPage.evaluate(() => {
+          const root = document.querySelector('main') || document.body;
+          const running = document.getAnimations().filter((a) => a.playState === 'running').length;
+          return `${Math.round(scrollY)}:${running}:${[...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,img,figure,figcaption')].filter((n) => n.getBoundingClientRect().height > 8).length}`;
+        }).catch(() => null);
+        if (now === last) return;
+        last = now;
+        await browserPage.waitForTimeout(60);
+      }
+    };
+
+    for (const trigger of triggers) {
+      // A fresh load per control: a reveal that expands the page must not change
+      // what the next control's click is measured against.
+      await browserPage.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+      // Re-read the control's state at click time: a page whose "reveal all" has
+      // already expanded its sections would otherwise have each per-section
+      // control collapse on the click and look like a reveal that shows nothing.
+      const expandedNow = await browserPage.evaluate((sel) => document.querySelector(sel)?.getAttribute('aria-expanded'), trigger.path).catch(() => null);
+      if (expandedNow === 'true') continue;
+      await browserPage.evaluate((sel) => document.querySelector(sel)?.scrollIntoView({ block: 'center' }), trigger.path).catch(() => {});
+      await settle();
+      const before = await browserPage.evaluate((sel) => {
+        const el = document.querySelector(sel);
+        if (!el) return null;
+        const root = document.querySelector('main') || document.body;
+        const shown = (node) => {
+          const r = node.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) return false;
+          if (node.closest('[hidden],[aria-hidden="true"],details:not([open])')) return false;
+          let walk = node;
+          while (walk && walk !== root) {
+            const style = getComputedStyle(walk);
+            if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false;
+            walk = walk.parentElement;
+          }
+          return true;
+        };
+        [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,img,figure,figcaption')].forEach((node) => {
+          node.setAttribute('data-sr-known', '');
+          if (shown(node)) node.setAttribute('data-sr-was', '');
+        });
+        const text = [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,figcaption')]
+          .filter(shown).map((node) => node.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+        return { scrollY: Math.round(scrollY), text };
+      }, trigger.path);
+      if (!before) continue;
+      const clean = () => browserPage.evaluate(() => document.querySelectorAll('[data-sr-known]').forEach((el) => { el.removeAttribute('data-sr-known'); el.removeAttribute('data-sr-was'); })).catch(() => {});
+      try {
+        // A real click, so a control that something covers or that cannot be
+        // clicked is reported rather than measured as a pass.
+        await browserPage.click(trigger.path, { timeout: 2000 });
+      } catch {
+        await clean();
+        add(`could not click the reveal control "${trigger.label.slice(0, 40)}", so its reveal was never measured`, { elements: [trigger.path] });
+        continue;
+      }
+      await settle();
+      const after = await browserPage.evaluate((beforeText) => {
+        const root = document.querySelector('main') || document.body;
+        const shown = (node) => {
+          const r = node.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) return false;
+          if (node.closest('[hidden],[aria-hidden="true"],details:not([open])')) return false;
+          let walk = node;
+          while (walk && walk !== root) {
+            const style = getComputedStyle(walk);
+            if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false;
+            walk = walk.parentElement;
+          }
+          return true;
+        };
+        // Newly added nodes have no marker; unhidden ones have the marker but no
+        // record of having been visible. An answer still hidden or transparent
+        // counts as neither.
+        const fresh = [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,img,figure,figcaption')]
+          .filter((node) => !node.hasAttribute('data-sr-was') && shown(node))
+          .map((node) => node.getBoundingClientRect())
+          .sort((a, b) => a.top - b.top);
+        const text = [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,figcaption')]
+          .filter(shown).map((node) => node.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+        return { scrollY: Math.round(scrollY), changed: text !== beforeText, revealed: fresh.length, firstTop: fresh.length ? Math.round(fresh[0].top) : null, viewport: Math.round(innerHeight) };
+      }, before.text);
+      await clean();
+      if (after.scrollY !== before.scrollY) {
+        add(`revealing everything scrolled the page ${after.scrollY - before.scrollY}px`, { elements: [trigger.path] });
+      }
+      if (!after.changed && after.revealed === 0) {
+        add('revealing everything showed nothing visible, so the control revealed no content', { elements: [trigger.path] });
+      } else if (after.revealed > 0 && after.firstTop !== null && after.firstTop > after.viewport - 1) {
+        add(`revealing everything put the first new item ${after.firstTop - after.viewport}px below the fold`, { elements: [trigger.path] });
+      }
     }
   }
 
@@ -548,13 +746,95 @@ async function interactionFindings(page, name, browserPage) {
         out.push({
           sel: `[data-screen-rules-open="${id}"]`,
           label: (el.getAttribute('aria-label') || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40),
+          // A disclosure that is already open on load shows its open state on the
+          // page as served, so clicking it has nothing new to reveal.
+          openOnLoad: el.getAttribute('aria-expanded') === 'true' || (el.tagName === 'SUMMARY' && !!el.closest('details')?.open),
         });
         if (out.length >= 6) break;
       }
       return out;
     });
     const nothingVisible = [];
+    const measureOpenState = (sel) => browserPage.evaluate((selector) => {
+      const trigger = document.querySelector(selector);
+      const size = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 ? r : null;
+      };
+      let el = null;
+      for (const named of ['dialog[open]', 'details[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open']) {
+        const found = [...document.querySelectorAll(named)].find((n) => size(n));
+        if (found) { el = found; break; }
+      }
+      if (!el && trigger?.getAttribute('aria-controls')) {
+        const region = document.getElementById(trigger.getAttribute('aria-controls'));
+        if (region && size(region)) el = region;
+      }
+      if (!el && trigger?.getAttribute('aria-expanded') === 'true') el = trigger;
+      const r = el ? size(el) : null;
+      if (!el || !r) return { open: false };
+      return {
+        open: true,
+        tag: el.tagName.toLowerCase(),
+        modal: el.tagName.toLowerCase() === 'dialog',
+        rect: { left: Math.round(r.left), top: Math.round(r.top), right: Math.round(r.right), bottom: Math.round(r.bottom) },
+        viewport: { width: innerWidth, height: innerHeight },
+        docScrollWidth: document.documentElement.scrollWidth,
+      };
+    }, sel);
+    const stillOpenAfterEscape = async () => {
+      await browserPage.keyboard.press('Escape').catch(() => {});
+      await browserPage.waitForTimeout(120);
+      return browserPage.evaluate(() => {
+        const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+        const names = ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open'];
+        const open = [];
+        for (const sel of names) {
+          for (const el of document.querySelectorAll(sel)) if (visible(el)) open.push(`${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}`);
+        }
+        return [...new Set(open)];
+      });
+    };
+    const forceClose = () => browserPage.evaluate(() => {
+      document.querySelectorAll('dialog[open]').forEach((d) => d.close?.());
+      for (const el of document.querySelectorAll('[role="menu"],[role="dialog"],[role="listbox"],[data-item-actions-panel]')) el.setAttribute('hidden', '');
+    }).catch(() => {});
     for (const [index, opener] of openers.entries()) {
+      // An opener that is already expanded shows its open state on the page as
+      // served. Capture that state before touching it: clicking would collapse
+      // it and the review would see the closed page instead of the open one.
+      if (opener.openOnLoad) {
+        const state = await measureOpenState(opener.sel);
+        let capture = null;
+        try {
+          capture = join(dir, `${slug}-${page.width}-${index + 1}.png`);
+          await browserPage.screenshot({ path: capture });
+          if (page.captures) page.captures.push({ route: page.route, width: page.width, opener: opener.label, state: state.open ? state.tag : 'none', asLoaded: true, path: capture });
+        } catch { capture = null; }
+        if (!state.open) {
+          nothingVisible.push(opener.label);
+        } else {
+          const { rect, viewport } = state;
+          if (rect.left < -1 || rect.right > viewport.width + 1) {
+            add(`open state of "${opener.label}" extends past the ${viewport.width}px viewport (${rect.left} to ${rect.right})`, { elements: [opener.sel], capture });
+          }
+          if (state.docScrollWidth > viewport.width + 1) {
+            add(`"${opener.label}" is expanded on load and the page is ${state.docScrollWidth}px wide at ${viewport.width}px`, { elements: [opener.sel], capture });
+          }
+          if (state.modal && (rect.top < -1 || rect.bottom > viewport.height + 1)) {
+            add(`the dialog for "${opener.label}" is clipped by the viewport (${rect.top} to ${rect.bottom} of ${viewport.height}px)`, { elements: [opener.sel], capture });
+          }
+          if (!capture) add(`could not capture the open state of "${opener.label}" for review`, { elements: [opener.sel] });
+        }
+        // The dismissal check applies to an as-loaded state too: Escape must close
+        // what is open, whatever opened it.
+        const stillOpenAsLoaded = await stillOpenAfterEscape();
+        if (stillOpenAsLoaded.length) {
+          add(`open state of "${opener.label}" did not close with Escape (still open: ${stillOpenAsLoaded.join(', ')})`, { severity: 'advisory', elements: [opener.sel] });
+          await forceClose();
+        }
+        continue;
+      }
       await browserPage.keyboard.press('Escape').catch(() => {});
       await browserPage.evaluate(() => {
         window.__screenRulesSeen = new WeakSet();
@@ -593,6 +873,10 @@ async function interactionFindings(page, name, browserPage) {
           const shown = [...document.querySelectorAll('body *')].filter((n) => size(n) && !window.__screenRulesVisible?.has(n) && !trigger?.contains(n));
           if (shown.length) el = shown.sort((a, b) => size(b).width * size(b).height - size(a).width * size(a).height)[0];
         }
+        if (!el && trigger?.getAttribute('aria-controls')) {
+          const region = document.getElementById(trigger.getAttribute('aria-controls'));
+          if (region && size(region)) el = region;
+        }
         if (!el && trigger?.getAttribute('aria-expanded') === 'true') el = trigger;
         const r = el ? size(el) : null;
         const expanded = trigger?.getAttribute('aria-expanded') === 'true';
@@ -613,7 +897,7 @@ async function interactionFindings(page, name, browserPage) {
         if (page.captures) page.captures.push({ route: page.route, width: page.width, opener: opener.label, state: state.open ? state.tag : 'none', path: capture });
       } catch { capture = null; }
       if (!state.open) {
-        if (!state.expanded) nothingVisible.push(opener.label);
+        if (!state.expanded && !opener.openOnLoad) nothingVisible.push(opener.label);
       } else {
         const { rect, viewport } = state;
         if (rect.left < -1 || rect.right > viewport.width + 1) {
@@ -627,25 +911,12 @@ async function interactionFindings(page, name, browserPage) {
         }
         if (!capture) add(`could not capture the open state of "${opener.label}" for review`, { elements: [opener.sel] });
       }
-      await browserPage.keyboard.press('Escape').catch(() => {});
-      await browserPage.waitForTimeout(120);
       // Escape must dismiss whatever opened, not only a dialog: a menu or
       // listbox left open covers the page and the next opener is measured through it.
-      const stillOpen = await browserPage.evaluate(() => {
-        const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-        const names = ['dialog[open]', '[role="menu"]', '[role="dialog"]', '[role="listbox"]', '[data-item-actions-panel]', '[popover]:popover-open'];
-        const open = [];
-        for (const sel of names) {
-          for (const el of document.querySelectorAll(sel)) if (visible(el)) open.push(`${el.tagName.toLowerCase()}${el.getAttribute('role') ? `[role=${el.getAttribute('role')}]` : ''}`);
-        }
-        return [...new Set(open)];
-      });
+      const stillOpen = await stillOpenAfterEscape();
       if (stillOpen.length) {
         add(`open state of "${opener.label}" did not close with Escape (still open: ${stillOpen.join(', ')})`, { severity: 'advisory', elements: [opener.sel] });
-        await browserPage.evaluate(() => {
-          document.querySelectorAll('dialog[open]').forEach((d) => d.close?.());
-          for (const el of document.querySelectorAll('[role="menu"],[role="dialog"],[role="listbox"],[data-item-actions-panel]')) el.setAttribute('hidden', '');
-        }).catch(() => {});
+        await forceClose();
       }
     }
     await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-open]').forEach((el) => el.removeAttribute('data-screen-rules-open'))).catch(() => {});
