@@ -64,11 +64,24 @@ const FAULTS = `<!doctype html>
   <p><a class="button" href="/open">Open event</a></p>
 
   <p>This is demo data for the review.</p>
+
+  <section class="quiz">
+    <h2>Quiz</h2>
+    <p>Question one: which city is the capital of France?</p>
+    <button type="button" id="reveal">Reveal all five</button>
+    <div style="height:900px"></div>
+  </section>
 </main>
 <footer>
   <p>Last updated: time unavailable</p>
 </footer>
 <script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    const answers = document.createElement('div');
+    answers.innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p><p>Answer three: Rome.</p><p>Answer four: Cairo.</p><p>Answer five: Oslo.</p>';
+    document.querySelector('main').appendChild(answers);
+  });
+
   document.getElementById('filter').addEventListener('click', (event) => {
     const menu = document.createElement('div');
     menu.textContent = 'All events, Grotto, Christmas Fayre';
@@ -120,6 +133,13 @@ const CLEAN = `<!doctype html>
     <button type="button" id="apps">Apps</button>
   </div>
 
+  <div class="card quiz">
+    <h2>Quiz</h2>
+    <p>Question one: which city is the capital of France?</p>
+    <button type="button" id="reveal">Reveal all five</button>
+    <div id="answers"></div>
+  </div>
+
   <div class="card">
     <h2>Christmas Fayre</h2>
     <p>Saturday 10th January, 10am to 2pm in the school hall.</p>
@@ -145,6 +165,10 @@ const CLEAN = `<!doctype html>
   <p>Last updated 27th December, 12:00</p>
 </footer>
 <script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    document.getElementById('answers').innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p><p>Answer three: Rome.</p><p>Answer four: Cairo.</p><p>Answer five: Oslo.</p>';
+  });
+
   document.getElementById('filter').addEventListener('click', (event) => {
     const menu = document.createElement('div');
     menu.className = 'menu';
@@ -361,7 +385,526 @@ const SAME_SITE_LINK = `<!doctype html>
 </html>
 `;
 
-const pages = { '/blocked-opener': BLOCKED_OPENER, '/delayed-shift': DELAYED_SHIFT, '/native-details': NATIVE_DETAILS, '/stuck-menu': STUCK_MENU, '/same-site-link': SAME_SITE_LINK, '/test-wording': TEST_WORDING, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
+
+// Two clubs sharing a term and a name: the values repeat across records, which
+// is data, not a fact stated twice.
+const RECORD_LIST = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: record list</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Clubs</h1>
+  <ul>
+    <li class="club-card"><h3>Tag Rugby</h3><dl><div><dt>Dates</dt><dd>11th January to 15th March</dd></div></dl></li>
+    <li class="club-card"><h3>Tag Rugby</h3><dl><div><dt>Dates</dt><dd>11th January to 15th March</dd></div></dl></li>
+  </ul>
+</main>
+</body>
+</html>
+`;
+
+// One record that states the same term twice: that is a repeated fact.
+const RECORD_DUPLICATE = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: record duplicate</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Clubs</h1>
+  <ul>
+    <li class="club-card"><h3>Tag Rugby</h3><p>11th January to 15th March</p><dl><div><dt>Dates</dt><dd>11th January to 15th March</dd></div></dl></li>
+  </ul>
+</main>
+</body>
+</html>
+`;
+
+
+// A day toggle that starts expanded: its open state is the page as served, so
+// clicking it collapses the list and there is nothing new to capture.
+const EXPANDED_ON_LOAD = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: expanded on load</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Clubs</h1>
+  <button type="button" aria-expanded="true" aria-controls="monday" id="toggle">Monday 2 clubs</button>
+  <ul id="monday"><li>Tag Rugby</li><li>Netball</li></ul>
+</main>
+<script>
+  const toggle = document.getElementById('toggle');
+  const list = document.getElementById('monday');
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+    list.hidden = open;
+  });
+</script>
+</body>
+</html>
+`;
+
+
+// An open dialog that Escape does not close, present on load rather than opened
+// by a click.
+const AS_LOADED_STUCK_DIALOG = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: as-loaded stuck dialog</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+dialog { width: 300px; height: 200px; padding: 1rem; }</style>
+</head>
+<body>
+<main>
+  <h1>Clubs</h1>
+  <button type="button" aria-expanded="true" aria-controls="panel">Monday 2 clubs</button>
+  <dialog open id="panel"><p>Monday clubs</p></dialog>
+</main>
+</body>
+</html>
+`;
+
+// An open dialog on load that runs past the bottom of the viewport.
+const AS_LOADED_CLIPPED_DIALOG = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: as-loaded clipped dialog</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+dialog { position: fixed; top: 0; left: 0; width: 320px; height: 200vh; padding: 1rem; margin: 0; }</style>
+</head>
+<body>
+<main>
+  <h1>Clubs</h1>
+  <button type="button" aria-expanded="true" aria-controls="panel">Monday 2 clubs</button>
+  <dialog open id="panel"><p>Monday clubs</p></dialog>
+</main>
+</body>
+</html>
+`;
+
+const VANISHING = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: vanishing</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <section id="list"><p>First event</p><p>Second event</p></section>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      document.getElementById('list').remove();
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const RESTLESS = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: restless</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="grow" style="height: 10px"></div>
+  <p>First event</p>
+  <script>
+    let height = 10;
+    setInterval(() => {
+      height += 1;
+      document.getElementById('grow').style.height = height + 'px';
+    }, 40);
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const DRIFTING = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>Screen rules fixture: drifting</title>
+<style> body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; } </style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" id="filter">All events</button>
+  <div id="move" style="margin-top: 0">First event</div>
+  <script>
+    document.getElementById('filter').addEventListener('click', (event) => {
+      event.currentTarget.setAttribute('aria-expanded', 'true');
+      let margin = 0;
+      const id = setInterval(() => {
+        margin += 3;
+        document.getElementById('move').style.marginTop = margin + 'px';
+        if (margin > 90) clearInterval(id);
+      }, 80);
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const FAQ_SHIFT = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><title>FAQ disclosure fixture</title></head>
+<body>
+<main>
+  <h1>Questions</h1>
+  <button class="faq-q" type="button" aria-expanded="false" id="faq-1">How much will it cost?</button>
+  <div class="faq-a" id="faq-a-1" hidden><p>The answer is shown below.</p></div>
+  <p id="following-content">Next section</p>
+  <script>
+    const button = document.getElementById('faq-1');
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-expanded', 'true');
+      document.getElementById('faq-a-1').hidden = false;
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+
+// A menu opener that says nothing about itself: aria-expanded and aria-controls
+// pointing at a role=menu, but no aria-haspopup and no filter wording.
+const CONTROLS_MENU_SHIFT = `<!doctype html>
+<html lang="en-GB">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: controls menu shift</title>
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+#menu { margin-top: 0; }</style>
+</head>
+<body>
+<main>
+  <h1>Coming up</h1>
+  <button type="button" aria-expanded="false" aria-controls="menu" id="more">More actions</button>
+  <div id="menu" role="menu" hidden><button type="button">Edit</button></div>
+  <p id="following">First event</p>
+  <script>
+    const more = document.getElementById('more');
+    more.addEventListener('click', () => {
+      more.setAttribute('aria-expanded', 'true');
+      const menu = document.getElementById('menu');
+      menu.hidden = false;
+      menu.style.marginTop = '21px';
+    });
+  </script>
+</main>
+</body>
+</html>
+`;
+
+const REVEAL_PAIR = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: two reveal controls</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Two rounds</h1>
+
+  <section>
+    <h2>Round one</h2>
+    <p>Question one: which city is the capital of France?</p>
+    <button type="button" id="first">Reveal all five</button>
+    <div id="first-answers"></div>
+  </section>
+
+  <section>
+    <h2>Round two</h2>
+    <p>Question two: which city is the capital of Portugal?</p>
+    <button type="button" id="second">Reveal all five</button>
+    <div style="height:900px"></div>
+  </section>
+
+  <p>Last updated 27th December, 12:00</p>
+</main>
+<script>
+  document.getElementById('first').addEventListener('click', () => {
+    document.getElementById('first-answers').innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p><p>Answer three: Rome.</p><p>Answer four: Cairo.</p><p>Answer five: Oslo.</p>';
+  });
+  document.getElementById('second').addEventListener('click', () => {
+    const answers = document.createElement('div');
+    answers.innerHTML = '<p>Answer one: Lisbon.</p><p>Answer two: Porto.</p><p>Answer three: Braga.</p>';
+    document.querySelector('main').appendChild(answers);
+  });
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_BLOCKED = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: a reveal control that cannot be clicked</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  #cover { position: fixed; inset: 0; background: rgba(0,0,0,.01); z-index: 9; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<div id="cover"></div>
+<main>
+  <h1>Blocked reveal</h1>
+  <p>Question one: which city is the capital of France?</p>
+  <button type="button" id="reveal">Reveal all five</button>
+  <div id="answers"></div>
+  <p>Last updated 27th December, 12:00</p>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    document.getElementById('answers').innerHTML = '<p>Answer one: Paris.</p>';
+  });
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_ANCHORED = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: a reveal where the control stays put</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 0; }
+  a { text-decoration: none; }
+  h1 { padding: 0 1rem; }
+  .bar { position: sticky; top: 0; background: #fff; padding: .5rem 1rem; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><button type="button" id="reveal">Reveal all five</button></div>
+  <h1>Anchored reveal</h1>
+  <section id="answers"></section>
+  <div style="height:2000px"></div>
+  <p>Last updated 27th December, 12:00</p>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    // The page moves, the control does not: it is sticky, so the reader keeps
+    // the control exactly where it was. The documented exception.
+    window.scrollBy(0, 400);
+    document.getElementById('answers').innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p>';
+  });
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_ANCHORED_BELOW = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: an excused scroll that still hides the answers</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 0; }
+  a { text-decoration: none; }
+  h1 { padding: 0 1rem; }
+  .bar { position: sticky; top: 0; background: #fff; padding: .5rem 1rem; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><button type="button" id="reveal">Reveal all five</button></div>
+  <h1>Anchored reveal, hidden answers</h1>
+  <div style="height:2000px"></div>
+  <section id="answers"></section>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    // The control does not move, so the scroll is excused; the answers still land
+    // far below the fold, and that is a finding of its own.
+    window.scrollBy(0, 400);
+    document.getElementById('answers').innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p>';
+  });
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_HIDDEN = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: answers that stay hidden</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hidden answers</h1>
+  <p>Question one: which city is the capital of France?</p>
+  <button type="button" id="reveal">Reveal all five</button>
+  <div id="answers"></div>
+  <p>Last updated 27th December, 12:00</p>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    // The answers exist and have a box, but the reader cannot see them.
+    document.getElementById('answers').innerHTML = '<p style="visibility:hidden">Answer one: Paris.</p><p style="opacity:0">Answer two: Lisbon.</p>';
+  });
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_EXPAND = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: expand everything</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Expand everything</h1>
+  <p>Question one: which city is the capital of France?</p>
+  <button type="button" id="reveal">Expand everything</button>
+  <div style="height:900px"></div>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    const answers = document.createElement('div');
+    answers.innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p>';
+    document.querySelector('main').appendChild(answers);
+  });
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_EXPANDED = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: a global reveal that expands each section</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Two rounds</h1>
+  <button type="button" id="all">Reveal all five</button>
+  <section id="a">
+    <p>Question one: which city is the capital of France?</p>
+    <button type="button" class="round" aria-expanded="false">Reveal all five</button>
+    <div id="a-answers"></div>
+  </section>
+  <section id="b">
+    <p>Question two: which city is the capital of Portugal?</p>
+    <button type="button" class="round" aria-expanded="false">Reveal all five</button>
+    <div id="b-answers"></div>
+  </section>
+  <p>Last updated 27th December, 12:00</p>
+</main>
+<script>
+  document.getElementById('all').addEventListener('click', () => {
+    for (const id of ['a', 'b']) {
+      document.getElementById(id + '-answers').innerHTML = '<p>Answer one: Paris.</p>';
+      document.querySelector('#' + id + ' .round').setAttribute('aria-expanded', 'true');
+    }
+  });
+  for (const btn of document.querySelectorAll('.round')) {
+    btn.addEventListener('click', () => {
+      // Once the global reveal has filled this section, its own control flips the
+      // arrow and shows nothing new, which is exactly the false finding to avoid.
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!open));
+      const box = document.getElementById(btn.closest('section').id + '-answers');
+      if (!open) box.innerHTML = '<p>Answer one: Paris.</p>';
+    });
+  }
+</script>
+</body>
+</html>
+`;
+
+const REVEAL_DETAILS = `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen rules fixture: answers inside a closed details element</title>
+<link rel="icon" href="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0; padding: 1rem; }
+  a { text-decoration: none; }
+  button:focus-visible, a:focus-visible { outline: 2px solid blue; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Closed answers</h1>
+  <p>Question one: which city is the capital of France?</p>
+  <button type="button" id="reveal">Reveal all five</button>
+  <details><summary>Answers</summary><div id="answers"></div></details>
+  <p>Last updated 27th December, 12:00</p>
+</main>
+<script>
+  document.getElementById('reveal').addEventListener('click', () => {
+    // The answers are in the page with a box and visible styles, but they sit in a
+    // closed details element, so the reader sees nothing.
+    document.getElementById('answers').innerHTML = '<p>Answer one: Paris.</p><p>Answer two: Lisbon.</p>';
+  });
+</script>
+</body>
+</html>
+`;
+
+const pages = { '/controls-menu-shift': CONTROLS_MENU_SHIFT, '/vanishing': VANISHING, '/restless': RESTLESS, '/drifting': DRIFTING, '/faq-shift': FAQ_SHIFT, '/as-loaded-stuck-dialog': AS_LOADED_STUCK_DIALOG, '/as-loaded-clipped-dialog': AS_LOADED_CLIPPED_DIALOG, '/expanded-on-load': EXPANDED_ON_LOAD, '/record-list': RECORD_LIST, '/record-duplicate': RECORD_DUPLICATE, '/blocked-opener': BLOCKED_OPENER, '/delayed-shift': DELAYED_SHIFT, '/native-details': NATIVE_DETAILS, '/stuck-menu': STUCK_MENU, '/same-site-link': SAME_SITE_LINK, '/test-wording': TEST_WORDING, '/phone-framed': PHONE_FRAMED, '/faults': FAULTS, '/clean': CLEAN, '/reveal-pair': REVEAL_PAIR, '/reveal-blocked': REVEAL_BLOCKED, '/reveal-anchored': REVEAL_ANCHORED, '/reveal-anchored-below': REVEAL_ANCHORED_BELOW, '/reveal-hidden': REVEAL_HIDDEN, '/reveal-expand': REVEAL_EXPAND, '/reveal-expanded': REVEAL_EXPANDED, '/reveal-details': REVEAL_DETAILS, '/phone-thresholds': PHONE_THRESHOLDS, '/desktop-thresholds': DESKTOP_THRESHOLDS };
 let server;
 let base;
 
@@ -393,6 +936,70 @@ test('the faulty page trips every check', async () => {
   const hit = new Set(findings.map((f) => f.check));
   const missing = Object.keys(CHECKS).filter((name) => !hit.has(name));
   assert.deepEqual(missing, [], `checks that did not fire: ${missing.join(', ')}`);
+});
+
+test('revealing everything below the fold is a finding, with the distance', async () => {
+  const { findings } = await audit(options('/faults'));
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected one reveal-all finding, got ${hit.length}`);
+  assert.match(hit[0].message, /below the fold|scrolled the page/);
+  assert.equal(hit[0].rule, 23);
+});
+
+test('every reveal control on a route is checked, not just the first', async () => {
+  const { findings } = await audit(options('/reveal-pair'));
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected the second control to be the finding, got ${hit.length}`);
+  assert.match(hit[0].message, /below the fold/);
+  assert.match(String(hit[0].elements?.[0] || ''), /second|section/i);
+});
+
+test('a reveal control that cannot be clicked is a finding, not a silent skip', async () => {
+  const { findings } = await audit({ ...options('/reveal-blocked'), checks: ['reveal-all-in-view'] });
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected a click finding, got ${hit.length}`);
+  assert.match(hit[0].message, /could not click the reveal control/);
+});
+
+test('a reveal that scrolls the page is a finding even when the control stays put', async () => {
+  const { findings } = await audit({ ...options('/reveal-anchored'), checks: ['reveal-all-in-view'] });
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected the scroll finding, got ${hit.length}`);
+  assert.match(hit[0].message, /scrolled the page \d+px/);
+});
+
+test('a reveal is judged on the scroll and on where its content landed', async () => {
+  const { findings } = await audit({ ...options('/reveal-anchored-below'), checks: ['reveal-all-in-view'] });
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 2, `expected both findings, got ${hit.length}`);
+  assert.match(hit.map((f) => f.message).join(' | '), /scrolled the page \d+px/);
+  assert.match(hit.map((f) => f.message).join(' | '), /below the fold/);
+});
+
+test('a reveal that leaves every answer hidden is a finding, not a pass', async () => {
+  const { findings } = await audit({ ...options('/reveal-hidden'), checks: ['reveal-all-in-view'] });
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected the nothing-visible finding, got ${hit.length}`);
+  assert.match(hit[0].message, /showed nothing visible/);
+});
+
+test('expand everything and open all are reveal controls too', async () => {
+  const { findings } = await audit({ ...options('/reveal-expand'), checks: ['reveal-all-in-view'] });
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected the expand-all control to be measured, got ${hit.length}`);
+  assert.match(hit[0].message, /below the fold/);
+});
+
+test('a per-section control already expanded by a global reveal is not clicked again', async () => {
+  const { findings } = await audit({ ...options('/reveal-expanded'), checks: ['reveal-all-in-view'] });
+  assert.deepEqual(findings.map((f) => `${f.check}: ${f.message}`), []);
+});
+
+test('answers inside a closed details element have not been revealed', async () => {
+  const { findings } = await audit({ ...options('/reveal-details'), checks: ['reveal-all-in-view'] });
+  const hit = findings.filter((f) => f.check === 'reveal-all-in-view');
+  assert.equal(hit.length, 1, `expected the nothing-visible finding, got ${hit.length}`);
+  assert.match(hit[0].message, /showed nothing visible/);
 });
 
 test('the clean page has no findings', async () => {
@@ -489,4 +1096,69 @@ test('--same-site keeps a link to the canonical origin out of the external check
   assert.equal(external.findings.filter((f) => f.check === 'external-new-tab').length, 1, 'the link should be external without --same-site');
   const internal = await audit({ ...options('/same-site-link'), checks: ['external-new-tab'], sameSite: ['https://example.org'] });
   assert.deepEqual(internal.findings.filter((f) => f.check === 'external-new-tab').map((f) => f.message), [], 'a declared same site should not be external');
+});
+
+test('a value shared by two list records is data, not a repeated fact', async () => {
+  const { findings } = await audit(options('/record-list'));
+  const dup = findings.filter((f) => f.check === 'duplicate-fact');
+  assert.deepEqual(dup.map((f) => f.message), [], 'two records sharing a term must not be a finding');
+});
+
+test('a fact stated twice inside one record is still a finding', async () => {
+  const { findings } = await audit(options('/record-duplicate'));
+  const dup = findings.filter((f) => f.check === 'duplicate-fact');
+  assert.ok(dup.length > 0, 'a term stated twice in one record must still be flagged');
+});
+
+test('an opener already expanded on load is captured open, not collapsed and skipped', async () => {
+  const { findings, captures } = await audit(options('/expanded-on-load'));
+  const nothing = findings.filter((f) => /produced nothing visible/.test(f.message));
+  assert.deepEqual(nothing.map((f) => f.message), [], 'an opener that starts expanded must not be reported as producing nothing');
+  const shot = captures.find((c) => /Monday 2 clubs/.test(c.opener || ''));
+  assert.ok(shot, 'the already-expanded opener must be captured for review');
+  assert.notEqual(shot.state, 'none', 'the capture must show the open state, not the collapsed page');
+});
+
+test('an as-loaded open state is still checked for Escape dismissal', async () => {
+  const { findings } = await audit(options('/as-loaded-stuck-dialog'));
+  const stuck = findings.filter((f) => /did not close with Escape/.test(f.message));
+  assert.ok(stuck.length > 0, 'an as-loaded dialog that Escape does not close must be reported');
+});
+
+test('an as-loaded dialog is checked for vertical clipping', async () => {
+  const { findings } = await audit(options('/as-loaded-clipped-dialog'));
+  const clipped = findings.filter((f) => /clipped by the viewport/.test(f.message));
+  assert.ok(clipped.length > 0, 'an as-loaded dialog running past the viewport must be reported');
+});
+
+test('FAQ disclosures are not treated as filter or menu controls', async () => {
+  const { findings } = await audit({ ...options('/faq-shift'), checks: ['filter-shift'] });
+  assert.deepEqual(findings, []);
+});
+
+test('a click that removes the marked content is a failed measurement, not a pass', async () => {
+  const { findings } = await audit({ ...options('/vanishing'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /could not be measured/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('a page that never settles is a failed measurement, not a pass', async () => {
+  const { findings } = await audit({ ...options('/restless'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /still settling/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('content that keeps moving after the click is a finding', async () => {
+  const { findings } = await audit({ ...options('/drifting'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected one finding, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /still moving/);
+  assert.equal(findings[0].severity, 'error');
+});
+
+test('a menu opener with aria-controls and no aria-haspopup is still measured', async () => {
+  const { findings } = await audit({ ...options('/controls-menu-shift'), checks: ['filter-shift'] });
+  assert.equal(findings.length, 1, `expected the 21px shift to be reported, got ${JSON.stringify(findings.map((f) => f.message))}`);
+  assert.match(findings[0].message, /moved the content \d+px/);
 });
