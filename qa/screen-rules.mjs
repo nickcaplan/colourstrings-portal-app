@@ -580,7 +580,8 @@ async function interactionFindings(page, name, browserPage) {
         const now = await browserPage.evaluate(() => {
           const root = document.querySelector('main') || document.body;
           const running = document.getAnimations().filter((a) => a.playState === 'running').length;
-          return `${Math.round(scrollY)}:${running}:${[...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,img,figure,figcaption')].filter((n) => n.getBoundingClientRect().height > 8).length}`;
+          const count = [...root.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().height > 8 && (n.textContent || '').trim()).length;
+          return `${Math.round(scrollY)}:${running}:${count}`;
         }).catch(() => null);
         if (now === last) return;
         last = now;
@@ -615,12 +616,25 @@ async function interactionFindings(page, name, browserPage) {
           }
           return true;
         };
-        [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,img,figure,figcaption')].forEach((node) => {
+        const contentNodes = (root) => {
+          // Any element the reader can see that carries its own text or media, not
+          // a fixed list of tags: a reveal may show a div, a span, a definition
+          // list or an image, and all of them count.
+          const media = /^(IMG|PICTURE|VIDEO|SVG|CANVAS)$/;
+          // An element counts when it holds text of its own or is media. Text in a
+          // child belongs to that child, and a hidden child never suppresses the
+          // visible text around it.
+          return [...root.querySelectorAll('*')].filter((node) => {
+            if (media.test(node.tagName)) return true;
+            return [...node.childNodes].some((child) => child.nodeType === 3 && (child.textContent || '').trim());
+          });
+        };
+        contentNodes(root).forEach((node) => {
           node.setAttribute('data-sr-known', '');
           if (shown(node)) node.setAttribute('data-sr-was', '');
         });
-        const text = [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,figcaption')]
-          .filter(shown).map((node) => node.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+        const ownText = (node) => [...node.childNodes].filter((child) => child.nodeType === 3).map((child) => child.textContent || '').join(' ');
+        const text = contentNodes(root).filter(shown).map(ownText).join(' ').replace(/\s+/g, ' ').trim();
         return { scrollY: Math.round(scrollY), text };
       }, trigger.path);
       if (!before) continue;
@@ -652,12 +666,25 @@ async function interactionFindings(page, name, browserPage) {
         // Newly added nodes have no marker; unhidden ones have the marker but no
         // record of having been visible. An answer still hidden or transparent
         // counts as neither.
-        const fresh = [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,img,figure,figcaption')]
+        const contentNodes = (root) => {
+          // Any element the reader can see that carries its own text or media, not
+          // a fixed list of tags: a reveal may show a div, a span, a definition
+          // list or an image, and all of them count.
+          const media = /^(IMG|PICTURE|VIDEO|SVG|CANVAS)$/;
+          // An element counts when it holds text of its own or is media. Text in a
+          // child belongs to that child, and a hidden child never suppresses the
+          // visible text around it.
+          return [...root.querySelectorAll('*')].filter((node) => {
+            if (media.test(node.tagName)) return true;
+            return [...node.childNodes].some((child) => child.nodeType === 3 && (child.textContent || '').trim());
+          });
+        };
+        const fresh = contentNodes(root)
           .filter((node) => !node.hasAttribute('data-sr-was') && shown(node))
           .map((node) => node.getBoundingClientRect())
           .sort((a, b) => a.top - b.top);
-        const text = [...root.querySelectorAll('p,li,dd,dt,blockquote,td,th,figcaption')]
-          .filter(shown).map((node) => node.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+        const ownText = (node) => [...node.childNodes].filter((child) => child.nodeType === 3).map((child) => child.textContent || '').join(' ');
+        const text = contentNodes(root).filter(shown).map(ownText).join(' ').replace(/\s+/g, ' ').trim();
         return { scrollY: Math.round(scrollY), changed: text !== beforeText, revealed: fresh.length, firstTop: fresh.length ? Math.round(fresh[0].top) : null, viewport: Math.round(innerHeight) };
       }, before.text);
       await clean();
