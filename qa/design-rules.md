@@ -40,6 +40,9 @@ The feedback is recorded as a paraphrase with its date and screen, not as a quot
 | 20 | A phone view on a project card shows the whole phone screen at its own proportions, big enough to read, in the same theme as that card's desktop shot, and clear of the card's headline and name. | 27 Dec 2026, project cards on a portfolio site: the phone view was too small to read, one card showed its phone in the opposite theme to its desktop shot, and only one card had a phone view at all. | Every site with project cards | `phone-inset` + review |
 | 21 | A card image is a capture of a working page and shows what the card is meant to show: no broken images, no cookie banner, no wrong crop. Loading is not enough. | 27 Dec 2026, a card image shipped showing a failed page with broken-image icons and a cookie banner over the content. | Every site | Review, plus each site's own card-image parity test |
 | 22 | Every menu, dropdown, dialog, expanded row and filter panel is opened and captured at 320, 390 and desktop before a release passes, and the capture paths go in the release evidence. | 31 Dec 2026: a menu shipped detached from its trigger and overlapping the card below, after the page-level checks had passed it. | Every site | `interactive-state` + review |
+| 23 | Revealing everything at once leaves what it revealed on screen: the reader does not scroll to find it, and the page does not jump under them. | 31 Dec 2026, the quiz: "Reveal all 5" put the five answers below the fold, so revealing them meant scrolling. | Every screen with a reveal-all or expand-all control | `reveal-all-in-view` |
+| 24 | An overlay is judged in its open state, and it is sized to what it holds: a menu or dialog is looked at open on the screen, overlays the page rather than reflowing it, and carries no band of empty space around a small box. | 31 Dec 2026, the quiz share menu: the checks passed the pages loading but never looked at the menu open, and it overlapped the card below. The replacement started as a wide box with a band of empty space, and he asked for "a little modal". | Every screen with a menu, popover or dialog | Review only: open-state rubric, plus open-state screenshots on every UI verdict |
+| 25 | The palette is the site's own, not another product's house style. | 31 Dec 2026, the quiz read as another assistant's default: warm terracotta on deep green. He picked brass instead. | Every site | Review only: palette rubric, plus Slopstrap 17 for neon |
 
 Already covered by existing gates, so not repeated here: stable controls between states, wrapping and mid-word breaks, no em dashes, the 17-item Slopstrap checklist, past events shown as upcoming, and before-and-after PR screenshots.
 
@@ -112,6 +115,21 @@ Pass: every control that opens something, whether a menu, dropdown, dialog, expa
 The `interactive-state` check opens up to six of them per route in priority order, including a native `details`/`summary` disclosure, captures one screenshot per state per width into `--shots` (default `/tmp/screen-rules-shots`), and fails when a control will not click, when an open state runs past the viewport, adds horizontal scroll, is a clipped dialog, or cannot be captured. A menu, listbox or dialog still open after Escape is reported, because the page is then measured through it. A control that opens nothing visible is a note, not a pass: capture it with whatever harness forces the state and name that capture in the evidence.
 
 What the open state looks like is review. The captures are the evidence; a passing static check, a unit test or a design intention is not.
+
+### 23. Reveal all stays in view
+Pass: a control that reveals everything at once (Reveal all, Show all answers, Expand everything, Open all) leaves the first newly revealed item on screen without the reader scrolling, and the page does not jump: the scroll position is the same before and after the click. The control itself stays where it was.
+A reveal that adds its content below the fold, or that scrolls the page to reach it, is a finding. So is a reveal that only works after the reader has already scrolled to the end.
+Where the revealed content cannot fit on one screen, the first item must still be visible and the rest must follow it in place, not in a second screenful appended elsewhere.
+An answer that is still hidden, transparent or inside a closed container has not been revealed, and does not count as content in view. A control that reveals nothing visible at all is itself a finding: the reader pressed it and got nothing.
+The `reveal-all-in-view` check clicks every reveal control on the route, re-reading each control's expanded state at the moment of the click so a section a global reveal has already opened is not clicked again and read as broken. It waits for the page to settle rather than for a fixed time, and reports a scroll, a distance below the fold, a control it could not click, or a reveal that showed nothing. Content revealed inside a closed dialog is out of scope; that is rule 24.
+
+### 24. Open overlays, sized to their content
+Pass: every menu, popover and dialog is opened and looked at on the screen before a verdict, not just the page it sits on. When open, it overlays the page rather than pushing the content below it (rule 5), it does not cover the thing it acts on, and it is sized to what it holds: a dialog around a comment box and one button is a small centred box, not a full-height panel with a band of empty space above and below.
+A menu that detaches from its own control, a box that overlaps the card below it, and a box whose empty space is larger than its content are all findings. Screenshots of the open state belong in the verdict, at 320 and 390.
+
+### 25. The palette is the site's own
+Pass: the colours were chosen for this subject and this organisation, and they do not reproduce another product's house style. Warm terracotta or orange on a deep forest green reads as an assistant's default, and so does purple, indigo or cyan neon (Slopstrap 17). The name the palette would be described by should not be another company's.
+Judge it on the rendered page at 390 and 1440 in every theme, next to the brand's own material. A palette that was replaced must be checked across the share card, the favicon and the print artefacts, not only the page.
 
 ## Running the checks
 
